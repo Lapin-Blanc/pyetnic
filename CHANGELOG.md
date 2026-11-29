@@ -9,6 +9,12 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+## [0.3.0b4] - 2026-11-29
+
+Document 2 fields that ETNIC sends empty are typed `Optional[str]`, and the reads are checked
+against their declared types. Upgrading from 0.3.0b3 changes nothing at run time; a type
+checker now asks callers of these five fields to handle `None`.
+
 ### Fixed
 
 - **Document 2 fields that ETNIC sends empty are typed `Optional[str]`**:
@@ -17,11 +23,19 @@ that supports `bN` pre-releases).
   and `coCriCee` (optional in a write, and empty in part of the interventions read). These elements
   are required by the contract but come back empty, and zeep reads an empty element as `None`
   whatever its type. The models declared `str`, so a consumer that validates types refused
-  the answer. A read of every document of TQ 2025-2026 on 2026-11-29 (420 calls) found no
-  other required field empty. Nothing changes at run time (the value already was `None`),
-  and the fields keep no default; a widened type is compatible (`docs/BACKWARDS_COMPAT.md`).
-  A test now parses the manual's `LireDocument2` example through zeep and checks the result
-  against the declared types.
+  the answer (pyetnic-mcp refused every Document 2). Nothing changes at run time (the value
+  already was `None`), and the fields keep no default; a widened type is compatible
+  (`docs/BACKWARDS_COMPAT.md`).
+
+### Added
+
+- **Reads checked against the declared types**: `tests/declared_types.py` names every value
+  of a parsed read model that its declared type does not admit. A unit test parses the
+  manual's `LireDocument2` example through zeep's real parser with it, and
+  `tests/integration/eprom/test_declared_types_integration.py` checks every EPROM read of TQ,
+  current and previous school year. On 2026-11-29, every EPROM read of production 2024-2025
+  to 2026-2027 (1,140 documents, from organisations whose Doc A awaits approval to finished
+  years) and of TQ matched the fixed models; the five fields above were the only ones in error.
 
 ## [0.3.0b3] - 2026-11-25
 
@@ -493,7 +507,8 @@ auto-upgraded, so the refactored library can be beta-tested without disruption.
 - **The flat top-level namespace** (`pyetnic.lire_organisation`, …) — no longer
   documented. Import from `pyetnic.eprom` / `pyetnic.seps` instead.
 
-[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b3...HEAD
+[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b4...HEAD
+[0.3.0b4]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b3...v0.3.0b4
 [0.3.0b3]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b2...v0.3.0b3
 [0.3.0b2]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b1...v0.3.0b2
 [0.3.0b1]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.2.0b1...v0.3.0b1
