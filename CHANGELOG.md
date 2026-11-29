@@ -9,6 +9,12 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+## [0.3.0b5] - 2026-11-29
+
+Every field of the EPROM models carries its meaning in its metadata, for the tools that read
+them (an MCP server first), and the Document 1D docstrings follow spec 06. Nothing changes at
+run time: upgrading from 0.3.0b4 needs nothing.
+
 ### Added
 
 - **Field metadata on every EPROM model**: each field of the 41 dataclasses of `pyetnic.eprom`
@@ -539,7 +545,8 @@ auto-upgraded, so the refactored library can be beta-tested without disruption.
 - **The flat top-level namespace** (`pyetnic.lire_organisation`, …) — no longer
   documented. Import from `pyetnic.eprom` / `pyetnic.seps` instead.
 
-[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b4...HEAD
+[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b5...HEAD
+[0.3.0b5]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b4...v0.3.0b5
 [0.3.0b4]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b3...v0.3.0b4
 [0.3.0b3]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b2...v0.3.0b3
 [0.3.0b2]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b1...v0.3.0b2
