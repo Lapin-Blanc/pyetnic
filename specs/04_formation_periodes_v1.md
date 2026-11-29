@@ -208,6 +208,12 @@ Types et cardinalités : contrat (`FormationDocument2_v1.xsd`) ; libellés : man
 | `coBraReg` | int | oui | Numéro d'activité d'enseignement Rgp |
 | `coEtuReg` | string | oui | Année d'études Rgp |
 
+> **Hors regroupement, `coEtuReg` est un élément vide** : `coAdmReg`, `coOrgReg` et `coBraReg`
+> valent 0 et l'élément est présent mais vide (`<coEtuReg/>`), comme dans l'exemple de réponse du
+> manuel ; zeep le lit `None`. Lu sur TQ le 2026-11-29 : 766 activités de 2025-2026 (84
+> organisations), aucune en regroupement, `coEtuReg` vide pour toutes. pyetnic le type donc
+> `Optional[str]` (voir « Mapping pyetnic »).
+
 > **An1 / An2 = les deux années civiles** de l'année scolaire, pour les activités comme pour les
 > interventions extérieures : l'écran nomme les colonnes par l'année civile (« Prévue (16) 2024 »,
 > « Réel (19) 2025 » pour 2024-2025 ; observé en production, 2026-06-10, spec 20 §1.4). Les bornes
@@ -267,6 +273,13 @@ Types et cardinalités : contrat (`FormationDocument2_v1.xsd`) ; libellés : man
 | `coRefPro` | string | oui | Code projet global / référence |
 | `coCriCee` | string | oui | Numéro agrément |
 | `periodeListe` | Doc2PeriodeExtLstCT | 0..1 | Liste de périodes extérieures |
+
+> **Obligatoires en réponse, mais facultatifs à l'écriture** (`Doc2InterventionExtLineSaveCT`) :
+> le sous-type, le projet et le numéro d'agrément reviennent pour une partie des interventions en
+> élément présent mais vide, que zeep lit `None` (vraisemblablement les interventions écrites sans
+> eux : la cause n'a pas été testée). Lu sur TQ le 2026-11-29 : sur 24 interventions
+> de 2025-2026, `coCriCee` vide dans 10, `coObjFse` et `teSousTypeInterventionExt` dans 7, `coRefPro`
+> dans 4. pyetnic type ces quatre champs `Optional[str]`.
 
 ### Doc2PeriodeExtLineCT (période d'intervention extérieure - réponse)
 
@@ -721,8 +734,8 @@ authentification `UsernameToken`).
 | `OrganisationReqIdCT` | `OrganisationId` | `implId` n'est jamais envoyé (`organisation_request_id`) |
 | `FormationDocument2CT` | `FormationDocument2` | `id` est l'`id` de la réponse, `implId` compris (observé sur TQ et en production, 2026-11-25), complété par celui de l'appelant pour ce qui y manquerait (#51) |
 | `Doc2ActiviteEnseignementDetailCT` | `Doc2ActiviteEnseignementDetail` | |
-| `Doc2ActiviteEnseignementLstCT` / `Doc2ActiviteEnseignementLineCT` | `Doc2ActiviteEnseignementList` / `Doc2ActiviteEnseignementLine` | 14 champs, dans l'ordre du XSD |
-| `Doc2InterventionExtLstCT` / `Doc2InterventionExtLineCT` | `Doc2InterventionExtList` / `Doc2InterventionExtLine` | `periodeListe` à `None` si la réponse n'en porte pas |
+| `Doc2ActiviteEnseignementLstCT` / `Doc2ActiviteEnseignementLineCT` | `Doc2ActiviteEnseignementList` / `Doc2ActiviteEnseignementLine` | 14 champs, dans l'ordre du XSD, sans valeur par défaut ; `coEtuReg` est `Optional[str]`, `None` hors regroupement (élément vide) |
+| `Doc2InterventionExtLstCT` / `Doc2InterventionExtLineCT` | `Doc2InterventionExtList` / `Doc2InterventionExtLine` | `periodeListe` à `None` si la réponse n'en porte pas ; `coObjFse`, `teSousTypeInterventionExt`, `coRefPro` et `coCriCee` sont `Optional[str]` sans valeur par défaut, `None` quand l'élément est vide |
 | `Doc2PeriodeExtLstCT` / `Doc2PeriodeExtLineCT` | `Doc2PeriodeExtList` / `Doc2PeriodeExtLine` | |
 | `Doc2ActiviteEnseignementLstSaveCT` / `Doc2ActiviteEnseignementLineSaveCT` | `Doc2ActiviteEnseignementListSave` / `Doc2ActiviteEnseignementLineSave` | `coNumBranche` requis, le reste `Optional` |
 | `Doc2InterventionExtLstSaveCT` / `Doc2InterventionExtLineSaveCT` | `Doc2InterventionExtListSave` / `Doc2InterventionExtLineSave` | `coCatCol` requis et placé en premier, le reste `Optional` |

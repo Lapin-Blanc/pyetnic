@@ -226,6 +226,10 @@ class Doc2ActiviteEnseignementLine:
     ``specs/04_formation_periodes_v1.md``) : les 14 champs sont obligatoires en
     réponse, ``coEtuReg`` (année d'études Rgp, string) vient en dernier après
     les trois numéros de regroupement ``coAdmReg``/``coOrgReg``/``coBraReg`` (int).
+
+    An activity outside any regroupement has its three numbers at 0 and an empty
+    ``coEtuReg`` element, which zeep reads as ``None`` (the manual's example, and
+    TQ, 2026-11-29): ``coEtuReg`` is ``None`` there, never a string.
     """
     coNumBranche: int
     coCategorie: str
@@ -240,7 +244,9 @@ class Doc2ActiviteEnseignementLine:
     coAdmReg: int
     coOrgReg: int
     coBraReg: int
-    coEtuReg: str
+    # Required in the answer, but empty (None) outside a regroupement: no default, so that
+    # positional construction still needs all 14 values.
+    coEtuReg: Optional[str]
 
 @dataclass
 class Doc2ActiviteEnseignementList:
@@ -271,14 +277,22 @@ class Doc2PeriodeExtList:
 
 @dataclass
 class Doc2InterventionExtLine:
-    """Ligne d'intervention extérieure pour le document 2."""
+    """Ligne d'intervention extérieure pour le document 2.
+
+    The sub-type (``coObjFse``, ``teSousTypeInterventionExt``), the project
+    (``coRefPro``) and the agreement number (``coCriCee``) are required elements
+    of the answer, optional in a write, and come back as empty elements, read
+    ``None``, in part of the interventions (TQ, 2026-11-29: 24 interventions,
+    each of the four empty in 4 to 10 of them). No default, so that positional
+    construction still needs every value.
+    """
     coNumIex: int
     coCatCol: str
     teTypeInterventionExt: str
-    coObjFse: str
-    teSousTypeInterventionExt: str
-    coRefPro: str
-    coCriCee: str
+    coObjFse: Optional[str]
+    teSousTypeInterventionExt: Optional[str]
+    coRefPro: Optional[str]
+    coCriCee: Optional[str]
     periodeListe: Optional[Doc2PeriodeExtList] = None
 
 @dataclass

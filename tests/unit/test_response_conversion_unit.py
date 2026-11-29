@@ -8,7 +8,9 @@ canned transport: a Doc 3 with a decimal in ``nbPeriodesPrevuesDoc2``
 
 from __future__ import annotations
 
+import dataclasses
 import logging
+import typing
 
 import pytest
 import requests
@@ -111,6 +113,84 @@ def test_the_public_reader_raises_even_in_permissive_mode(monkeypatch):
         lire_document_3(org_id)
     with pytest.deprecated_call(), permissive_errors(), pytest.raises(EtnicResponseError):
         lire_document_3(org_id)
+
+
+# The manual's LireDocument2 example (spec 04), reduced to its first activity: outside any
+# regroupement, the three numbers are 0 and coEtuReg is an empty element. The intervention
+# is one written without sub-type, project or agreement number, as TQ returns it (2026-11-29).
+_DOC2_RESPONSE = b"""<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"><soap-env:Body>
+<m:LireDocument2Reponse xmlns:m="http://services-web.etnic.be/eprom/formation/document2/messages/v1"
+  xmlns:r="http://etnic.be/types/technical/ResponseStatus/v3"
+  xmlns:d="http://enseignement.cfwb.be/types/formation/document2/v1"
+  xmlns:o="http://enseignement.cfwb.be/types/organisation/v1">
+ <r:success>true</r:success>
+ <m:response><d:document2>
+  <d:id><o:anneeScolaire>2025-2026</o:anneeScolaire><o:etabId>1234</o:etabId><o:implId>5678</o:implId>
+   <o:numAdmFormation>328</o:numAdmFormation><o:numOrganisation>1</o:numOrganisation></d:id>
+  <d:activiteEnseignementDetail>
+   <d:activiteEnseignementListe><d:activiteEnseignement>
+    <d:coNumBranche>1</d:coNumBranche><d:coCategorie>PRET</d:coCategorie>
+    <d:teNomBranche>PRESTATIONS ETUDIANTS (STAGE)</d:teNomBranche><d:coAnnEtude>1</d:coAnnEtude>
+    <d:nbEleveC1>0</d:nbEleveC1><d:nbPeriodeBranche>24.0</d:nbPeriodeBranche>
+    <d:nbPeriodePrevueAn1>0.0</d:nbPeriodePrevueAn1><d:nbPeriodePrevueAn2>0.0</d:nbPeriodePrevueAn2>
+    <d:nbPeriodeReelleAn1>0.0</d:nbPeriodeReelleAn1><d:nbPeriodeReelleAn2>0.0</d:nbPeriodeReelleAn2>
+    <d:coAdmReg>0</d:coAdmReg><d:coOrgReg>0</d:coOrgReg><d:coBraReg>0</d:coBraReg>
+    <d:coEtuReg/>
+   </d:activiteEnseignement></d:activiteEnseignementListe>
+   <d:nbTotPeriodePrevueAn1>0.0</d:nbTotPeriodePrevueAn1><d:nbTotPeriodePrevueAn2>0.0</d:nbTotPeriodePrevueAn2>
+   <d:nbTotPeriodeReelleAn1>0.0</d:nbTotPeriodeReelleAn1><d:nbTotPeriodeReelleAn2>0.0</d:nbTotPeriodeReelleAn2>
+  </d:activiteEnseignementDetail>
+  <d:interventionExterieureListe><d:interventionExterieure>
+   <d:coNumIex>1</d:coNumIex><d:coCatCol>C</d:coCatCol><d:teTypeInterventionExt>Convention</d:teTypeInterventionExt>
+   <d:coObjFse/><d:teSousTypeInterventionExt/><d:coRefPro/><d:coCriCee/>
+  </d:interventionExterieure></d:interventionExterieureListe>
+  <d:swAppD2>1</d:swAppD2><d:tsMaj>2025-12-16 14:28:31.471891</d:tsMaj><d:teUserMaj>USER</d:teUserMaj>
+ </d:document2></m:response>
+</m:LireDocument2Reponse></soap-env:Body></soap-env:Envelope>"""
+
+
+def _none_where_not_declared(obj: object, path: str = "") -> list[str]:
+    """The fields of a parsed dataclass (nested ones included) that hold None without being Optional.
+
+    pyetnic does not check types at run time: without this, a None in a ``str`` field goes
+    unnoticed here and fails only in a consumer that validates (pyetnic-mcp, 2026-11-29).
+    """
+    found = []
+    hints = typing.get_type_hints(type(obj))
+    for f in dataclasses.fields(obj):
+        value = getattr(obj, f.name)
+        if value is None:
+            if type(None) not in typing.get_args(hints[f.name]):
+                found.append(f"{path}{f.name}")
+        elif isinstance(value, list):
+            for i, item in enumerate(value):
+                if dataclasses.is_dataclass(item):
+                    found += _none_where_not_declared(item, f"{path}{f.name}[{i}].")
+        elif dataclasses.is_dataclass(value):
+            found += _none_where_not_declared(value, f"{path}{f.name}.")
+    return found
+
+
+def test_an_empty_element_is_none_and_the_model_declares_it(monkeypatch):
+    """``<coEtuReg/>`` and an intervention's empty elements: zeep reads None, the model allows it."""
+    from pyetnic.eprom import OrganisationId, lire_document_2
+
+    config = Config.SERVICES["DOCUMENT2"]
+    client = Client(get_wsdl_path("pyetnic.resources", config.wsdl_path), transport=_CannedTransport(_DOC2_RESPONSE))
+    service = client.create_service(config.binding_name, "http://localhost.invalid/doc2")
+    monkeypatch.setattr(SoapClientManager, "_initialize_client", lambda self: service)
+
+    doc = lire_document_2(OrganisationId(anneeScolaire="2025-2026", etabId=1234, numAdmFormation=328, numOrganisation=1))
+
+    [line] = doc.activiteEnseignementDetail.activiteEnseignementListe.activiteEnseignement
+    assert (line.coAdmReg, line.coOrgReg, line.coBraReg, line.coEtuReg) == (0, 0, 0, None)
+    assert line.coAnnEtude == "1" and line.nbPeriodeBranche == 24.0
+    [intervention] = doc.interventionExterieureListe.interventionExterieure
+    assert intervention.coCatCol == "C"
+    assert (intervention.coObjFse, intervention.teSousTypeInterventionExt,
+            intervention.coRefPro, intervention.coCriCee) == (None, None, None, None)
+    assert doc.swAppD2 is True
+    assert _none_where_not_declared(doc) == []
 
 
 def test_an_attribute_is_named_with_an_at_sign():

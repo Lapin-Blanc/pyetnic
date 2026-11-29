@@ -9,6 +9,20 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Document 2 fields that ETNIC sends empty are typed `Optional[str]`**:
+  `Doc2ActiviteEnseignementLine.coEtuReg` (empty outside a regroupement, its three numbers at
+  0) and, in `Doc2InterventionExtLine`, `coObjFse`, `teSousTypeInterventionExt`, `coRefPro`
+  and `coCriCee` (optional in a write, and empty in part of the interventions read). These elements
+  are required by the contract but come back empty, and zeep reads an empty element as `None`
+  whatever its type. The models declared `str`, so a consumer that validates types refused
+  the answer. A read of every document of TQ 2025-2026 on 2026-11-29 (420 calls) found no
+  other required field empty. Nothing changes at run time (the value already was `None`),
+  and the fields keep no default; a widened type is compatible (`docs/BACKWARDS_COMPAT.md`).
+  A test now parses the manual's `LireDocument2` example through zeep and checks the result
+  against the declared types.
+
 ## [0.3.0b3] - 2026-11-25
 
 Enum members go on the wire as their codes, a response value that breaks its type raises,
