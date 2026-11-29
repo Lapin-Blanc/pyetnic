@@ -8,9 +8,7 @@ canned transport: a Doc 3 with a decimal in ``nbPeriodesPrevuesDoc2``
 
 from __future__ import annotations
 
-import dataclasses
 import logging
-import typing
 
 import pytest
 import requests
@@ -20,6 +18,8 @@ from zeep.transports import Transport
 from pyetnic.config import Config
 from pyetnic.exceptions import EtnicError, EtnicResponseError
 from pyetnic.soap_client import SoapClientManager, _conversion_failures, get_wsdl_path
+
+from ..declared_types import type_mismatches
 
 _RESPONSE = """<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"><soap-env:Body>
 <m:LireDocument3Reponse xmlns:m="http://services-web.etnic.be/eprom/formation/document3/messages/v1"
@@ -149,28 +149,6 @@ _DOC2_RESPONSE = b"""<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.o
 </m:LireDocument2Reponse></soap-env:Body></soap-env:Envelope>"""
 
 
-def _none_where_not_declared(obj: object, path: str = "") -> list[str]:
-    """The fields of a parsed dataclass (nested ones included) that hold None without being Optional.
-
-    pyetnic does not check types at run time: without this, a None in a ``str`` field goes
-    unnoticed here and fails only in a consumer that validates (pyetnic-mcp, 2026-11-29).
-    """
-    found = []
-    hints = typing.get_type_hints(type(obj))
-    for f in dataclasses.fields(obj):
-        value = getattr(obj, f.name)
-        if value is None:
-            if type(None) not in typing.get_args(hints[f.name]):
-                found.append(f"{path}{f.name}")
-        elif isinstance(value, list):
-            for i, item in enumerate(value):
-                if dataclasses.is_dataclass(item):
-                    found += _none_where_not_declared(item, f"{path}{f.name}[{i}].")
-        elif dataclasses.is_dataclass(value):
-            found += _none_where_not_declared(value, f"{path}{f.name}.")
-    return found
-
-
 def test_an_empty_element_is_none_and_the_model_declares_it(monkeypatch):
     """``<coEtuReg/>`` and an intervention's empty elements: zeep reads None, the model allows it."""
     from pyetnic.eprom import OrganisationId, lire_document_2
@@ -190,7 +168,7 @@ def test_an_empty_element_is_none_and_the_model_declares_it(monkeypatch):
     assert (intervention.coObjFse, intervention.teSousTypeInterventionExt,
             intervention.coRefPro, intervention.coCriCee) == (None, None, None, None)
     assert doc.swAppD2 is True
-    assert _none_where_not_declared(doc) == []
+    assert type_mismatches(doc) == []
 
 
 def test_an_attribute_is_named_with_an_at_sign():

@@ -210,9 +210,10 @@ Types et cardinalités : contrat (`FormationDocument2_v1.xsd`) ; libellés : man
 
 > **Hors regroupement, `coEtuReg` est un élément vide** : `coAdmReg`, `coOrgReg` et `coBraReg`
 > valent 0 et l'élément est présent mais vide (`<coEtuReg/>`), comme dans l'exemple de réponse du
-> manuel ; zeep le lit `None`. Lu sur TQ le 2026-11-29 : 766 activités de 2025-2026 (84
-> organisations), aucune en regroupement, `coEtuReg` vide pour toutes. pyetnic le type donc
-> `Optional[str]` (voir « Mapping pyetnic »).
+> manuel ; zeep le lit `None`. Lu le 2026-11-29 : sur TQ, 766 activités de 2025-2026 (84
+> organisations) ; en production, 1179 activités de 2025-2026 et 1442 de 2024-2025. Aucune
+> n'est en regroupement et `coEtuReg` est vide pour toutes : qu'il soit rempli en regroupement
+> n'est pas observé. pyetnic le type donc `Optional[str]` (voir « Mapping pyetnic »).
 
 > **An1 / An2 = les deux années civiles** de l'année scolaire, pour les activités comme pour les
 > interventions extérieures : l'écran nomme les colonnes par l'année civile (« Prévue (16) 2024 »,
@@ -277,9 +278,16 @@ Types et cardinalités : contrat (`FormationDocument2_v1.xsd`) ; libellés : man
 > **Obligatoires en réponse, mais facultatifs à l'écriture** (`Doc2InterventionExtLineSaveCT`) :
 > le sous-type, le projet et le numéro d'agrément reviennent pour une partie des interventions en
 > élément présent mais vide, que zeep lit `None` (vraisemblablement les interventions écrites sans
-> eux : la cause n'a pas été testée). Lu sur TQ le 2026-11-29 : sur 24 interventions
-> de 2025-2026, `coCriCee` vide dans 10, `coObjFse` et `teSousTypeInterventionExt` dans 7, `coRefPro`
-> dans 4. pyetnic type ces quatre champs `Optional[str]`.
+> eux : la cause n'a pas été testée). Lu le 2026-11-29 :
+>
+> | Interventions lues | `coCriCee` vide | `coObjFse` vide | `teSousTypeInterventionExt` vide | `coRefPro` vide |
+> |---|---|---|---|---|
+> | TQ 2025-2026 : 24 | 10 | 7 | 7 | 4 |
+> | Production 2025-2026 : 30 | 14 | 7 | 7 | 6 |
+> | Production 2024-2025 : 46 | 19 | 18 | 18 | 3 |
+>
+> `coObjFse` et son libellé `teSousTypeInterventionExt` sont vides le même nombre de fois. pyetnic
+> type ces quatre champs `Optional[str]`.
 
 ### Doc2PeriodeExtLineCT (période d'intervention extérieure - réponse)
 
