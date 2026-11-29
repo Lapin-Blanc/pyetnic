@@ -48,7 +48,7 @@ def test_every_field_is_described_with_the_known_keys_only(model):
         assert set(field.metadata) <= KEYS, f"{name}: unknown keys {set(field.metadata) - KEYS}"
         description = field.metadata.get("description")
         assert isinstance(description, str) and description.strip(), f"{name} has no description"
-        assert "—" not in description, f"{name}: no em dash"
+        assert "\u2014" not in description, f"{name}: no em dash"
         for flag in ("deprecated", "personal_data"):
             assert field.metadata.get(flag, True) is True, f"{name}: {flag} is True when present"
 

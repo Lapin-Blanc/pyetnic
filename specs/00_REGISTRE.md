@@ -411,7 +411,7 @@
 | `1574` | `false` | Total attributions > total périodes organisées dans formation | Document 3 |
 | `1575` | `false` | Périodes CG attribuées > réel CG + IE CG | Document 3 |
 | `1576` | `false` | Périodes CP attribuées > réel CP + IE CP | Document 3 |
-| `20102` | `false` | **« Doc A » et « Doc 2 » doivent être approuvés pour accéder au « Doc 3 »** (workflow) | Document 3 |
+| `20102` | `false` | **« Doc A » et « Doc 2 » doivent être approuvés pour accéder au « Doc 3 »** (workflow ; observé sur TQ et en production, 2026-11-29, spec 05) | Document 3 |
 | `20108` | `false` | Numéro de matricule d'enseignement incorrect | Document 3 |
 | `20109` | `false` | Code dispo d'enseignement incorrect | Document 3 |
 | `20110` | `false` | Statut d'enseignement incorrect | Document 3 |
