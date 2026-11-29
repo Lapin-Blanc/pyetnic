@@ -136,6 +136,13 @@ deferred to post-0.1.0.
   response. Detection depends on zeep's log: a zeep logger disabled or set above `ERROR`
   turns it off, and pyetnic then logs a warning once. A request that breaks the contract is
   refused before sending, as `EtnicValidationError`.
+- An empty element is not such a failure: zeep reads it as `None` whatever its type, and
+  pyetnic checks no type at run time, so a `None` lands silently in a field the model
+  declares `str` (the Document 2 fields fixed in 0.3.0b4). The models follow the XSD
+  (`tests/unit/test_models_contract.py`) and, where ETNIC sends a required element empty,
+  admit `None`. `tests/integration/eprom/test_declared_types_integration.py` checks every
+  EPROM read of TQ against the declared types (`tests/declared_types.py`). On 2026-11-29
+  every EPROM read of production 2024-2025 to 2026-2027 (1,140 documents) matched them.
 
 ## Not Yet Decided
 
