@@ -9,6 +9,29 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+### Added
+
+- **Field metadata, Document 1D first**: every field of `FormationDocument1D` and of the six
+  `Doc1DDroitInscription*` models carries `dataclasses.field(metadata=...)`: a `description`
+  (meaning, the workflow phase that makes it writable, dated observations), and
+  `deprecated: True` on `mtDroitsInscriptionOccupationnel`, `personal_data: True` on
+  `teUserMaj`. pydantic copies `description` and `deprecated` into the JSON schemas it builds,
+  so an MCP server publishes them with no catalogue of its own (verified with the MCP SDK 2.3).
+  Construction, equality and the requests sent are unchanged. The convention is in
+  `docs/ARCHITECTURE.md` ("Field metadata"); `tests/unit/test_field_metadata.py` holds the
+  described families to it. The other families follow.
+
+### Changed
+
+- **Document 1D docstrings follow spec 06**: `lire_document_1d` now documents the refusal
+  before the Doc A is approved (20101), the skeleton line returned before any write, and why
+  figures at 0 tell nothing about the state of the document (the two approvals and
+  `statutDocumentDroitsInscription` do). `modifier_document_1d` names 1545 and 2106 and no
+  longer claims what the server does with a field left out, which is not established; error
+  1530 after the administration's approval is announced by the manual, not observed. New
+  tests: the skeleton line, and the manual's `LireDocument1D` example through zeep's real
+  parser, checked against the declared types.
+
 ## [0.3.0b4] - 2026-11-29
 
 Document 2 fields that ETNIC sends empty are typed `Optional[str]`, and the reads are checked

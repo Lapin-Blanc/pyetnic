@@ -171,6 +171,45 @@ def test_an_empty_element_is_none_and_the_model_declares_it(monkeypatch):
     assert type_mismatches(doc) == []
 
 
+# The manual's LireDocument1D example (spec 06): approvals written 1, teUserMaj empty.
+_DOC1D_RESPONSE = b"""<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"><soap-env:Body>
+<m:LireDocument1DReponse xmlns:m="http://services-web.etnic.be/eprom/formation/document1D/messages/v1"
+  xmlns:r="http://etnic.be/types/technical/ResponseStatus/v3"
+  xmlns:d="http://enseignement.cfwb.be/types/formation/document1D/v1"
+  xmlns:o="http://enseignement.cfwb.be/types/organisation/v1">
+ <r:success>true</r:success>
+ <m:response><d:document1D>
+  <d:id><o:anneeScolaire>2025-2026</o:anneeScolaire><o:etabId>1234</o:etabId><o:implId>5678</o:implId>
+   <o:numAdmFormation>312</o:numAdmFormation><o:numOrganisation>1</o:numOrganisation></d:id>
+  <d:droitInscriptionListe><d:droitInscription>
+   <d:coAnnEtude>1</d:coAnnEtude><d:nbEleves5ieme>0</d:nbEleves5ieme>
+   <d:mtDroitsInscription>444719.0</d:mtDroitsInscription>
+   <d:mtDroitsInscriptionOccupationnel>0.0</d:mtDroitsInscriptionOccupationnel>
+   <d:swAppPopD1D>1</d:swAppPopD1D><d:swAppD1D>1</d:swAppD1D>
+   <d:tsMaj>2017-03-07 16:18:19.406491</d:tsMaj><d:teUserMaj/>
+  </d:droitInscription></d:droitInscriptionListe>
+ </d:document1D></m:response>
+</m:LireDocument1DReponse></soap-env:Body></soap-env:Envelope>"""
+
+
+def test_the_manual_document_1d_example_matches_the_declared_types(monkeypatch):
+    from pyetnic.eprom import OrganisationId, lire_document_1d
+
+    config = Config.SERVICES["DOCUMENT1D"]
+    client = Client(get_wsdl_path("pyetnic.resources", config.wsdl_path), transport=_CannedTransport(_DOC1D_RESPONSE))
+    service = client.create_service(config.binding_name, "http://localhost.invalid/doc1d")
+    monkeypatch.setattr(SoapClientManager, "_initialize_client", lambda self: service)
+
+    doc = lire_document_1d(OrganisationId(anneeScolaire="2025-2026", etabId=1234, numAdmFormation=312, numOrganisation=1))
+
+    [line] = doc.droitInscriptionListe.droitInscription
+    assert (line.coAnnEtude, line.mtDroitsInscription) == ("1", 444719.0)
+    assert (line.swAppPopD1D, line.swAppD1D) == (True, True)  # written 1 on the wire
+    assert line.teUserMaj is None  # an empty element
+    assert doc.id.implId == 5678
+    assert type_mismatches(doc) == []
+
+
 def test_an_attribute_is_named_with_an_at_sign():
     from zeep.xsd import Attribute
     from zeep.xsd.types.builtins import Integer

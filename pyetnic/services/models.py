@@ -152,28 +152,68 @@ class FormationDocument1:
 # Modèles Document 1D (droits d'inscription)
 # ---------------------------------------------------------------------------
 
+# Every field below carries its meaning in ``metadata`` (``description``, and
+# ``deprecated`` / ``personal_data`` where they apply): see "Field metadata" in
+# docs/ARCHITECTURE.md. ``dataclasses.field`` is called by its own name so that type
+# checkers still see which fields are required.
+
 @dataclass
 class Doc1DDroitInscriptionLine:
     """Ligne par année d'études du document 1D (Doc1DDroitInscriptionLineCT).
 
     ``nbEleves5ieme`` is the population counted at 5/10 of the unit,
     ``mtDroitsInscription`` the enrolment fee. ``swAppPopD1D`` is the school's
-    approval of the population, ``swAppD1D`` the administration's.
-    ``mtDroitsInscriptionOccupationnel`` is no longer used (manual §3.1.3.4).
+    approval of the population, ``swAppD1D`` the administration's. A line at 0
+    with both approvals false is the skeleton of a document never written. The
+    metadata of each field says more: ``dataclasses.fields(Doc1DDroitInscriptionLine)``.
     """
-    coAnnEtude: str
-    nbEleves5ieme: int
-    mtDroitsInscription: float
-    mtDroitsInscriptionOccupationnel: float
-    swAppPopD1D: bool
-    swAppD1D: bool
-    tsMaj: Optional[str] = None
-    teUserMaj: Optional[str] = None
+    coAnnEtude: str = field(metadata={"description": (
+        "Year of study, the key of the line. A str, as in Document 2; Document 1 types it int "
+        "(xs:int), so compare it as a str when matching the two documents."
+    )})
+    nbEleves5ieme: int = field(metadata={"description": (
+        "Number of students at 5/10 of the unit (\"au 5/10ème\"), distinct from the Document 1 "
+        "head counts. Writable until the school approves it (swAppPopD1D); refused after (1545)."
+    )})
+    mtDroitsInscription: float = field(metadata={"description": (
+        "Enrolment fee (\"montant des droits d'inscription\"). Writable only once swAppPopD1D is "
+        "true (20112 before). The manual gives neither its unit nor whether it is per student or "
+        "a total."
+    )})
+    mtDroitsInscriptionOccupationnel: float = field(metadata={
+        "description": (
+            "No longer used (manual §3.1.3.4): read, never written; 0 in every line read in "
+            "production (2026-11-24)."
+        ),
+        "deprecated": True,
+    })
+    swAppPopD1D: bool = field(metadata={"description": (
+        "The school's (or its organising authority's) approval of the population, set by "
+        "approuver_document_1d: it freezes nbEleves5ieme and opens mtDroitsInscription. False, "
+        "with every figure at 0 and no statutDocumentDroitsInscription, in the skeleton line the "
+        "server returns before anything is written."
+    )})
+    swAppD1D: bool = field(metadata={"description": (
+        "The administration's approval, set outside this service. Seen true while swAppPopD1D was "
+        "false (production, observed once, 2026-11-24). Writes after it are refused with 1530 "
+        "according to the manual (not observed)."
+    )})
+    tsMaj: Optional[str] = field(default=None, metadata={"description": (
+        "Last update of the line, as the server writes it (\"2026-11-24 23:13:02.452733\"). A write "
+        "with an empty list moves it too (TQ, 2026-11-24)."
+    )})
+    teUserMaj: Optional[str] = field(default=None, metadata={
+        "description": "Identifier of the user who updated the line last; may be empty.",
+        "personal_data": True,
+    })
 
 @dataclass
 class Doc1DDroitInscriptionList:
     """Lignes du document 1D (Doc1DDroitInscriptionLstCT)."""
-    droitInscription: List[Doc1DDroitInscriptionLine] = field(default_factory=list)
+    droitInscription: List[Doc1DDroitInscriptionLine] = field(default_factory=list, metadata={"description": (
+        "One line per year of study; every Document 1D read in production so far has a single "
+        "line, coAnnEtude \"1\" (2026-11-24)."
+    )})
 
 @dataclass
 class Doc1DDroitInscriptionLineSave:
@@ -182,25 +222,41 @@ class Doc1DDroitInscriptionLineSave:
     ``nbEleves5ieme`` is writable until the population is approved,
     ``mtDroitsInscription`` only after (error 20112 before, 1546 in the manual).
     """
-    coAnnEtude: str
-    nbEleves5ieme: Optional[int] = None
-    mtDroitsInscription: Optional[float] = None
+    coAnnEtude: str = field(metadata={"description": (
+        "Year of study of the line to write, as read (a str); an unknown year is refused (2106)."
+    )})
+    nbEleves5ieme: Optional[int] = field(default=None, metadata={"description": (
+        "Population at 5/10 to write, only before the school's approval (1545 after); None is not sent."
+    )})
+    mtDroitsInscription: Optional[float] = field(default=None, metadata={"description": (
+        "Enrolment fee to write, only after the school's approval (20112 before); None is not sent."
+    )})
 
 @dataclass
 class Doc1DDroitInscriptionListSave:
     """Lignes à modifier (Doc1DDroitInscriptionSaveLstCT)."""
-    droitInscription: List[Doc1DDroitInscriptionLineSave] = field(default_factory=list)
+    droitInscription: List[Doc1DDroitInscriptionLineSave] = field(default_factory=list, metadata={"description": (
+        "The lines to write, each targeting its year by coAnnEtude. An empty list is accepted and "
+        "moves tsMaj (TQ, 2026-11-24). What the server does with a line or a field left out is not "
+        "established."
+    )})
 
 @dataclass
 class Doc1DDroitInscriptionLineAppr:
     """Ligne à approuver (Doc1DDroitInscriptionApprLineCT): the population as read."""
-    coAnnEtude: str
-    nbEleves5ieme: int
+    coAnnEtude: str = field(metadata={"description": "Year of study of the line to approve, as read."})
+    nbEleves5ieme: int = field(metadata={"description": (
+        "The population just read: the server refuses the approval (20104) when it differs from "
+        "the stored one."
+    )})
 
 @dataclass
 class Doc1DDroitInscriptionListAppr:
     """Lignes à approuver (Doc1DDroitInscriptionApprLstCT)."""
-    droitInscription: List[Doc1DDroitInscriptionLineAppr] = field(default_factory=list)
+    droitInscription: List[Doc1DDroitInscriptionLineAppr] = field(default_factory=list, metadata={"description": (
+        "Every line just read, as from_document builds it. An approval with an empty list has not "
+        "been tried."
+    )})
 
     @classmethod
     def from_document(cls, document: "FormationDocument1D") -> "Doc1DDroitInscriptionListAppr":
@@ -211,8 +267,16 @@ class Doc1DDroitInscriptionListAppr:
 @dataclass
 class FormationDocument1D:
     """Document 1D: population at 5/10 and enrolment fees (FormationDocument1DCT)."""
-    id: OrganisationId
-    droitInscriptionListe: Optional[Doc1DDroitInscriptionList] = None
+    id: OrganisationId = field(metadata={"description": (
+        "The organisation, as the answer identifies it (implId included)."
+    )})
+    droitInscriptionListe: Optional[Doc1DDroitInscriptionList] = field(default=None, metadata={"description": (
+        "The lines by year of study. Before anything is written the server already returns a "
+        "skeleton line (coAnnEtude \"1\", every figure at 0, both approvals false): its presence "
+        "does not mean the document was encoded. Approved documents read with every figure at 0 "
+        "too (production, 2026-11-24): tell the states apart by swAppPopD1D, swAppD1D and "
+        "statutDocumentDroitsInscription, not by the figures."
+    )})
 
 # ---------------------------------------------------------------------------
 # Modèles Document 2

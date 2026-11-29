@@ -5,13 +5,17 @@ per year of study, the population counted at 5/10 of the unit
 (``nbEleves5ieme``) and the enrolment fee (``mtDroitsInscription``). Its status
 is ``statutDocumentDroitsInscription`` in :func:`lister_formations`.
 
-A line goes through two phases (manual §3.1.4.1): the population is writable
-until the school approves it with :func:`approuver_document_1d`
-(``swAppPopD1D``), the fee only afterwards (error 20112 before; the manual
-numbers it 1546). Once the
-administration approves the document (``swAppD1D``), nothing is writable
-(error 1530). pyetnic does not check these phases itself: the server decides,
-and its refusal surfaces as a typed exception.
+A line goes through two phases (manual §3.1.4.1, tested on TQ, 2026-11-24): the
+population is writable until the school approves it with
+:func:`approuver_document_1d` (``swAppPopD1D``), then refused (error 1545); the
+fee only afterwards (error 20112 before; the manual numbers it 1546). Once the
+administration approves the document (``swAppD1D``), writes are refused with
+error 1530 according to the manual (not observed). pyetnic does not check these
+phases itself: the server decides, and its refusal surfaces as a typed exception.
+
+Every field of the models (``FormationDocument1D`` and the ``Doc1DDroitInscription*``
+classes) carries its meaning in its metadata, ``dataclasses.fields(...)[i].metadata``;
+spec 06 has the details.
 """
 
 from __future__ import annotations
@@ -82,7 +86,25 @@ class Document1DService:
         )
 
     def lire_document_1d(self, organisation_id: OrganisationId) -> Optional[FormationDocument1D]:
-        """Read the Document 1D: one line per year of study."""
+        """Read the Document 1D: the population at 5/10 and the fee, one line per year of study.
+
+        Refused with error 20101 until the Doc A (the organisation) is approved
+        (observed in production, 2026-11-24): ``EtnicDocumentNotAccessibleError``.
+        It does not wait for the Document 1 or 2.
+
+        Before anything is written, the server already returns one skeleton line:
+        ``coAnnEtude`` "1", every figure at 0, ``swAppPopD1D`` and ``swAppD1D``
+        false, and no ``statutDocumentDroitsInscription`` in
+        :func:`lister_formations` (tested on TQ, observed in production,
+        2026-11-24): its presence does not mean the document was encoded. Figures
+        at 0 prove nothing either way, since approved documents read at 0 too
+        (production, 2026-11-24): tell the states apart by the two approvals and
+        the status. The status reads "Encodé école" from the first write of a
+        population and stays so after the school's approval (TQ); it reads
+        "Approuvé" with ``swAppD1D`` true (production). The administration may
+        approve without the school: ``swAppD1D`` true, ``swAppPopD1D`` false
+        (observed once in production, 2026-11-24).
+        """
         logger.info("Lecture du document 1D pour l'organisation : %s", organisation_id)
         result = self.client_manager.call_service(
             "LireDocument1D",
@@ -97,12 +119,20 @@ class Document1DService:
     ) -> Optional[FormationDocument1D]:
         """Write the population at 5/10 or the enrolment fee of some years of study.
 
-        A line targets its year by ``coAnnEtude`` and carries only the fields
-        to write: ``nbEleves5ieme`` until the population is approved,
-        ``mtDroitsInscription`` after (error 20112 before, tested on TQ on
-        2026-11-24, the manual's 1546; ``EtnicDocumentNotAccessibleError``). After the administration's
-        approval the server refuses any write (error 1530,
-        ``EtnicAlreadyApprovedError``).
+        A line targets its year by ``coAnnEtude`` (an unknown year: error 2106,
+        ``EtnicValidationError``) and sends only its fields that are not ``None``:
+
+        - ``nbEleves5ieme`` until the school approves the population; after it,
+          error 1545 (``EtnicAlreadyApprovedError``);
+        - ``mtDroitsInscription`` only after that approval; before it, error
+          20112 (``EtnicDocumentNotAccessibleError``; the manual numbers it 1546).
+
+        Both tested on TQ, 2026-11-24. The first write of a population sets
+        ``statutDocumentDroitsInscription`` to "Encodé école". An empty list is
+        accepted and moves ``tsMaj``. What the server does with a line or a field
+        left out is not established (spec 06). After the administration's
+        approval, writes are refused with error 1530 according to the manual
+        (``EtnicAlreadyApprovedError``; not observed).
         """
         logger.info("Modification du document 1D pour l'organisation : %s", organisation_id)
         result = self.client_manager.call_service(
@@ -124,7 +154,9 @@ class Document1DService:
         2026-11-24; ``EtnicConcurrencyError``). Build the list from a read with
         :meth:`Doc1DDroitInscriptionListAppr.from_document`. After the
         approval the population is frozen and the fees become writable;
-        approving again is refused (error 1545, ``EtnicAlreadyApprovedError``).
+        approving again is refused (error 1545, ``EtnicAlreadyApprovedError``),
+        and ``statutDocumentDroitsInscription`` stays "Encodé école" (TQ,
+        2026-11-24). An approval with an empty list has not been tried.
         """
         logger.info("Approbation du document 1D pour l'organisation : %s", organisation_id)
         result = self.client_manager.call_service(

@@ -2,7 +2,7 @@
 
 > Spécification technique et fonctionnelle complète
 > Sources : contrat de l'archive « EPROM_Formation_Droits_Inscription_1.0 » du catalogue SOA (le WSDL servi par la production lui est identique ; la passerelle ne sert pas les XSD, importés en relatif), embarqué dans `pyetnic/resources/EPROM_Formation_Droits_Inscription_1.0/` (relevé du 2026-11-24) + PDF Manuel d'utilisation rev1.1 (01-05-2023, édité 10-05-2023, 23 pages, `ETNIC_Services_Web_EPROM_Formation_Droits_Inscription_1.0.0_Manuel_d_utilisation_rev1.1.pdf`) + essais sur TQ et lectures en production du 2026-11-24 (#33).
-> Date d'analyse : 2026-06-02 (session 5) ; implémentation et essais le 2026-11-24
+> Date d'analyse : 2026-06-02 (session 5) ; implémentation et essais le 2026-11-24 ; métadonnées de champ le 2026-11-29
 
 ---
 
@@ -411,7 +411,8 @@ FormationDocument1DApprReqCT
 > ⚠️ **Divergence de cardinalité (`nbEleves5ieme` en Approuver)** : le texte du PDF dit « facultatif », mais
 > le **XSD ET le diagramme UML (p.18) le rendent obligatoire** (aucun `[0..1]`). Le contrat fait foi :
 > toujours fournir le `nbEleves5ieme` lu lors du dernier `LireDocument1D`, que le serveur compare à la
-> valeur enregistrée (`20104` sur écart, testé sur TQ, 2026-11-24).
+> valeur enregistrée (`20104` sur écart, testé sur TQ, 2026-11-24). Une approbation avec une liste vide
+> (le contrat admet `[0..*]` lignes) : (inconnu), non essayée.
 
 ### Exemple de requête XML (manuel rev 1.1, §3.1.5.3)
 
@@ -605,6 +606,13 @@ entier par année d'études. Le **Document 1** (Population) porte ses propres co
 comptage est arrêté ni à quoi il sert ; ces règles ne relèvent pas du contrat SOAP (voir « Scope
 Boundary » dans `docs/ARCHITECTURE.md`).
 
+### Montant des droits : unité et assiette inconnues
+
+`mtDroitsInscription` est un `float` « Montant des droits d'inscription » (manuel rev 1.1, §3.1.3.4) ;
+le manuel ne dit ni son unité ni s'il s'agit d'un montant par élève ou d'un total (relu le
+2026-11-29). Ses exemples portent `444719.0` (lecture) et `20` (modification) ; aucune valeur non
+nulle n'a été lue en production (2026-11-24). (inconnu)
+
 ---
 
 ## Vérification croisée UML / XSD / PDF
@@ -627,7 +635,8 @@ Boundary » dans `docs/ARCHITECTURE.md`).
   dit « facultatif »). `OrganisationResIdCT` à 5 champs (avec `implId`).
 - ⚠️ `implId` : texte p.9 « obligatoire » vs XSD `minOccurs="0"` et UML p.8 `[0..1]`, même divergence
   qu'aux Documents 1, 2 et 3 (spec 00). Présent dans les trois exemples de réponse du manuel (valeur
-  `66`) ; pyetnic ne le lit pas (il reprend l'`OrganisationId` de l'appel).
+  `66`), comme dans les réponses réelles (TQ et production, 2026-11-25) ; pyetnic le lit depuis
+  0.3.0b3 (#51, voir « Mapping pyetnic »).
 
 ### Page 13 (requête Modifier — `Doc1DDroitInscriptionSaveLineCT`)
 - ✅ Boîte UML : `coAnnEtude:string` (obligatoire), `nbEleves5ieme [0..1] int`, `mtDroitsInscription [0..1] float`
@@ -693,7 +702,13 @@ Boundary » dans `docs/ARCHITECTURE.md`).
 | `OrganisationResIdCT` | `FormationDocument1D.id` : l'`id` de la réponse, `implId` compris (observé sur TQ et en production, 2026-11-25), complété par celui de l'appelant pour ce qui y manquerait (#51) |
 
 - **Types** : `coAnnEtude` est un `str` (le contrat), `tsMaj`/`teUserMaj` des `str`.
-  `mtDroitsInscriptionOccupationnel` est lu, « n'est plus utilisé ».
+  `mtDroitsInscriptionOccupationnel` est lu, « n'est plus utilisé ». Au Document 1, `coAnnEtude`
+  est un `xs:int` (`int` dans pyetnic) : rapprocher les deux documents demande de comparer en `str`.
+- **Métadonnées de champ** : chaque champ des sept modèles porte `description` (sens, phase
+  d'écriture, observations datées), et `deprecated` (`mtDroitsInscriptionOccupationnel`) ou
+  `personal_data` (`teUserMaj`) ; pydantic les reprend dans ses schémas JSON, donc un serveur MCP
+  les montre (vérifié avec le SDK MCP 2.3, 2026-11-29). Convention : « Field metadata » dans
+  `docs/ARCHITECTURE.md`.
 - **Liste obligatoire** à Modifier et Approuver : le contrat exige l'élément `droitInscriptionListe`
   (vide accepté à Modifier).
 - **Erreurs** (`pyetnic.exceptions`) : `20101` et `20112` (et `1546`, numéro du manuel) ->
