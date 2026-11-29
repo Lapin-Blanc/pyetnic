@@ -154,7 +154,8 @@ class Document2Service:
         sent. The first write sets ``statutDocumentPopulationPeriodes`` to
         "Encodé école" (tested on TQ, 2026-11-10). There is no school-side
         approval of Doc 2: the administration sets ``swAppD2``, after which
-        writes are refused (error 1530).
+        writes are presumably refused (error 1530, the manual's label; its
+        link to ``swAppD2`` is not confirmed, spec 04).
         """
         logger.info("Modification du document 2 pour l'organisation : %s", organisation_id)
         request_data: dict = {'id': organisation_request_id(organisation_id)}

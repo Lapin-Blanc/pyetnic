@@ -704,7 +704,7 @@ nulle n'a été lue en production (2026-11-24). (inconnu)
 - **Types** : `coAnnEtude` est un `str` (le contrat), `tsMaj`/`teUserMaj` des `str`.
   `mtDroitsInscriptionOccupationnel` est lu, « n'est plus utilisé ». Au Document 1, `coAnnEtude`
   est un `xs:int` (`int` dans pyetnic) : rapprocher les deux documents demande de comparer en `str`.
-- **Métadonnées de champ** : chaque champ des sept modèles porte `description` (sens, phase
+- **Métadonnées de champ** : comme tous les modèles EPROM, chaque champ des sept modèles porte `description` (sens, phase
   d'écriture, observations datées), et `deprecated` (`mtDroitsInscriptionOccupationnel`) ou
   `personal_data` (`teUserMaj`) ; pydantic les reprend dans ses schémas JSON, donc un serveur MCP
   les montre (vérifié avec le SDK MCP 2.3, 2026-11-29). Convention : « Field metadata » dans

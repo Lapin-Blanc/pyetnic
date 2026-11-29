@@ -160,10 +160,10 @@ champ de ce nom dans les XSD (observé en production, 2026-09-19).
 | X | E**X**pertise pédagogique et technique |
 | T | **T**emporaire |
 
-*(Correspondance lettre↔libellé déduite des initiales, ordre UI : ACS, ACS DP, Déf. Accessoire,
-Définitif, Expert, eXpertise, Temporaire. Point fermé pour `T`, `D` et `E`, confirmés comme
-Temporaire, Définitif et Expert (mesuré le 2026-09-19 sur 679 lignes de trois années) ; `A`, `C`,
-`P` et `X` non observés, leur correspondance reste déduite des initiales. Voir spec 05.)*
+*(Correspondance lettre↔libellé : la table du manuel du Doc 3 (§3.1.4.2, p. 17), reprise en spec 05 ;
+ordre UI : ACS, ACS DP, Déf. Accessoire, Définitif, Expert, eXpertise, Temporaire. `T`, `D` et `E`
+sont confirmés en production comme Temporaire, Définitif et Expert (mesuré le 2026-09-19 sur 679
+lignes de trois années) ; `A`, `C`, `P` et `X` n'y ont pas été observés.)*
 
 ### 2.2. `coDispo` (58 codes distincts + vide) - libellés officiels
 
