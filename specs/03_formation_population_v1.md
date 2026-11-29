@@ -134,8 +134,8 @@ OrganisationResIdCT
 > ⚠️ **Divergence manuel/contrat** : le texte du manuel (§3.1.3.4, page 8, et `ImplIdST` page 9)
 > donne `implId` « obligatoire » dans `OrganisationResIdCT` ; le contrat (`Organisation_v1.xsd`) et
 > le diagramme du manuel (page 8) le déclarent `[0..1]`. Les exemples de réponse du manuel le portent
-> (§3.1.3.5, §3.1.4.5, §3.1.5.5). pyetnic ne le lit pas (voir Mapping) ; sa présence dans les
-> réponses réelles n'a pas été relevée (inconnu).
+> (§3.1.3.5, §3.1.4.5, §3.1.5.5), comme les réponses réelles (observé sur TQ et en production,
+> 2026-11-25) ; pyetnic le lit depuis 0.3.0b3 (#51, voir Mapping).
 
 ---
 

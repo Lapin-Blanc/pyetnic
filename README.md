@@ -203,7 +203,14 @@ doc1 = approuver_document_1(org_id, Doc1PopulationListSave.from_document(doc1))
 
 Par année d'études : la population au 5/10 (`nbEleves5ieme`), puis le montant des droits
 (`mtDroitsInscription`). La population s'encode jusqu'à son approbation par l'école, le montant
-seulement après (erreur 20112 avant) ; l'approbation de l'administration fige tout.
+seulement après (erreur 20112 avant) ; après l'approbation de l'administration, le manuel annonce
+le refus de toute écriture (erreur 1530, non observée).
+
+Avant toute écriture, la lecture rend déjà une ligne squelette (année `"1"`, tout à 0, les deux
+approbations à faux) : ce sont les deux approbations et le statut de `lister_formations` qui disent
+où en est le document, pas les chiffres. Chaque champ des modèles du Doc 1D porte son sens dans ses
+métadonnées (`dataclasses.fields(Doc1DDroitInscriptionLine)`), que pydantic et donc un serveur MCP
+reprennent dans leurs schémas.
 
 ```python
 from pyetnic.eprom import lire_document_1d, modifier_document_1d, approuver_document_1d

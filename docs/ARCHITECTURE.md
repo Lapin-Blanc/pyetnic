@@ -122,6 +122,26 @@ warning, so that `except SoapError` keeps working until the removal.
 Models stay on stdlib dataclasses through 0.1.0. A Pydantic migration is a separate decision
 deferred to post-0.1.0.
 
+### Field metadata (2026-11-29, Document 1D first)
+The meaning of a field lives next to it, for tools that read models (an MCP server first):
+each field of a described model carries `dataclasses.field(metadata=...)` with
+
+- `description`: one to three sentences in English, the meaning, the workflow phase that makes
+  the field writable, the dated observations a reader of the values needs; wire values quoted
+  verbatim, details left to the spec;
+- `deprecated: True` for a field the manual says is no longer used;
+- `personal_data: True` for a field that identifies a person.
+
+`description` and `deprecated` are JSON Schema names: pydantic copies them into the schemas it
+builds from a stdlib dataclass, so the MCP SDK (2.3) publishes them for a dataclass nested in a
+tool result without any catalogue of its own (verified on 2026-11-29; the SDK drops them for a
+dataclass returned at top level). pydantic ignores other keys: a consumer maps `personal_data`
+itself. `dataclasses.field` is called by its own name, never through a helper: type checkers
+only recognise it there, and would otherwise show required fields as optional. Metadata does
+not change construction, equality or `to_soap_dict`, and `help()` or an editor does not show
+it, so the docstrings stay. `tests/unit/test_field_metadata.py` holds the described families
+to the convention: the Document 1D models now, the other families as they are described.
+
 ## Known Limitations
 
 - `SoapClientManager._client_cache` is class-level (shared across instances) — fine for

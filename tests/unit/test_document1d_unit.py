@@ -115,6 +115,17 @@ def test_lire_parses_every_field(service):
     assert "implId" not in kwargs["id"]
 
 
+def test_lire_before_any_write_returns_the_skeleton_line(service):
+    """The line the server returns for a Document 1D never written (TQ and production, 2026-11-24)."""
+    skeleton = _line(co="1", nb=0, mt=0.0, pop=False, admin=False)
+    service.answer(_response([skeleton]))
+
+    [line] = service.lire_document_1d(ORG_ID).droitInscriptionListe.droitInscription
+
+    assert (line.coAnnEtude, line.nbEleves5ieme, line.mtDroitsInscription) == ("1", 0, 0.0)
+    assert (line.swAppPopD1D, line.swAppD1D) == (False, False)
+
+
 def test_lire_single_line_returned_as_dict(service):
     """zeep returns a lone repeated element as a dict, not a one-element list."""
     service.answer(_response(_line()))
