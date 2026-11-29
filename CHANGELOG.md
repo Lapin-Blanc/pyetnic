@@ -11,15 +11,19 @@ that supports `bN` pre-releases).
 
 ### Added
 
-- **Field metadata, Document 1D first**: every field of `FormationDocument1D` and of the six
-  `Doc1DDroitInscription*` models carries `dataclasses.field(metadata=...)`: a `description`
-  (meaning, the workflow phase that makes it writable, dated observations), and
-  `deprecated: True` on `mtDroitsInscriptionOccupationnel`, `personal_data: True` on
-  `teUserMaj`. pydantic copies `description` and `deprecated` into the JSON schemas it builds,
-  so an MCP server publishes them with no catalogue of its own (verified with the MCP SDK 2.3).
-  Construction, equality and the requests sent are unchanged. The convention is in
-  `docs/ARCHITECTURE.md` ("Field metadata"); `tests/unit/test_field_metadata.py` holds the
-  described families to it. The other families follow.
+- **Field metadata on every EPROM model**: each field of the 41 dataclasses of `pyetnic.eprom`
+  (formations list, organisation, Documents 1, 1D, 2 and 3, read, write and approval models)
+  carries `dataclasses.field(metadata=...)`: a `description` that sums up the spec (meaning, the
+  workflow phase that makes it writable, dated observations), `deprecated: True` on the seven
+  fields the manuals say are no longer used, `personal_data: True` on the ten that identify a
+  person (the teachers of the Document 3, every `teUserMaj`). pydantic copies `description` and
+  `deprecated` into the JSON schemas it builds, so an MCP server publishes them with no catalogue
+  of its own: checked with the MCP SDK 2.3, the six EPROM reads publish 139 properties, all
+  described. Construction, equality and the requests sent are unchanged; `Organisation`
+  redeclares its three document statuses (always `None` from `lire_organisation`) to describe
+  them, in place. The convention is in `docs/ARCHITECTURE.md` ("Field metadata");
+  `tests/unit/test_field_metadata.py` holds every EPROM model to it. The SEPS models are not
+  described yet.
 
 ### Changed
 
@@ -31,6 +35,11 @@ that supports `bN` pre-releases).
   1530 after the administration's approval is announced by the manual, not observed. New
   tests: the skeleton line, and the manual's `LireDocument1D` example through zeep's real
   parser, checked against the declared types.
+- **Checked against the specs**: each family's descriptions were reviewed against its spec
+  before release, which also corrected the `modifier_document_2` docstring (the link between
+  `swAppD2` and error 1530 is the manual's label, not confirmed), spec 05 (error 20102 is now
+  observed, on TQ and in production, 2026-11-29) and a stale note of spec 20 (the `teStatut`
+  letters come from the manual, not from their initials).
 
 ## [0.3.0b4] - 2026-11-29
 

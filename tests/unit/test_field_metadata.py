@@ -1,9 +1,9 @@
 """The field metadata convention (docs/ARCHITECTURE.md, "Field metadata").
 
-The described models carry, on every field, a ``description`` for the tools that
-read them (pydantic copies it into its JSON schemas, so an MCP server shows it),
-and ``deprecated`` / ``personal_data`` where they apply. The Document 1D models
-come first; a family joins ``DESCRIBED`` once all its models are described.
+Every model of ``pyetnic.eprom`` carries, on every field, a ``description`` for the
+tools that read them (pydantic copies it into its JSON schemas, so an MCP server shows
+it), and ``deprecated`` / ``personal_data`` where they apply. The models are taken from
+the public namespace: a model added there fails here until it is described.
 """
 
 from __future__ import annotations
@@ -16,24 +16,29 @@ import pyetnic.eprom as eprom
 
 KEYS = {"description", "deprecated", "personal_data"}
 
-# Every model of each described family, taken from the public namespace, so that a
-# model added to the family fails here until it is described.
 DESCRIBED = sorted(
     (
-        getattr(eprom, name)
-        for name in eprom.__all__
-        if name.startswith("Doc1D") or name == "FormationDocument1D"
+        obj
+        for obj in (getattr(eprom, name) for name in eprom.__all__)
+        if isinstance(obj, type) and dataclasses.is_dataclass(obj)
     ),
     key=lambda cls: cls.__name__,
 )
 
 
-def test_the_document_1d_family_is_complete():
-    assert [cls.__name__ for cls in DESCRIBED] == [
-        "Doc1DDroitInscriptionLine", "Doc1DDroitInscriptionLineAppr", "Doc1DDroitInscriptionLineSave",
-        "Doc1DDroitInscriptionList", "Doc1DDroitInscriptionListAppr", "Doc1DDroitInscriptionListSave",
-        "FormationDocument1D",
-    ]
+def _flagged(flag: str) -> set[str]:
+    return {
+        f"{model.__name__}.{field.name}"
+        for model in DESCRIBED
+        for field in dataclasses.fields(model)
+        if field.metadata.get(flag)
+    }
+
+
+def test_every_eprom_model_is_covered():
+    assert len(DESCRIBED) == 41
+    assert {"OrganisationId", "Organisation", "FormationDocument1", "FormationDocument1D",
+            "FormationDocument2", "FormationDocument3"} <= {cls.__name__ for cls in DESCRIBED}
 
 
 @pytest.mark.parametrize("model", DESCRIBED, ids=lambda cls: cls.__name__)
@@ -48,10 +53,35 @@ def test_every_field_is_described_with_the_known_keys_only(model):
             assert field.metadata.get(flag, True) is True, f"{name}: {flag} is True when present"
 
 
-def test_the_flags_mark_the_fields_they_apply_to():
-    line = {f.name: f.metadata for f in dataclasses.fields(eprom.Doc1DDroitInscriptionLine)}
-    assert [name for name, meta in line.items() if meta.get("deprecated")] == ["mtDroitsInscriptionOccupationnel"]
-    assert [name for name, meta in line.items() if meta.get("personal_data")] == ["teUserMaj"]
+def test_deprecated_marks_the_fields_the_manuals_say_are_no_longer_used():
+    assert _flagged("deprecated") == {
+        "Organisation.eLearning", "Organisation.partiellementDistance",
+        "Doc1PopulationLine.nbEleveFse", "Doc1PopulationLine.nbElevePi",
+        "Doc1PopulationLine.nbEleveTotFse", "Doc1PopulationLine.nbEleveTotPi",
+        "Doc1DDroitInscriptionLine.mtDroitsInscriptionOccupationnel",
+    }
+
+
+def test_personal_data_marks_every_field_that_identifies_a_person():
+    assert _flagged("personal_data") == {
+        "Doc1PopulationLine.teUserMaj", "Doc1DDroitInscriptionLine.teUserMaj",
+        "FormationDocument2.teUserMaj", "Doc3EnseignantDetail.teUserMaj",
+        "Doc3EnseignantDetail.noMatEns", "Doc3EnseignantDetail.teNomEns",
+        "Doc3EnseignantDetail.tePrenomEns", "Doc3EnseignantDetail.teAbrEns",
+        "Doc3EnseignantDetail.teEnseignant", "Doc3EnseignantDetailSave.noMatEns",
+    }
+
+
+def test_an_inherited_field_redeclared_for_its_description_keeps_its_place():
+    """Organisation redeclares three statuses of OrganisationApercu: same order, other description."""
+    assert [f.name for f in dataclasses.fields(eprom.Organisation)][:7] == [
+        f.name for f in dataclasses.fields(eprom.OrganisationApercu)
+    ]
+    apercu = {f.name: f.metadata["description"] for f in dataclasses.fields(eprom.OrganisationApercu)}
+    full = {f.name: f.metadata["description"] for f in dataclasses.fields(eprom.Organisation)}
+    assert full["statutDocumentOrganisation"] == apercu["statutDocumentOrganisation"]
+    assert full["statutDocumentAttributions"] != apercu["statutDocumentAttributions"]
+    assert full["statutDocumentAttributions"].startswith("Always None on an Organisation")
 
 
 def test_metadata_does_not_change_construction_or_equality():

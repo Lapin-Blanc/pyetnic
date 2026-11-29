@@ -89,7 +89,12 @@ A symbol is **construction** otherwise. Construction symbols are still exported 
 | `FormationDocument1D`, `Doc1DDroitInscriptionLine`, `Doc1DDroitInscriptionList` | Read models |
 | `Doc1DDroitInscriptionLineSave`, `Doc1DDroitInscriptionListSave` | Write models (`modifier_document_1d`) |
 | `Doc1DDroitInscriptionLineAppr`, `Doc1DDroitInscriptionListAppr` | Approval models; `Doc1DDroitInscriptionListAppr.from_document` |
-| Field metadata of these seven models | `description` on every field, `deprecated` and `personal_data` where they apply (`docs/ARCHITECTURE.md`, "Field metadata"); the texts may change, the three keys are the convention |
+
+### Construction - Field metadata (every EPROM model)
+
+| Symbol | Notes |
+|---|---|
+| `dataclasses.fields(Model)[i].metadata` of the 41 dataclasses above | `description` on every field, `deprecated: True` and `personal_data: True` where they apply (`docs/ARCHITECTURE.md`, "Field metadata"). The three keys are the convention; the texts follow the specs and may change at any version. The models themselves keep their own classification |
 
 ### Stable — Constants
 

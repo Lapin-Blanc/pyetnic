@@ -208,9 +208,7 @@ le refus de toute écriture (erreur 1530, non observée).
 
 Avant toute écriture, la lecture rend déjà une ligne squelette (année `"1"`, tout à 0, les deux
 approbations à faux) : ce sont les deux approbations et le statut de `lister_formations` qui disent
-où en est le document, pas les chiffres. Chaque champ des modèles du Doc 1D porte son sens dans ses
-métadonnées (`dataclasses.fields(Doc1DDroitInscriptionLine)`), que pydantic et donc un serveur MCP
-reprennent dans leurs schémas.
+où en est le document, pas les chiffres.
 
 ```python
 from pyetnic.eprom import lire_document_1d, modifier_document_1d, approuver_document_1d
@@ -413,6 +411,19 @@ Doc A ET Doc 2 approuvés  →  Doc 3 accessible (l'école encode, rien à appro
 ---
 
 ## Modèles de données
+
+Chaque champ des modèles de `pyetnic.eprom` porte son sens dans ses métadonnées : une
+`description` en anglais qui résume la spec du service (sens, phase d'écriture, observations
+datées), et `deprecated` ou `personal_data` quand ils s'appliquent. pydantic les reprend dans ses
+schémas JSON, donc un serveur MCP les montre sans catalogue à lui.
+
+```python
+import dataclasses
+from pyetnic.eprom import Doc1DDroitInscriptionLine
+
+for f in dataclasses.fields(Doc1DDroitInscriptionLine):
+    print(f.name, f.metadata["description"])
+```
 
 ### Identifiant d'organisation
 

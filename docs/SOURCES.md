@@ -26,6 +26,7 @@ applications that consume pyetnic.
 - **"What changed in the last release?"** -> `CHANGELOG.md`.
 - **"Can I rename / change this public symbol?"** -> `docs/PUBLIC_API_SURFACE.md` + `docs/BACKWARDS_COMPAT.md`.
 - **"What does ETNIC error code 30007 mean / what fields does this XSD have?"** -> `specs/` (richest), then `docs/SPEC.md`.
+- **"What does this field of an EPROM model mean?"** -> its metadata, `dataclasses.fields(Model)[i].metadata["description"]`: a summary of the spec, written for tools (an MCP server shows it); the spec has the details and the evidence.
 - **"Does this operation exist?"** -> the WSDL in `pyetnic/resources/` decides.
 - **"Is the embedded contract, or a spec, behind ETNIC?"** -> `python tools/refresh_contracts.py --check`: it compares the live services, the catalogue's versions, endpoints and contract archives, and the manual revisions the specs name.
 - **"What is left to do?"** -> the GitHub issues.

@@ -634,8 +634,9 @@ D'après la table des codes de `00_REGISTRE.md` (§4) :
 (manuel §4).
 
 D'après ce libellé, **le Document 3 (Attributions) n'est accessible (lecture/modification) que si les
-documents amont sont approuvés.** Le refus `20102` lui-même n'est pas consigné dans les observations de
-production ou de TQ de cette spec (à confirmer).
+documents amont sont approuvés.** Le refus `20102` est observé : sur TQ pour 20 organisations de
+2025-2026, en production pour les 45 organisations de 2026-2027, dont aucun Doc 2 n'était lisible
+(lecture de tous les documents, 2026-11-29). La condition elle-même reste celle du libellé.
 
 - `« Doc 2 »` = **Document 2 (Périodes)**, approuvé via le switch `swAppD2` : le service Document 2 n'a
   pas d'opération d'approbation, l'administration bascule le switch (spec 04 ; observé une fois en
@@ -803,6 +804,12 @@ Colonne « pyetnic » : ce que fait le code (voir « Mapping pyetnic »).
 ---
 
 ## Mapping pyetnic
+
+> **Métadonnées de champ** : chaque champ des modèles pyetnic de ce service porte une `description`
+> en anglais qui résume cette spec (sens, phase d'écriture, observations datées), et `deprecated` ou
+> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Field metadata »
+> dans `docs/ARCHITECTURE.md`, 2026-11-29). La spec reste la référence : une description qui la
+> contredit est un défaut de la description.
 
 État du code au 2026-11-24 : `pyetnic/services/document3.py`, `pyetnic/services/models.py`,
 `pyetnic/exceptions.py`, symboles exportés par `pyetnic.eprom`.
