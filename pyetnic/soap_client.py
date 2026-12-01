@@ -6,6 +6,7 @@ les connexions aux services SOAP d'ETNIC.
 """
 
 import os
+import ssl
 import threading
 import uuid
 import logging
@@ -23,8 +24,12 @@ from zeep.wsse.username import UsernameToken
 from zeep.transports import Transport
 from zeep.exceptions import Fault, TransportError
 from zeep.exceptions import ValidationError as ZeepValidationError
-from requests import Session
+from requests import PreparedRequest, Session
+from requests import adapters as requests_adapters
+from requests.adapters import DEFAULT_POOLSIZE, HTTPAdapter
 from requests.exceptions import RequestException
+from requests.utils import extract_zipped_paths
+from urllib3.util.ssl_ import create_urllib3_context
 
 from .config import Config
 from .exceptions import EtnicResponseError, EtnicTransportError, EtnicValidationError
@@ -151,10 +156,13 @@ def generate_request_id():
 
 
 def _build_x509_wsse():
-    """Construit le plugin WSSE X509 à partir du PFX configuré dans .env.
+    """The zeep WS-Security plugin that signs SEPS requests with the configured PFX.
 
-    Extrait clé et certificat du PFX en mémoire (pas d'écriture sur disque).
-    Le résultat est mis en cache via le _client_cache du SoapClientManager.
+    Key and certificate are extracted in memory (nothing written to disk). The
+    signature is the message's (WS-Security), not a TLS client certificate: the
+    session of a SEPS client has no ``cert``, and its connections verify the
+    server like any other. The plugin lives in the client, cached by
+    ``SoapClientManager``.
     """
     if not _x509_available:
         raise SoapError(
@@ -187,6 +195,74 @@ def _build_x509_wsse():
     logger.debug("Certificat X509 chargé depuis %s", pfx_path)
     return _EtnicBinarySignature(key_pem, cert_pem)
 
+
+def _new_tls_context() -> ssl.SSLContext:
+    """An SSLContext like the one urllib3 builds for each connection requests verifies.
+
+    urllib3's defaults, the certificate and the host name required, and requests'
+    default CA bundle (certifi's) loaded: what urllib3 does for every new connection
+    when requests verifies with that bundle, done once.
+    """
+    bundle = extract_zipped_paths(requests_adapters.DEFAULT_CA_BUNDLE_PATH)
+    context = create_urllib3_context(cert_reqs=ssl.CERT_REQUIRED)
+    if os.path.isdir(bundle):
+        context.load_verify_locations(capath=bundle)
+    else:
+        context.load_verify_locations(cafile=bundle)
+    return context
+
+
+class _SharedTLSContextAdapter(HTTPAdapter):
+    """An HTTPS adapter whose connections share one SSLContext, its CA bundle loaded once.
+
+    requests (2.32 to 2.34 at least) leaves it to urllib3 to build an SSLContext for
+    every new connection and to load requests' CA bundle into it: about 0.3 s of CPU
+    per connection with OpenSSL 3.0. When requests verifies with that default bundle
+    (``verify`` true, no client certificate), this adapter hands urllib3 the shared
+    context through the hook requests documents for it
+    (``build_connection_pool_key_attributes``), and keeps the bundle off the pool,
+    since urllib3 would load it again into the shared context for each connection.
+    Any other TLS setting (a bundle from ``REQUESTS_CA_BUNDLE``, ``verify=False``, a
+    client certificate) takes requests' own path, unchanged.
+    """
+
+    def __init__(self, ssl_context: ssl.SSLContext, pool_maxsize: int = DEFAULT_POOLSIZE) -> None:
+        self._ssl_context = ssl_context
+        super().__init__(pool_maxsize=pool_maxsize)
+
+    def _uses_shared_context(self, verify: Any, cert: Any) -> bool:
+        return verify is True and cert is None
+
+    def build_connection_pool_key_attributes(
+        self, request: PreparedRequest, verify: Any, cert: Any = None
+    ) -> Tuple[dict, dict]:
+        host_params, pool_kwargs = super().build_connection_pool_key_attributes(request, verify, cert)
+        if self._uses_shared_context(verify, cert) and host_params.get("scheme") == "https":
+            pool_kwargs["ssl_context"] = self._ssl_context
+        return host_params, pool_kwargs
+
+    def cert_verify(self, conn: Any, url: str, verify: Any, cert: Any) -> None:
+        if self._uses_shared_context(verify, cert) and (
+            getattr(conn, "conn_kw", {}).get("ssl_context") is self._ssl_context
+        ):
+            # What requests sets, minus the bundle: the shared context holds it.
+            conn.cert_reqs = "CERT_REQUIRED"
+            conn.ca_certs = None
+            conn.ca_cert_dir = None
+            return
+        super().cert_verify(conn, url, verify, cert)
+
+
+def _pool_maxsize() -> int:
+    """``Config.POOL_MAXSIZE``, requests' default (10) when unset or unreadable."""
+    size = Config.POOL_MAXSIZE
+    if size is None:
+        return DEFAULT_POOLSIZE
+    if isinstance(size, bool) or not isinstance(size, int) or size < 1:
+        raise ValueError(f"Config.POOL_MAXSIZE must be a positive integer, got {size!r}")
+    return size
+
+
 class SoapError(EtnicTransportError):
     """Deprecated alias for :class:`pyetnic.exceptions.EtnicTransportError`.
 
@@ -200,11 +276,14 @@ class SoapError(EtnicTransportError):
 class SoapClientManager:
     """Builds, caches and calls the zeep client of one ETNIC service.
 
-    One zeep client per ``(service, ENV, USERNAME)``, shared by every instance
-    and every thread: :meth:`call_service` may run in several threads at once,
-    each call keeping its own request id, answer and conversion failures (see
-    "Concurrent calls" in ``docs/ARCHITECTURE.md``). Concurrent first calls of
-    a service build its client once.
+    One zeep client per ``(service, ENV, USERNAME, POOL_MAXSIZE)``, shared by
+    every instance and every thread: :meth:`call_service` may run in several
+    threads at once, each call keeping its own request id, answer and
+    conversion failures (see "Concurrent calls" in ``docs/ARCHITECTURE.md``).
+    Concurrent first calls of a service build its client once. Each client has
+    its own HTTP session and connection pool (``Config.POOL_MAXSIZE``
+    connections kept); the HTTPS connections of every client share one
+    SSLContext.
     """
 
     # NOTE: cache may accumulate entries if (ENV, USERNAME) changes frequently
@@ -218,6 +297,12 @@ class SoapClientManager:
     # service: a build is CPU-bound (WSDL parsing), so under the GIL building
     # two services side by side would not be faster.
     _cache_lock = threading.Lock()
+
+    # The SSLContext of every HTTPS connection verified with requests' default
+    # bundle, built with the first client (under _cache_lock) and kept for the
+    # life of the process: it holds the CA bundle and depends on no Config
+    # attribute, so reset_cache() leaves it.
+    _tls_context: Optional[ssl.SSLContext] = None
 
     # Process-wide flag: urllib3 warning filters are global, so per-thread
     # isolation (ContextVar) would be wrong here. Reset via reset_cache().
@@ -244,22 +329,23 @@ class SoapClientManager:
     def _cache_key(self) -> tuple:
         """Compute the current cache key based on Config state.
 
-        Sensitive to ENV and USERNAME changes so that runtime reconfiguration
-        invalidates the cached client automatically. The password is
-        deliberately excluded to avoid credentials leaking into log output via
-        the cache structure; credential rotation scenarios should use
-        ``reset_cache()`` explicitly.
+        Sensitive to ENV, USERNAME and POOL_MAXSIZE changes so that runtime
+        reconfiguration invalidates the cached client automatically. The
+        password is deliberately excluded to avoid credentials leaking into log
+        output via the cache structure; credential rotation scenarios should
+        use ``reset_cache()`` explicitly.
         """
-        return (self.service_name, Config.ENV, Config.USERNAME)
+        return (self.service_name, Config.ENV, Config.USERNAME, Config.POOL_MAXSIZE)
 
     @classmethod
     def reset_cache(cls) -> None:
         """Clear the SOAP client cache and reset the one-time warning flags.
 
         Useful for tests, credential rotations, or when integration code needs
-        to force re-initialization of all clients. Waits for a client being
-        built in another thread, then drops it with the others; a call already
-        holding a client finishes with it.
+        to force re-initialization of all clients: their HTTP sessions and
+        connection pools go with them. Waits for a client being built in
+        another thread, then drops it with the others; a call already holding a
+        client finishes with it. The shared TLS context stays.
         """
         with SoapClientManager._cache_lock:
             cls._client_cache.clear()
@@ -290,8 +376,12 @@ class SoapClientManager:
             logger.warning("Vérification SSL désactivée (mode développement). Ne pas utiliser en production.")
             SoapClientManager._ssl_warnings_suppressed = True
 
+        pool_maxsize = _pool_maxsize()
         logger.debug("Création d'un nouveau client SOAP pour %s", self.service_name)
+        if SoapClientManager._tls_context is None:
+            SoapClientManager._tls_context = _new_tls_context()
         session = Session()
+        session.mount("https://", _SharedTLSContextAdapter(SoapClientManager._tls_context, pool_maxsize))
         auth_type = self.service_config.auth_type
 
         if auth_type == "x509_pfx":

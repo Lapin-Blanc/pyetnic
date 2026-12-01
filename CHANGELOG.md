@@ -21,6 +21,22 @@ that supports `bN` pre-releases).
   of a round inside it at once. Not covered: changing `Config` while calls are in flight,
   concurrent writes on one organisation (`ajouter_attributions_document_3` reads before it
   writes), and SEPS.
+- **`Config.POOL_MAXSIZE`** (environment `PYETNIC_POOL_MAXSIZE`; unset, requests' 10): the
+  number of connections each service's HTTP pool keeps. More threads than that on one service
+  make urllib3 drop connections after use ("Connection pool is full") and open new ones; raise
+  it above the number of threads. A change builds new clients, like `ENV` and `USERNAME`.
+
+### Changed
+
+- **One TLS context for every HTTPS connection** (#64): requests let urllib3 build an
+  `SSLContext` for each new connection and load certifi's bundle into it, about 0.3 s of CPU
+  each with OpenSSL 3.0. pyetnic's sessions now hand urllib3 one context, built once with the
+  same bundle and settings, whenever requests would verify with its default bundle; a
+  `REQUESTS_CA_BUNDLE` bundle or a client certificate keep requests' own path. Verification is
+  unchanged. On TQ, Documents 2 and 3 of 84 organisations read from 8 threads: CPU from 6.5-7.5 s
+  to 0.6-0.7 s, wall time from 2.4-3.6 s to 1.6-1.9 s; read sequentially, CPU from 1.6 s to
+  0.7 s. Each service keeps its own session and pool; the SEPS signature is the message's
+  (WS-Security), not a TLS client certificate, so SEPS shares the context too.
 
 ### Fixed
 

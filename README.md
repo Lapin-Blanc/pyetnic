@@ -66,6 +66,9 @@ DEFAULT_SCHOOLYEAR=2024-2025
 # Fourni par ETNIC (IAM-PROD). Uniquement nécessaire pour les services SEPS.
 SEPS_PFX_PATH=
 SEPS_PFX_PASSWORD=
+
+# Optionnel : connexions gardées par service (10 par défaut), voir « Appels concurrents »
+# PYETNIC_POOL_MAXSIZE=16
 ```
 
 Les identifiants EPROM sont fournis par ETNIC pour accéder aux services web de votre établissement.
@@ -543,6 +546,12 @@ with ThreadPoolExecutor(max_workers=8) as pool:
 Un thread neuf part du mode par défaut (exceptions), pas de celui du thread qui l'a lancé :
 pour transmettre un bloc `permissive_errors()`, exécuter chaque tâche dans une copie du contexte
 de l'appelant (`pool.submit(contextvars.copy_context().run, lire_document_2, org_id)`).
+
+Chaque service garde au plus 10 connexions ouvertes. Au-delà de 10 threads sur un même
+service, urllib3 en ouvre d'autres puis les ferme après usage (« Connection pool is full ») :
+relever `Config.POOL_MAXSIZE` (ou `PYETNIC_POOL_MAXSIZE`) au-dessus du nombre de threads.
+Toutes les connexions HTTPS partagent un même contexte TLS : une connexion nouvelle ne coûte
+plus que sa poignée de main.
 
 Limites : configurer `Config` avant de lancer les threads ; ne pas écrire la même organisation
 depuis deux threads à la fois (`ajouter_attributions_document_3` relit puis écrit, et l'un des

@@ -58,9 +58,9 @@ The `.env` loader retries in cp1252 when UTF-8 decoding fails, because `.env` fi
 on Windows commonly come in that encoding.
 
 ### SOAP client manager + cache key (Sprint 1)
-`SoapClientManager` caches one zeep client per `(service_name, ENV, USERNAME)` tuple, so a
-runtime change of environment or credentials yields a fresh client instead of a stale one
-(audit D1). `PASSWORD` is deliberately excluded from the key (no secrets in cache keys);
+`SoapClientManager` caches one zeep client per `(service_name, ENV, USERNAME, POOL_MAXSIZE)`
+tuple, so a runtime change of environment, credentials or pool size yields a fresh client
+instead of a stale one (audit D1; `POOL_MAXSIZE` since #64). `PASSWORD` is deliberately excluded from the key (no secrets in cache keys);
 `reset_cache()` covers password rotation. `call_service()` returns
 `serialize_object(result, dict)` with a fixed shape: `{header: {requestId}, body: {success,
 messages: {error/warning/info}, response}}`.
@@ -101,7 +101,9 @@ and what the threads share:
   pool. zeep 4.3 builds a new envelope for every call, keeps its per-call settings in a
   `threading.local`, and caches only pure computations on its XSD types
   (`functools.cached_property`: computed twice at worst); `UsernameToken` without digest keeps
-  no state; urllib3's pool is thread-safe.
+  no state; urllib3's pool is thread-safe. Every HTTPS connection shares one `SSLContext`
+  (next section): OpenSSL lets threads open connections on one context at once, and urllib3
+  only writes to it the settings it already holds (`verify_mode`, ALPN).
 - **Built once**: `_initialize_client` checks the cache, takes `_cache_lock` on a miss and
   checks again, so concurrent first calls of a service build one client (up to 0.3.0b5 each
   built its own and all but one were dropped). The lock is only taken on a miss: a call on a
@@ -126,6 +128,41 @@ that keeps every call of a round inside it until all are there; each call gets i
 and request id, its own error mode (strict and permissive threads side by side) and its own
 conversion failures. With the WSDL load slowed down, 8 simultaneous first calls build one
 client, before and after `reset_cache()`, and a build in progress does not survive a reset.
+
+### One TLS context per process, one connection pool per client (#64)
+requests (2.32 to 2.34 at least) lets urllib3 build an `SSLContext` for each new connection
+and load requests' CA bundle (certifi's) into it: 0.3 s of CPU per connection with OpenSSL 3.0
+(290 ms measured on Windows, Python 3.13), whereas a TLS 1.3 handshake with `ws-tq.etnic.be`
+on a ready context takes 30 to 60 ms and next to no CPU. The context was the cost.
+
+`_SharedTLSContextAdapter`, mounted on `https://` in each client's session, hands urllib3 one
+context, built with the first client by `_new_tls_context()` (urllib3's defaults, certificate
+and host name required, requests' bundle), through the hook requests documents for it
+(`build_connection_pool_key_attributes`). It also keeps the bundle off the pool
+(`cert_verify`): urllib3 loads a pool's `ca_certs` into whatever context it is given, for every
+connection, so `ssl_context=` in `init_poolmanager` alone would not help. It does so only when
+requests would verify with its default bundle (`verify` true, no client certificate); a bundle
+from `REQUESTS_CA_BUNDLE`, `verify=False` or a client certificate take requests' own path. The
+verification is the same: same bundle, same urllib3 settings. The context lives as long as the
+process: it depends on no `Config` attribute, and `reset_cache()` leaves it.
+
+The other option of #64, one `Session` per host shared by every service, would lower the number
+of connections (with a session per service, up to one per thread and service) but not their
+cost, which was the context's. It would also share cookies and session state between services,
+and zeep's `Transport` modifies the session it is given (it mounts `file://`, sets the
+User-Agent) whenever a client is built, possibly while other threads send through it. Each
+client keeps its own session, hence its own pool.
+
+`Config.POOL_MAXSIZE` (environment `PYETNIC_POOL_MAXSIZE`; unset, requests' 10) is the number of
+connections each client's pool keeps. More threads than that on one service still work, but
+urllib3 drops the extra connections after use ("Connection pool is full") and opens new ones:
+raise it above the number of threads calling one service at once. It is part of the cache key.
+
+Measured on TQ on 2026-12-01 (zeep 4.3.2, requests 2.32.5, urllib3 2.6.3, Python 3.13, OpenSSL
+3.0, Windows), reading Documents 2 and 3 of the 84 organisations of 2025-2026 from 8 threads,
+clients built beforehand: CPU from 6.5-7.5 s to 0.55-0.73 s, wall time from 2.4-3.6 s to
+1.6-1.9 s, 10 to 12 connections either way. Every read had the fingerprint of the sequential
+read.
 
 ### Private helpers module (Sprint 2)
 `services/_helpers.py` holds `to_soap_dict()` (recursive, `exclude_none=True` — strips `None`
@@ -193,6 +230,8 @@ the SEPS models are not described yet.
 
 - Concurrent use is guaranteed for `pyetnic.eprom` only, within the limits of "Concurrent calls"
   above; SEPS is not covered.
+- Each client has its own connection pool: `n` threads reading `k` services may open up to
+  `n × k` connections, each a TLS handshake (cheap since #64, the context being shared).
 - `Organisation.statutDocument*` fields are always `None` when the object comes from
   `lire_organisation()` — they are only populated on the `lister_formations()` aperçu.
 - `ENV=dev` reaches TQ, the ETNIC test environment: never deploy with it.
