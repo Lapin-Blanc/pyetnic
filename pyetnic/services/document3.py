@@ -160,6 +160,10 @@ class Document3Service:
         ``coNumBranche`` and ``noAnneeEtude``; one that the document does not
         have raises ``ValueError`` before anything is written.
 
+        Not atomic: two calls on the same organisation at once (two threads)
+        may each read before the other writes, and one set of attributions is
+        then lost. Serialize the calls per organisation.
+
         Returns what the server answers to the write, the whole document.
         """
         document = self.lire_document_3(organisation_id)

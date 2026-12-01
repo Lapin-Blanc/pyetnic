@@ -67,6 +67,9 @@ _SIMPLE_ENV_MAP: dict[str, tuple[str, Optional[str], Optional[Callable[[str], An
     "IMPL_ID": ("DEFAULT_IMPLID", None, int),
     "SEPS_PFX_PATH": ("SEPS_PFX_PATH", None, None),
     "SEPS_PFX_PASSWORD": ("SEPS_PFX_PASSWORD", None, None),
+    # Connections each service's HTTP pool keeps; None means requests' default, 10. Raise it
+    # above the number of threads calling one service at once (see soap_client._pool_maxsize).
+    "POOL_MAXSIZE": ("PYETNIC_POOL_MAXSIZE", None, int),
 }
 
 _ALL_CONFIG_ATTRS = {*_SIMPLE_ENV_MAP, "USERNAME", "PASSWORD", "SERVICES", "RAISE_ON_ERROR"}

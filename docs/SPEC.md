@@ -296,6 +296,9 @@ Common keys:
 - `ETAB_ID` — establishment id used by integration tests; if unset, integration tests `pytest.skip()`.
 - `SEPS_PFX_PATH` — path to the X509 PFX bundle (relative to CWD, resolved via `os.path.abspath`).
 - `SEPS_PFX_PASSWORD` — PFX passphrase.
+- `PYETNIC_POOL_MAXSIZE` (`Config.POOL_MAXSIZE`) - connections each service's HTTP pool keeps
+  (unset: requests' 10); raise it above the number of threads calling one service at once
+  (see "Concurrent calls" in `docs/ARCHITECTURE.md`).
 
 Programmatic override (e.g. from a Django settings module):
 

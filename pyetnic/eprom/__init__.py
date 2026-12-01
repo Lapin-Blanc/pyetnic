@@ -1,4 +1,11 @@
-"""Namespace public pour les services EPROM (Enseignement de Promotion Sociale)."""
+"""Public namespace of the EPROM services (adult education: formations, organisations, documents).
+
+Every function here may be called from several threads at once: each call keeps its own
+request, answer and conversion failures, and each thread its own error mode (see
+:mod:`pyetnic.error_mode`). Configure :class:`~pyetnic.config.Config` before starting the
+threads, and do not write the same organisation from two threads at once. Details in
+``docs/ARCHITECTURE.md``, "Concurrent calls".
+"""
 
 from typing import Any
 

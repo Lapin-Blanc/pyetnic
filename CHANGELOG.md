@@ -9,6 +9,45 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+### Added
+
+- **Concurrent calls are part of the contract** (#64): every function of `pyetnic.eprom`, read
+  or write, may be called from several threads at once. Each call keeps its own request id,
+  answer and conversion failures, each thread (each context) its own error mode; a new thread
+  starts from the default mode, and `contextvars.copy_context().run` hands a caller's mode on.
+  It held already; it is now documented ("Concurrent calls" in `docs/ARCHITECTURE.md`, the
+  README, the docstrings) and tested: `tests/regression/test_thread_safety.py` reads Document 3
+  from 8 threads through the real zeep client and a fake transport that keeps all the calls
+  of a round inside it at once. Not covered: changing `Config` while calls are in flight,
+  concurrent writes on one organisation (`ajouter_attributions_document_3` reads before it
+  writes), and SEPS.
+- **`Config.POOL_MAXSIZE`** (environment `PYETNIC_POOL_MAXSIZE`; unset, requests' 10): the
+  number of connections each service's HTTP pool keeps. More threads than that on one service
+  make urllib3 drop connections after use ("Connection pool is full") and open new ones; raise
+  it above the number of threads. A change builds new clients, like `ENV` and `USERNAME`.
+
+### Changed
+
+- **One TLS context for every HTTPS connection** (#64): requests let urllib3 build an
+  `SSLContext` for each new connection and load certifi's bundle into it, about 0.3 s of CPU
+  each with OpenSSL 3.0. pyetnic's sessions now hand urllib3 one context, built once with the
+  same bundle and settings, whenever requests would verify with its default bundle; a
+  `REQUESTS_CA_BUNDLE` bundle or a client certificate keep requests' own path. Verification is
+  unchanged. On TQ, Documents 2 and 3 of 84 organisations read from 8 threads: CPU from 6.5-7.5 s
+  to 0.6-0.7 s, wall time from 2.4-3.6 s to 1.6-1.9 s; read sequentially, CPU from 1.6 s to
+  0.7 s. Each service keeps its own session and pool; the SEPS signature is the message's
+  (WS-Security), not a TLS client certificate, so SEPS shares the context too.
+
+### Fixed
+
+- **Concurrent first calls of a service build one zeep client** (#64): the client cache was
+  filled without a lock, so threads making a service's first call at the same time each parsed
+  its WSDL and built a client, all but one dropped (8 threads, 8 builds on TQ). Building now
+  happens under a lock taken only on a cache miss, so a call on a built client never waits, and
+  `reset_cache()` takes the same lock: a client being built when it is called is dropped too.
+  pyetnic-mcp's workaround, ending each service's first call before starting the others, is no
+  longer needed.
+
 ## [0.3.0b5] - 2026-11-29
 
 Every field of the EPROM models carries its meaning in its metadata, for the tools that read

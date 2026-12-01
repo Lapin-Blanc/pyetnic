@@ -298,6 +298,12 @@ The four SEPS writers return these. A refusal raises a `SepsEtnicError` instead:
 | `SEPS_PFX_PATH` | PFX certificate path |
 | `SEPS_PFX_PASSWORD` | PFX password |
 
+### Construction
+
+| Symbol | Notes |
+|---|---|
+| `Config.POOL_MAXSIZE` | Attribute, new in #64: connections each service's HTTP pool keeps (unset: requests' 10); part of the client cache key. Environment variable `PYETNIC_POOL_MAXSIZE` |
+
 ---
 
 ## `pyetnic` — Top-level
