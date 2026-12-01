@@ -197,11 +197,13 @@ class SoapError(EtnicTransportError):
     """
 
 class SoapClientManager:
-    """
-    Gestionnaire de clients SOAP pour les services ETNIC.
-    
-    Cette classe s'occupe de créer et configurer les clients SOAP,
-    en gérant l'authentification, le transport et les bindings.
+    """Builds, caches and calls the zeep client of one ETNIC service.
+
+    One zeep client per ``(service, ENV, USERNAME)``, shared by every instance
+    and every thread: :meth:`call_service` may run in several threads at once,
+    each call keeping its own request id, answer and conversion failures (see
+    "Concurrent calls" in ``docs/ARCHITECTURE.md``). Concurrent first calls of
+    a service may each build its client; one of them is kept.
     """
     
     # NOTE: cache may accumulate entries if (ENV, USERNAME) changes frequently

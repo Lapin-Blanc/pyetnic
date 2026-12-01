@@ -4,7 +4,10 @@ Since 0.3.0 the EPROM services raise typed exceptions (``EtnicBusinessError``
 and its subclasses) when the server refuses a call, as the SEPS services
 always did. The flag lives in :attr:`pyetnic.config.Config.RAISE_ON_ERROR`,
 backed by a :class:`contextvars.ContextVar`, so it is per thread and per
-asyncio task.
+asyncio task. A new thread starts from the default (raising), not from the
+mode of the thread that created it: to hand a mode on to worker threads, run
+each worker in a copy of the caller's context
+(``contextvars.copy_context().run(worker)``).
 
 - :func:`strict_errors` forces the raising mode inside a block. It is the
   default now; the context manager keeps working, and restores raising inside

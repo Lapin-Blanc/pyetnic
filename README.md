@@ -526,6 +526,30 @@ EtnicError
 
 ---
 
+## Appels concurrents
+
+Les fonctions de `pyetnic.eprom`, lectures et écritures, peuvent être appelées depuis plusieurs
+threads à la fois : chaque appel garde sa requête, sa réponse et ses erreurs, chaque thread son
+mode d'erreur.
+
+```python
+from concurrent.futures import ThreadPoolExecutor
+from pyetnic.eprom import lire_document_2
+
+with ThreadPoolExecutor(max_workers=8) as pool:
+    documents = list(pool.map(lire_document_2, org_ids))
+```
+
+Un thread neuf part du mode par défaut (exceptions), pas de celui du thread qui l'a lancé :
+pour transmettre un bloc `permissive_errors()`, exécuter chaque tâche dans une copie du contexte
+de l'appelant (`pool.submit(contextvars.copy_context().run, lire_document_2, org_id)`).
+
+Limites : configurer `Config` avant de lancer les threads ; ne pas écrire la même organisation
+depuis deux threads à la fois (`ajouter_attributions_document_3` relit puis écrit, et l'un des
+deux ajouts serait perdu). Les services SEPS ne sont pas couverts par cette garantie.
+
+---
+
 ## Dépannage
 
 | Symptôme | Cause probable | Que faire |

@@ -9,6 +9,19 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+### Added
+
+- **Concurrent calls are part of the contract** (#64): every function of `pyetnic.eprom`, read
+  or write, may be called from several threads at once. Each call keeps its own request id,
+  answer and conversion failures, each thread (each context) its own error mode; a new thread
+  starts from the default mode, and `contextvars.copy_context().run` hands a caller's mode on.
+  It held already; it is now documented ("Concurrent calls" in `docs/ARCHITECTURE.md`, the
+  README, the docstrings) and tested: `tests/regression/test_thread_safety.py` reads Document 3
+  from 8 threads through the real zeep client and a fake transport that keeps all the calls
+  of a round inside it at once. Not covered: changing `Config` while calls are in flight,
+  concurrent writes on one organisation (`ajouter_attributions_document_3` reads before it
+  writes), and SEPS.
+
 ## [0.3.0b5] - 2026-11-29
 
 Every field of the EPROM models carries its meaning in its metadata, for the tools that read

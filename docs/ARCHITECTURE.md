@@ -84,6 +84,42 @@ thread and per asyncio task. `signal_business_error()` centralizes the raise-or-
 so every `_parse_*_response` stays small and uniform, and routes each code to its class with
 the service taken into account (`1545` differs between Documents 1 and 2).
 
+### Concurrent calls (#64)
+Every function of `pyetnic.eprom`, read or write, may be called from several threads at once
+(pyetnic-mcp reads a school year's documents eight at a time). What a call keeps to itself,
+and what the threads share:
+
+- **Per call**: the request id, the request and its answer, and the conversion failures zeep
+  reports while parsing that answer (`_conversion_failures`, a `ContextVar` set for the
+  duration of the call; the log filter that collects them runs in the thread that logs).
+- **Per context**: the error mode (`RAISE_ON_ERROR`, a `ContextVar`). A thread starts from the
+  default, raising, not from the mode of the thread that created it: to hand a
+  `permissive_errors()` block on to workers, run each one in a copy of the caller's context
+  (`contextvars.copy_context().run`), as pyetnic-mcp does.
+- **Shared**: the service singletons, which hold nothing but their client manager, and, per
+  service and cache key, one zeep client with its `requests.Session` and urllib3's connection
+  pool. zeep 4.3 builds a new envelope for every call, keeps its per-call settings in a
+  `threading.local`, and caches only pure computations on its XSD types
+  (`functools.cached_property`: computed twice at worst); `UsernameToken` without digest keeps
+  no state; urllib3's pool is thread-safe. Concurrent first calls of a service may each build
+  its client, one of which is dropped: wasted work, never a wrong answer.
+
+Not covered:
+
+- Changing `Config` while calls are in flight. It is process-wide, read at every call (the
+  cache key) and when a client is built: configure before starting the threads.
+- Concurrent writes on one organisation: nothing serializes them, and
+  `ajouter_attributions_document_3` reads before it writes, so two concurrent calls on one
+  organisation can lose the attributions of one of them.
+- SEPS: the same path plus the X509 signature (xmlsec), which no test runs from several
+  threads.
+
+`tests/regression/test_thread_safety.py` holds it: 8 threads read Document 3 through the
+public function, the real `SoapClientManager` and the real zeep client, with a fake transport
+that keeps every call of a round inside it until all are there; each call gets its own answer
+and request id, its own error mode (strict and permissive threads side by side) and its own
+conversion failures.
+
 ### Private helpers module (Sprint 2)
 `services/_helpers.py` holds `to_soap_dict()` (recursive, `exclude_none=True` — strips `None`
 so partial updates don't send empty XML tags, audit D2) and `organisation_request_id()` (builds
@@ -148,8 +184,8 @@ the SEPS models are not described yet.
 
 ## Known Limitations
 
-- `SoapClientManager._client_cache` is class-level (shared across instances) — fine for
-  single-threaded scripts; revisit for concurrent use.
+- Concurrent use is guaranteed for `pyetnic.eprom` only, within the limits of "Concurrent calls"
+  above; SEPS is not covered.
 - `Organisation.statutDocument*` fields are always `None` when the object comes from
   `lire_organisation()` — they are only populated on the `lister_formations()` aperçu.
 - `ENV=dev` reaches TQ, the ETNIC test environment: never deploy with it.
