@@ -9,6 +9,13 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+## [0.3.0b6] - 2026-12-01
+
+The EPROM services may be called from several threads at once, which is now documented and
+tested; concurrent first calls of a service build one client, and every HTTPS connection
+shares one TLS context. Upgrading from 0.3.0b5 needs nothing: a single-threaded caller only
+spends less CPU on each new connection.
+
 ### Added
 
 - **Concurrent calls are part of the contract** (#64): every function of `pyetnic.eprom`, read
@@ -584,7 +591,8 @@ auto-upgraded, so the refactored library can be beta-tested without disruption.
 - **The flat top-level namespace** (`pyetnic.lire_organisation`, …) — no longer
   documented. Import from `pyetnic.eprom` / `pyetnic.seps` instead.
 
-[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b5...HEAD
+[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b6...HEAD
+[0.3.0b6]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b5...v0.3.0b6
 [0.3.0b5]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b4...v0.3.0b5
 [0.3.0b4]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b3...v0.3.0b4
 [0.3.0b3]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b2...v0.3.0b3
