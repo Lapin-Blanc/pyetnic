@@ -6,6 +6,7 @@ les connexions aux services SOAP d'ETNIC.
 """
 
 import os
+import threading
 import uuid
 import logging
 import urllib3
@@ -203,13 +204,20 @@ class SoapClientManager:
     and every thread: :meth:`call_service` may run in several threads at once,
     each call keeping its own request id, answer and conversion failures (see
     "Concurrent calls" in ``docs/ARCHITECTURE.md``). Concurrent first calls of
-    a service may each build its client; one of them is kept.
+    a service build its client once.
     """
-    
+
     # NOTE: cache may accumulate entries if (ENV, USERNAME) changes frequently
     # in long-running processes. Acceptable for typical usage. If this becomes
     # a problem, consider LRU eviction or explicit reset_cache() calls.
     _client_cache: dict = {}
+
+    # Held while a client is built and while reset_cache() clears: concurrent
+    # first calls of a service build one client, and a build in progress does
+    # not outlive a reset_cache() called after it began. One lock for every
+    # service: a build is CPU-bound (WSDL parsing), so under the GIL building
+    # two services side by side would not be faster.
+    _cache_lock = threading.Lock()
 
     # Process-wide flag: urllib3 warning filters are global, so per-thread
     # isolation (ContextVar) would be wrong here. Reset via reset_cache().
@@ -249,17 +257,34 @@ class SoapClientManager:
         """Clear the SOAP client cache and reset the one-time warning flags.
 
         Useful for tests, credential rotations, or when integration code needs
-        to force re-initialization of all clients.
+        to force re-initialization of all clients. Waits for a client being
+        built in another thread, then drops it with the others; a call already
+        holding a client finishes with it.
         """
-        cls._client_cache.clear()
-        cls._ssl_warnings_suppressed = False
-        cls._conversion_warning_logged = False
+        with SoapClientManager._cache_lock:
+            cls._client_cache.clear()
+            cls._ssl_warnings_suppressed = False
+            cls._conversion_warning_logged = False
 
     def _initialize_client(self):
-        key = self._cache_key()
-        if key in self._client_cache:
-            return self._client_cache[key]
+        """The cached zeep service proxy for the current key, built on first use.
 
+        Check, lock, check again: the lock is only taken on a cache miss, so a
+        call on a service whose client exists never waits.
+        """
+        key = self._cache_key()
+        service = self._client_cache.get(key)
+        if service is not None:
+            return service
+        with SoapClientManager._cache_lock:
+            service = self._client_cache.get(key)
+            if service is None:
+                service = self._build_client()
+                self._client_cache[key] = service
+        return service
+
+    def _build_client(self):
+        """Build the zeep service proxy of this service (under ``_cache_lock``)."""
         if not SoapClientManager._ssl_warnings_suppressed and not Config.get_verify_ssl():
             urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
             logger.warning("Vérification SSL désactivée (mode développement). Ne pas utiliser en production.")
@@ -285,10 +310,7 @@ class SoapClientManager:
         # unknown elements instead: they land in `_raw_elements`.
         settings = Settings(strict=False)
         client = Client(wsdl_path, wsse=wsse, transport=transport, settings=settings)
-        service = client.create_service(self.service_config.binding_name, self.service_config.endpoint)
-
-        self._client_cache[key] = service
-        return service
+        return client.create_service(self.service_config.binding_name, self.service_config.endpoint)
 
     def call_service(self, method_name, **kwargs):
         """

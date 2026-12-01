@@ -101,8 +101,14 @@ and what the threads share:
   pool. zeep 4.3 builds a new envelope for every call, keeps its per-call settings in a
   `threading.local`, and caches only pure computations on its XSD types
   (`functools.cached_property`: computed twice at worst); `UsernameToken` without digest keeps
-  no state; urllib3's pool is thread-safe. Concurrent first calls of a service may each build
-  its client, one of which is dropped: wasted work, never a wrong answer.
+  no state; urllib3's pool is thread-safe.
+- **Built once**: `_initialize_client` checks the cache, takes `_cache_lock` on a miss and
+  checks again, so concurrent first calls of a service build one client (up to 0.3.0b5 each
+  built its own and all but one were dropped). The lock is only taken on a miss: a call on a
+  built client never waits. It is one lock for every service, because a build is CPU-bound
+  (WSDL parsing) and under the GIL two builds side by side would not be faster.
+  `reset_cache()` takes the same lock, so a client still being built when it is called does
+  not survive it; a call that already holds a client finishes with it.
 
 Not covered:
 
@@ -118,7 +124,8 @@ Not covered:
 public function, the real `SoapClientManager` and the real zeep client, with a fake transport
 that keeps every call of a round inside it until all are there; each call gets its own answer
 and request id, its own error mode (strict and permissive threads side by side) and its own
-conversion failures.
+conversion failures. With the WSDL load slowed down, 8 simultaneous first calls build one
+client, before and after `reset_cache()`, and a build in progress does not survive a reset.
 
 ### Private helpers module (Sprint 2)
 `services/_helpers.py` holds `to_soap_dict()` (recursive, `exclude_none=True` — strips `None`

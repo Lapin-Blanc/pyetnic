@@ -22,6 +22,16 @@ that supports `bN` pre-releases).
   concurrent writes on one organisation (`ajouter_attributions_document_3` reads before it
   writes), and SEPS.
 
+### Fixed
+
+- **Concurrent first calls of a service build one zeep client** (#64): the client cache was
+  filled without a lock, so threads making a service's first call at the same time each parsed
+  its WSDL and built a client, all but one dropped (8 threads, 8 builds on TQ). Building now
+  happens under a lock taken only on a cache miss, so a call on a built client never waits, and
+  `reset_cache()` takes the same lock: a client being built when it is called is dropped too.
+  pyetnic-mcp's workaround, ending each service's first call before starting the others, is no
+  longer needed.
+
 ## [0.3.0b5] - 2026-11-29
 
 Every field of the EPROM models carries its meaning in its metadata, for the tools that read

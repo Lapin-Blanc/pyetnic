@@ -2,14 +2,15 @@
 
 The calls go through the public functions, the real ``SoapClientManager`` and the real zeep
 client; only zeep's transport is fake. It answers each call from the request it receives, and
-holds every call of a round until all the threads are inside it, so that the parsing of the
-responses overlaps. Identifiers are fictitious.
+can hold every call of a round until all the threads are inside it, so that the parsing of
+the responses overlaps. Identifiers are fictitious.
 """
 
 from __future__ import annotations
 
 import contextvars
 import threading
+import time
 from typing import Any, Callable, Dict, List
 
 import pytest
@@ -194,3 +195,71 @@ def test_a_worker_run_in_a_copy_of_the_callers_context_keeps_its_error_mode(serv
 
     assert _run_in_threads(read, 4) == []
     assert outcomes == [None] * 4
+
+
+@pytest.fixture
+def builds(monkeypatch) -> List[int]:
+    """The zeep clients built, while building one takes 0.3 s longer than it does.
+
+    The delay holds the first build open until every thread has looked for the client.
+    """
+    built: List[int] = []
+    real_client = soap_client.Client
+
+    def slow_client(*args: Any, **kwargs: Any) -> Any:
+        built.append(threading.get_ident())
+        time.sleep(0.3)
+        return real_client(*args, **kwargs)
+
+    monkeypatch.setattr(soap_client, "Client", slow_client)
+    return built
+
+
+def test_concurrent_first_calls_build_one_client_also_after_reset_cache(server, builds):
+    """8 threads make the first call of a service at once: one client is built, used by all."""
+    start = threading.Barrier(THREADS)
+    outcomes: Dict[int, Any] = {}
+
+    def first_call(index: int) -> None:
+        num = 3 * (index + 1)  # documents only
+        start.wait(timeout=10)
+        outcomes[num] = lire_document_3(_org_id(num))
+
+    assert _run_in_threads(first_call, THREADS) == []
+    assert len(builds) == 1
+    assert {num: document.id.numAdmFormation for num, document in outcomes.items()} == {
+        num: num for num in outcomes
+    }
+    first = SoapClientManager("DOCUMENT3")._initialize_client()
+
+    SoapClientManager.reset_cache()
+    outcomes.clear()
+    assert _run_in_threads(first_call, THREADS) == []
+    assert len(builds) == 2
+    assert len(outcomes) == THREADS
+    assert SoapClientManager("DOCUMENT3")._initialize_client() is not first
+
+
+def test_reset_cache_waits_for_a_build_in_progress(server, monkeypatch):
+    """A client still being built when reset_cache() is called does not survive the reset."""
+    inside, release = threading.Event(), threading.Event()
+    real_client = soap_client.Client
+
+    def held_client(*args: Any, **kwargs: Any) -> Any:
+        inside.set()
+        release.wait(timeout=10)
+        return real_client(*args, **kwargs)
+
+    monkeypatch.setattr(soap_client, "Client", held_client)
+    builder = threading.Thread(target=SoapClientManager("DOCUMENT3")._initialize_client)
+    builder.start()
+    assert inside.wait(timeout=10)
+    resetter = threading.Thread(target=SoapClientManager.reset_cache)
+    resetter.start()
+    resetter.join(timeout=0.2)
+    still_waiting = resetter.is_alive()
+    release.set()
+    builder.join(timeout=30)
+    resetter.join(timeout=30)
+    assert still_waiting, "reset_cache() returned while a client was being built"
+    assert SoapClientManager._client_cache == {}
