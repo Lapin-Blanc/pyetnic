@@ -573,7 +573,7 @@ ApprouverDocument1RequeteCT
 ## Mapping pyetnic
 
 > **Métadonnées de champ** : chaque champ des modèles pyetnic de ce service porte une `description`
-> en anglais qui résume cette spec (sens, phase d'écriture, observations datées), et `deprecated` ou
+> en français qui résume cette spec (sens, phase d'écriture, observations datées), et `deprecated` ou
 > `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Field metadata »
 > dans `docs/ARCHITECTURE.md`, 2026-11-29). La spec reste la référence : une description qui la
 > contredit est un défaut de la description.

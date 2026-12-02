@@ -16,78 +16,82 @@ _Date = date
 # checkers still see which fields are required.
 
 _NOT_IN_LIRE = (
-    "Always None on an Organisation (lire_organisation, creer_organisation, modifier_organisation): the "
-    "Organisation service returns only the organisation's own status; read the document statuses with "
-    "lister_formations."
+    "Toujours None sur une Organisation (lire_organisation, creer_organisation, modifier_organisation) "
+    ": le service Organisation ne renvoie que le statut de l'organisation elle-même ; lire les statuts "
+    "des documents avec lister_formations."
 )
 
 @dataclass
 class StatutDocument:
     """Statut d'un document (StatutCT)."""
     statut: str = field(metadata={"description": (
-        "Status as the server writes it: \"Encodé école\", \"Encodé PO\" or \"Approuvé\" (the values "
-        "the manuals list; free text in the contract)."
+        "Statut tel que le serveur l'écrit : « Encodé école », « Encodé PO » ou « Approuvé » (les "
+        "valeurs que listent les manuels ; texte libre dans le contrat)."
     )})
     dateStatut: date = field(metadata={"description": (
-        "Date of the status's last update (the manual), read as the date the document entered this "
-        "status, not the date of its last change, which the document's tsMaj gives (observed once, "
-        "2026-09-18)."
+        "Date de la dernière mise à jour du statut (d'après le manuel), à lire comme la date d'entrée "
+        "du document dans ce statut, pas comme celle de sa dernière modification, que donne le tsMaj "
+        "du document (observé une fois, 2026-09-18)."
     )})
 
 @dataclass
 class OrganisationId:
     """Identifiant d'une organisation (OrganisationReqIdCT en requête, OrganisationResIdCT en réponse)."""
-    anneeScolaire: str = field(metadata={"description": "School year, \"AAAA-AAAA\" (e.g. \"2025-2026\")."})
-    etabId: int = field(metadata={"description": "FASE identifier of the establishment."})
+    anneeScolaire: str = field(metadata={"description": (
+        "Année scolaire, « AAAA-AAAA » (par exemple « 2025-2026 »)."
+    )})
+    etabId: int = field(metadata={"description": "Identifiant FASE de l'établissement."})
     numAdmFormation: int = field(metadata={"description": (
-        "Administrative number of the formation (UE) in the establishment."
+        "Numéro administratif de la formation (UE) dans l'établissement."
     )})
     numOrganisation: int = field(metadata={"description": (
-        "Number of this organisation of the formation in the school year, assigned by the server at "
-        "creation (highest existing + 1); a formation may be organised several times."
+        "Numéro de cette organisation de la formation dans l'année scolaire, attribué par le serveur à "
+        "la création (le plus élevé existant + 1) ; une formation peut être organisée plusieurs fois."
     )})
     implId: Optional[int] = field(default=None, metadata={"description": (
-        "FASE identifier of the site (implantation): required by creer_organisation, never sent by the "
-        "other organisation and document operations. In the objects returned it is the answer's value, "
-        "else the caller's (lister_formations: the request's implId, which ETNIC leaves out of the answer"
-        " when the request names one; TQ and production, 2026-11-25); None only when neither gives it."
+        "Identifiant FASE de l'implantation : exigé par creer_organisation, jamais envoyé par les "
+        "autres opérations sur l'organisation et les documents. Dans les objets renvoyés, c'est la "
+        "valeur de la réponse, sinon celle de l'appelant (lister_formations : l'implId de la requête, "
+        "qu'ETNIC omet de la réponse quand la requête en porte un ; TQ et production, 2026-11-25) ; "
+        "None seulement quand ni la réponse ni l'appelant ne le donnent."
     )})
 
 @dataclass
 class OrganisationApercu:
     """Vue légère d'une organisation, disponible depuis lister_formations() (OrganisationApercuCT)."""
     id: OrganisationId = field(metadata={"description": (
-        "Identifier of the organisation, to pass as is to lire_organisation and the lire_document_* "
-        "functions; its implId comes from the answer, else from the request or the caller's identifier."
+        "Identifiant de l'organisation, à passer tel quel à lire_organisation et aux fonctions "
+        "lire_document_* ; son implId vient de la réponse, sinon de la requête ou de l'identifiant de "
+        "l'appelant."
     )})
     dateDebutOrganisation: date = field(metadata={"description": (
-        "Start date of the organisation. Both yearly records of a unit spanning two school years carry "
-        "the unit's full dates, so the second one starts before its school year (observed in production, "
-        "2026-06-11, one establishment)."
+        "Date de début de l'organisation. Les deux fiches annuelles d'une UE à cheval sur deux années "
+        "scolaires portent les dates complètes de l'UE : la seconde commence donc avant son année "
+        "scolaire (observé en production, 2026-06-11, un établissement)."
     )})
     dateFinOrganisation: date = field(metadata={"description": (
-        "End date of the organisation: at most 31 August of the school year's end year (error 20011, "
-        "tested on TQ, 2026-11-10). Both records of a unit spanning two school years carry its full "
-        "dates, so the first year's record can end later (one production record; how it passes 20011 is "
-        "unexplained)."
+        "Date de fin de l'organisation : au plus tard le 31 août de l'année où finit l'année scolaire "
+        "(erreur 20011, testé sur TQ, 2026-11-10). Les deux fiches d'une UE à cheval sur deux années "
+        "scolaires portent ses dates complètes : la fiche de la première année peut donc finir plus "
+        "tard (une seule fiche, vue en production ; comment elle échappe à 20011 reste inexpliqué)."
     )})
     statutDocumentOrganisation: Optional[StatutDocument] = field(default=None, metadata={"description": (
-        "Status of the Doc A, the organisation itself: \"Encodé école\" from its creation, \"Approuvé\" "
-        "once the administration approves it."
+        "Statut du Doc A, l'organisation elle-même : « Encodé école » dès sa création, « Approuvé » "
+        "après son approbation par l'administration (la vérification)."
     )})
     statutDocumentPopulationPeriodes: Optional[StatutDocument] = field(default=None, metadata={"description": (
-        "Common status of Documents 1 and 2: None until the Document 2 is first written (a Document 1 "
-        "validated alone leaves it None), \"Encodé école\" from that write, \"Approuvé\" once the "
-        "administration has approved both (swAppD1 and swAppD2)."
+        "Statut commun des Documents 1 et 2 : None jusqu'à la première écriture du Document 2 (un "
+        "Document 1 validé seul le laisse à None), « Encodé école » dès cette écriture, « Approuvé » "
+        "une fois les deux approuvés par l'administration (la vérification ; swAppD1 et swAppD2)."
     )})
     statutDocumentDroitsInscription: Optional[StatutDocument] = field(default=None, metadata={"description": (
-        "Status of the Document 1D: None until its nbEleves5ieme is first written, then \"Encodé école\", "
-        "still after the school's approval (swAppPopD1D) (tested on TQ, 2026-11-24); read \"Approuvé\" in "
-        "production with swAppD1D true (2026-11-24)."
+        "Statut du Document 1D : None jusqu'à la première écriture de son nbEleves5ieme, puis « Encodé "
+        "école », qu'il garde après l'approbation par l'école (swAppPopD1D) (testé sur TQ, 2026-11-24) "
+        "; lu « Approuvé » en production avec swAppD1D à vrai (2026-11-24)."
     )})
     statutDocumentAttributions: Optional[StatutDocument] = field(default=None, metadata={"description": (
-        "Status of the Document 3: None until its first write, then \"Encodé école\" (production, "
-        "2025-2026); the Document 3 has no approval field of its own."
+        "Statut du Document 3 : None jusqu'à sa première écriture, puis « Encodé école » (production, "
+        "2025-2026) ; le Document 3 n'a pas de champ d'approbation propre."
     )})
 
 @dataclass
@@ -105,95 +109,99 @@ class Organisation(OrganisationApercu):
     statutDocumentAttributions: Optional[StatutDocument] = field(
         default=None, metadata={"description": _NOT_IN_LIRE})
     nombreSemaineFormation: Optional[int] = field(default=None, metadata={"description": (
-        "Number of weeks, computed by the server and never sent. Capped at 40 (observed three times, "
-        "production and TQ, 2026); under the cap the four known values match the rounded-up (end - start)"
-        " in days / 7, an undocumented rule still to confirm."
+        "Nombre de semaines, calculé par le serveur et jamais envoyé. Plafonné à 40 (observé trois "
+        "fois, production et TQ, 2026) ; sous le plafond, les quatre valeurs connues concordent avec "
+        "(fin - début) en jours / 7 arrondi à l'unité supérieure, règle non documentée, encore à "
+        "confirmer."
     )})
     organisationPeriodesSupplOuEPT: Optional[bool] = field(default=None, metadata={"description": (
-        "Organisation only for supplementary periods and/or pedagogical and technical expertise (EPT), as"
-        " the screen labels it."
+        "Organisation uniquement pour des périodes supplémentaires et/ou de l'expertise pédagogique et "
+        "technique (EPT), selon le libellé de l'écran."
     )})
     valorisationAcquis: Optional[bool] = field(default=None, metadata={"description": (
-        "Organisation only for the recognition of prior learning (valorisation des acquis, \"VA\"), as the "
-        "screen labels it."
+        "Organisation uniquement pour la valorisation des acquis (« VA »), selon le libellé de l'écran."
     )})
-    enPrison: Optional[bool] = field(default=None, metadata={"description": "Organisation given in a prison."})
+    enPrison: Optional[bool] = field(default=None, metadata={"description": "Organisation donnée en prison."})
     eLearning: Optional[bool] = field(default=None, metadata={
         "description": (
-            "E-learning: removed since school year 2022-2023 (replaced by enseignementHybride), still "
-            "read, never sent."
+            "E-learning : supprimé depuis l'année scolaire 2022-2023 (remplacé par "
+            "enseignementHybride), encore lu, jamais envoyé."
         ),
         "deprecated": True,
     })
     reorientation7TP: Optional[bool] = field(default=None, metadata={"description": (
-        "Organisation only for the 7TQ / 7P reorientations, from school year 2025-2026 (30009 before); "
-        "must be true on a site reserved to them (20038, the manual's label)."
+        "Organisation uniquement pour les réorientations 7TQ / 7P, à partir de l'année scolaire "
+        "2025-2026 (30009 avant) ; doit être à vrai sur une implantation qui leur est réservée (20038, "
+        "d'après le libellé du manuel)."
     )})
     activiteFormation: Optional[bool] = field(default=None, metadata={"description": (
-        "Organisation within the training activities (activités de formation)."
+        "Organisation dans le cadre des activités de formation."
     )})
     conseillerPrevention: Optional[bool] = field(default=None, metadata={"description": (
-        "Organisation only for the mission of prevention adviser or DPO, as the screen labels it."
+        "Organisation uniquement pour la mission de conseiller en prévention ou de DPO, selon le "
+        "libellé de l'écran."
     )})
     partiellementDistance: Optional[bool] = field(default=None, metadata={
         "description": (
-            "Partly remote: removed since school year 2022-2023 (replaced by enseignementHybride), still "
-            "read, never sent."
+            "Partiellement à distance : supprimé depuis l'année scolaire 2022-2023 (remplacé par "
+            "enseignementHybride), encore lu, jamais envoyé."
         ),
         "deprecated": True,
     })
     enseignementHybride: Optional[bool] = field(default=None, metadata={"description": (
-        "Hybrid teaching, from school year 2022-2023 (30008 before)."
+        "Enseignement hybride, à partir de l'année scolaire 2022-2023 (30008 avant)."
     )})
     numOrganisation2AnneesScolaires: Optional[int] = field(default=None, metadata={"description": (
-        "For a unit spanning two school years, the numOrganisation of the previous year's record; read 0 "
-        "when there is none (observed once, 2026-06-11)."
+        "Pour une UE à cheval sur deux années scolaires, le numOrganisation de la fiche de l'année "
+        "précédente ; lu à 0 quand il n'y en a pas (observé une fois, 2026-06-11)."
     )})
     typeInterventionExterieure: Optional[str] = field(default=None, metadata={"description": (
-        "One-letter code of the external intervention type, from the manual's list (a free string in the "
-        "contract): the TypeInterventionExterieure enum holds the 14 active codes, while R and S, struck "
-        "in the manual, have no member. None when there is none."
+        "Code d'une lettre du type d'intervention extérieure, pris dans la liste du manuel (chaîne "
+        "libre dans le contrat) : l'enum TypeInterventionExterieure contient les 14 codes actifs, "
+        "tandis que R et S, barrés dans le manuel, n'y ont pas de membre. None quand il n'y en a pas."
     )})
     interventionExterieure50p: Optional[bool] = field(default=None, metadata={"description": (
-        "Intervention of a third party for 50 % or more (the manual does not say of what)."
+        "Intervention d'un tiers pour 50 % ou plus (le manuel ne dit pas de quoi)."
     )})
     # Organisation v8. Last, so that positional construction keeps working.
     BESAeSI: Optional[bool] = field(default=None, metadata={"description": (
-        "Unit given only for the BES \"assistant en soins infirmiers\" (Organisation v8), from school "
-        "year 2026-2027 (30010 before); read false on an organisation without it (TQ, 2026-11-24)."
+        "UE dispensée uniquement pour le BES « assistant en soins infirmiers » (Organisation v8), à "
+        "partir de l'année scolaire 2026-2027 (30010 avant) ; lu à faux sur une organisation hors de "
+        "ce BES (TQ, 2026-11-24)."
     )})
 
 @dataclass
 class Formation:
     """Formation (UE) de l'établissement (FormationCT)."""
     numAdmFormation: int = field(metadata={"description": (
-        "Administrative number of the formation (UE) in the establishment."
+        "Numéro administratif de la formation (UE) dans l'établissement."
     )})
-    libelleFormation: str = field(metadata={"description": "Title of the formation (UE)."})
+    libelleFormation: str = field(metadata={"description": "Intitulé de la formation (UE)."})
     codeFormation: str = field(metadata={"description": (
-        "Official code of the formation (UE), e.g. \"761001U31C1\"."
+        "Code officiel de la formation (UE), par exemple « 761001U31C1 »."
     )})
     organisations: List[OrganisationApercu] = field(default_factory=list, metadata={"description": (
-        "Its organisations in the school year asked, with their document statuses (lister_formations); "
-        "limited to one site when the request carries an implId (argument or Config.IMPL_ID). Always "
-        "empty from lister_formations_organisables."
+        "Ses organisations dans l'année scolaire demandée, avec les statuts de leurs documents "
+        "(lister_formations) ; limitées à une implantation quand la requête porte un implId (argument "
+        "ou Config.IMPL_ID). Liste toujours vide avec lister_formations_organisables."
     )})
 
 @dataclass
 class FormationsListeResult:
     """Résultat de lister_formations() et lister_formations_organisables()."""
     success: bool = field(metadata={"description": (
-        "True when ETNIC accepted the request. A refusal or a transport failure raises, except in the "
-        "deprecated permissive mode, where it returns success False with no formations."
+        "Vrai quand ETNIC a accepté la requête. Un refus ou un échec de transport lève une exception, "
+        "sauf dans le mode permissif déprécié, où l'appel renvoie success à faux sans formations."
     )})
     formations: List[Formation] = field(metadata={"description": (
-        "The formations the establishment may organise, in the order ETNIC returns them; from "
-        "lister_formations, a formation not organised that year comes with an empty organisations list."
+        "Les formations que l'établissement peut organiser, dans l'ordre où ETNIC les renvoie ; avec "
+        "lister_formations, une formation non organisée cette année-là est renvoyée avec une liste "
+        "organisations vide."
     )})
     messages: List[str] = field(default_factory=list, metadata={"description": (
-        "Filled only in the deprecated permissive mode when the call fails: ETNIC's messages as \"code: "
-        "description\", or the transport error text. Always empty on success (warnings and infos are not "
-        "kept)."
+        "Rempli seulement dans le mode permissif déprécié, quand l'appel échoue : les messages d'ETNIC "
+        "sous la forme « code: description », ou le texte de l'erreur de transport. Toujours vide en "
+        "cas de succès (les avertissements et les infos ne sont pas gardés)."
     )})
 
     def __bool__(self):
@@ -217,70 +225,82 @@ class Doc1PopulationLine:
     those counted once (``nbEleveTot2a5``), the sexes add up to ``nbEleveTot6et8``.
     """
     coAnnEtude: int = field(metadata={"description": (
-        "Year of study, the key of the line; an int here (xs:int), a str in Documents 1D and 2."
+        "Année d'études, la clé de la ligne ; un int ici (xs:int), un str aux Documents 1D et 2."
     )})
-    nbEleveA: int = field(metadata={"description": "Number of students of type A, as the manual names them."})
-    nbEleveEhr: int = field(metadata={"description": "Number of students on a reduced timetable (horaire réduit)."})
+    nbEleveA: int = field(metadata={"description": (
+        "Nombre d'élèves de type A, selon la dénomination du manuel."
+    )})
+    nbEleveEhr: int = field(metadata={"description": "Nombre d'élèves en horaire réduit."})
     nbEleveFse: int = field(metadata={
         "description": (
-            "Number of FSE students: no longer used (manual §3.1.3.4), read, never written. Still added into "
-            "nbEleveTot2a5; its production values were not recorded (non-zero in the manual's example)."
+            "Nombre d'élèves FSE : n'est plus utilisé (manuel §3.1.3.4), lu, jamais écrit. Entre "
+            "encore dans la somme nbEleveTot2a5 ; ses valeurs en production n'ont pas été relevées "
+            "(non nul dans l'exemple du manuel)."
         ),
         "deprecated": True,
     })
     nbElevePi: int = field(metadata={
         "description": (
-            "Number of students on an integration path (parcours d'insertion): no longer used, read, never "
-            "written. Still added into nbEleveTot2a5; its production values were not recorded (non-zero in "
-            "the manual's example)."
+            "Nombre d'élèves en parcours d'insertion : n'est plus utilisé, lu, jamais écrit. Entre "
+            "encore dans la somme nbEleveTot2a5 ; ses valeurs en production n'ont pas été relevées "
+            "(non nul dans l'exemple du manuel)."
         ),
         "deprecated": True,
     })
-    nbEleveB: int = field(metadata={"description": "Number of students of type B, as the manual names them."})
+    nbEleveB: int = field(metadata={"description": (
+        "Nombre d'élèves de type B, selon la dénomination du manuel."
+    )})
     nbEleveTot2a5: int = field(metadata={"description": (
-        "Students counted once: A + Ehr + Fse + Pi + B, computed by the server."
+        "Élèves comptés une fois : somme A + Ehr + Fse + Pi + B, calculée par le serveur."
     )})
     nbEleveDem: int = field(metadata={"description": (
-        "Job seekers among the students counted once (nbEleveTot2a5); more is refused with 4004, going by"
-        " that code's label in the manual (bound not tested)."
+        "Demandeurs d'emploi parmi les élèves comptés une fois (nbEleveTot2a5) ; un nombre supérieur "
+        "est refusé avec 4004, d'après le libellé de ce code dans le manuel (borne non testée)."
     )})
     nbEleveMin: int = field(metadata={"description": (
-        "Students on integration income (minimexés) among the students counted once (nbEleveTot2a5); more"
-        " is refused with 4008, going by that code's label in the manual (bound not tested)."
+        "Élèves bénéficiaires du revenu d'intégration (minimexés) parmi les élèves comptés une fois "
+        "(nbEleveTot2a5) ; un nombre supérieur est refusé avec 4008, d'après le libellé de ce code "
+        "dans le manuel (borne non testée)."
     )})
     nbEleveExm: int = field(metadata={"description": (
-        "Exempted students, neither minimexés nor job seekers, among the students counted once "
-        "(nbEleveTot2a5); more is refused with 4005 or 4012, going by those codes' labels in the manual "
-        "(bound not tested)."
+        "Élèves exemptés, ni minimexés ni demandeurs d'emploi, parmi les élèves comptés une fois "
+        "(nbEleveTot2a5) ; un nombre supérieur est refusé avec 4005 ou 4012, d'après les libellés de "
+        "ces codes dans le manuel (borne non testée)."
     )})
-    nbElevePl: int = field(metadata={"description": "Students counted several times."})
+    nbElevePl: int = field(metadata={"description": "Élèves comptés plusieurs fois."})
     nbEleveTot6et8: int = field(metadata={"description": (
-        "nbEleveTot2a5 + nbElevePl, computed by the server; equals nbEleveTotHom + nbEleveTotFem (4011)."
+        "nbEleveTot2a5 + nbElevePl, somme calculée par le serveur ; égale à nbEleveTotHom + "
+        "nbEleveTotFem (4011)."
     )})
     nbEleveTotFse: int = field(metadata={
-        "description": "Total of FSE students: no longer used, read, never written.",
+        "description": "Total des élèves FSE : n'est plus utilisé, lu, jamais écrit.",
         "deprecated": True,
     })
     nbEleveTotPi: int = field(metadata={
-        "description": "Total of students on an integration path: no longer used, read, never written.",
+        "description": "Total des élèves en parcours d'insertion : n'est plus utilisé, lu, jamais écrit.",
         "deprecated": True,
     })
-    nbEleveTotHom: int = field(metadata={"description": "Male students (with nbEleveTotFem: nbEleveTot6et8, 4011)."})
-    nbEleveTotFem: int = field(metadata={"description": "Female students (with nbEleveTotHom: nbEleveTot6et8, 4011)."})
+    nbEleveTotHom: int = field(metadata={"description": (
+        "Élèves de sexe masculin (avec nbEleveTotFem : nbEleveTot6et8, 4011)."
+    )})
+    nbEleveTotFem: int = field(metadata={"description": (
+        "Élèves de sexe féminin (avec nbEleveTotHom : nbEleveTot6et8, 4011)."
+    )})
     swAppPopD1: bool = field(metadata={"description": (
-        "The school's validation of the population (the \"Validé\" box), set by approuver_document_1; it "
-        "opens the Document 2 (20103 before)."
+        "La validation de la population par l'école (la case « Validé »), posée par "
+        "approuver_document_1 ; elle ouvre le Document 2 (20103 avant)."
     )})
     swAppD1: bool = field(metadata={"description": (
-        "The administration's approval, set together with swAppD2 of the Document 2 (observed once, "
-        "2026-09-19)."
+        "L'approbation par l'administration (la vérification), posée en même temps que swAppD2 du "
+        "Document 2 (observé une fois, 2026-09-19)."
     )})
     tsMaj: Optional[str] = field(default=None, metadata={"description": (
-        "Last update, as the server writes it (\"2017-03-06 12:21:06.562526\" in the manual); the "
-        "administration's approval leaves it unchanged (observed once, 2026-09-19)."
+        "Dernière mise à jour, telle que le serveur l'écrit (« 2017-03-06 12:21:06.562526 » dans le "
+        "manuel) ; l'approbation par l'administration la laisse inchangée (observé une fois, "
+        "2026-09-19)."
     )})
     teUserMaj: Optional[str] = field(default=None, metadata={
-        "description": "Identifier of the user who updated the document last.",
+        "description": "Identifiant de l'utilisateur qui a mis le document à jour en dernier.",
         "personal_data": True,
     })
 
@@ -288,9 +308,9 @@ class Doc1PopulationLine:
 class Doc1PopulationList:
     """Liste de populations par année d'étude (PopDocument1AnneeEtudeLstCT)."""
     population: List[Doc1PopulationLine] = field(default_factory=list, metadata={"description": (
-        "One line per year of study. Before anything is encoded the server already returns a line at 0 "
-        "(coAnnEtude 1, both approvals false): its presence does not mean the Document 1 was encoded "
-        "(production, 2026-09-16; TQ, 2026-11-10)."
+        "Une ligne par année d'études. Avant tout encodage, le serveur renvoie déjà une ligne à 0 "
+        "(coAnnEtude 1, les deux approbations à faux) : sa présence ne signifie pas que le Document 1 "
+        "a été encodé (production, 2026-09-16 ; TQ, 2026-11-10)."
     )})
 
 @dataclass
@@ -301,47 +321,54 @@ class Doc1PopulationLineSave:
     are not part of a write: the server computes or sets them.
     """
     coAnnEtude: int = field(metadata={"description": (
-        "Year of study of the line to write (an int); an unknown year is refused with 2106, going by that"
-        " code's label in the manual (not tested)."
+        "Année d'études de la ligne à écrire (un int) ; une année inconnue est refusée avec 2106, "
+        "d'après le libellé de ce code dans le manuel (non testé)."
     )})
-    nbEleveA: Optional[int] = field(default=None, metadata={"description": "Students of type A to write; None is not sent."})
+    nbEleveA: Optional[int] = field(default=None, metadata={"description": (
+        "Élèves de type A à écrire ; None n'est pas envoyé."
+    )})
     nbEleveEhr: Optional[int] = field(default=None, metadata={"description": (
-        "Students on a reduced timetable to write; None is not sent."
+        "Élèves en horaire réduit à écrire ; None n'est pas envoyé."
     )})
-    nbEleveB: Optional[int] = field(default=None, metadata={"description": "Students of type B to write; None is not sent."})
+    nbEleveB: Optional[int] = field(default=None, metadata={"description": (
+        "Élèves de type B à écrire ; None n'est pas envoyé."
+    )})
     nbEleveDem: Optional[int] = field(default=None, metadata={"description": (
-        "Job seekers to write; more than the students counted once is refused with 4004, going by that "
-        "code's label in the manual (not tested). None is not sent."
+        "Demandeurs d'emploi à écrire ; un nombre supérieur à celui des élèves comptés une fois est "
+        "refusé avec 4004, d'après le libellé de ce code dans le manuel (non testé). None n'est pas "
+        "envoyé."
     )})
     nbEleveMin: Optional[int] = field(default=None, metadata={"description": (
-        "Minimexés to write; more than the students counted once is refused with 4008, going by that "
-        "code's label in the manual (not tested). None is not sent."
+        "Minimexés à écrire ; un nombre supérieur à celui des élèves comptés une fois est refusé avec "
+        "4008, d'après le libellé de ce code dans le manuel (non testé). None n'est pas envoyé."
     )})
     nbEleveExm: Optional[int] = field(default=None, metadata={"description": (
-        "Exempted students to write; more than the students counted once is refused with 4005 or 4012, "
-        "going by those codes' labels in the manual (not tested). None is not sent."
+        "Élèves exemptés à écrire ; un nombre supérieur à celui des élèves comptés une fois est refusé "
+        "avec 4005 ou 4012, d'après les libellés de ces codes dans le manuel (non testé). None n'est "
+        "pas envoyé."
     )})
     nbElevePl: Optional[int] = field(default=None, metadata={"description": (
-        "Students counted several times to write; None is not sent."
+        "Élèves comptés plusieurs fois à écrire ; None n'est pas envoyé."
     )})
     nbEleveTotHom: Optional[int] = field(default=None, metadata={"description": (
-        "Male students to write; with the female ones they must make nbEleveTot6et8, the students "
-        "counted once and several times (4011). None is not sent."
+        "Élèves de sexe masculin à écrire ; avec ceux de sexe féminin, ils doivent totaliser "
+        "nbEleveTot6et8, les élèves comptés une fois et plusieurs fois (4011). None n'est pas envoyé."
     )})
     nbEleveTotFem: Optional[int] = field(default=None, metadata={"description": (
-        "Female students to write; with the male ones they must make nbEleveTot6et8, the students "
-        "counted once and several times (4011). None is not sent."
+        "Élèves de sexe féminin à écrire ; avec ceux de sexe masculin, ils doivent totaliser "
+        "nbEleveTot6et8, les élèves comptés une fois et plusieurs fois (4011). None n'est pas envoyé."
     )})
 
 @dataclass
 class Doc1PopulationListSave:
     """Liste de populations à sauvegarder (PopDocument1AnneeEtudeLstSaveCT)."""
     population: List[Doc1PopulationLineSave] = field(default_factory=list, metadata={"description": (
-        "The lines to write; once the Document 1 is approved, a write is refused with 1545 (manual), and "
-        "whether the school's or the administration's approval triggers it is not tested. For "
-        "approuver_document_1, send back the population just read (from_document): without it, or with "
-        "other values, the approval was refused with 20104 (production, 2026-09-18). What the server does"
-        " with a line or a field left out of a write is not established."
+        "Les lignes à écrire ; une fois le Document 1 approuvé, une écriture est refusée avec 1545 "
+        "(manuel) ; quelle approbation déclenche ce refus, celle de l'école ou celle de "
+        "l'administration, n'est pas testé. Pour approuver_document_1, renvoyer la population qui "
+        "vient d'être lue (from_document) : sans elle, ou avec d'autres valeurs, l'approbation a été "
+        "refusée avec 20104 (production, 2026-09-18). Ce que fait le serveur d'une ligne ou d'un champ "
+        "omis dans une écriture n'est pas établi."
     )})
 
     @classmethod
@@ -362,10 +389,11 @@ class Doc1PopulationListSave:
 class FormationDocument1:
     """Représente un document 1 (populations de formation)."""
     id: OrganisationId = field(metadata={"description": (
-        "The organisation, as the answer identifies it (implId included)."
+        "L'organisation, telle que la réponse l'identifie (implId compris)."
     )})
     populationListe: Optional[Doc1PopulationList] = field(default=None, metadata={"description": (
-        "The population by year of study. Read refused (20101) until the Doc A is approved."
+        "La population par année d'études. Lecture refusée (20101) tant que le Doc A n'est pas "
+        "approuvé."
     )})
 
 # ---------------------------------------------------------------------------
@@ -384,43 +412,43 @@ class Doc1DDroitInscriptionLine:
     metadata of each field says more: ``dataclasses.fields(Doc1DDroitInscriptionLine)``.
     """
     coAnnEtude: str = field(metadata={"description": (
-        "Year of study, the key of the line. A str, as in Document 2; Document 1 types it int "
-        "(xs:int), so compare it as a str when matching the two documents."
+        "Année d'études, la clé de la ligne. Un str, comme au Document 2 ; le Document 1 la type en "
+        "int (xs:int) : la comparer en str pour rapprocher les deux documents."
     )})
     nbEleves5ieme: int = field(metadata={"description": (
-        "Number of students counted at five tenths of the unit's running (\"au 5ème/10ème de "
-        "fonctionnement\", manual), distinct from the Document 1 head counts (at 1/10). Writable until the"
-        " school approves it (swAppPopD1D); refused after (1545)."
+        "Nombre d'élèves comptés au 5/10 du fonctionnement de l'UE (« au 5ème/10ème de fonctionnement "
+        "», manuel), distinct des effectifs du Document 1 (au 1/10). Modifiable jusqu'à son "
+        "approbation par l'école (swAppPopD1D) ; écriture refusée ensuite (1545)."
     )})
     mtDroitsInscription: float = field(metadata={"description": (
-        "Enrolment fee (\"montant des droits d'inscription\"). Writable only once swAppPopD1D is "
-        "true (20112 before). The manual gives neither its unit nor whether it is per student or "
-        "a total."
+        "Montant des droits d'inscription. Modifiable seulement une fois swAppPopD1D à vrai (20112 "
+        "avant). Le manuel ne dit ni son unité ni s'il s'agit d'un montant par élève ou d'un total."
     )})
     mtDroitsInscriptionOccupationnel: float = field(metadata={
         "description": (
-            "No longer used (manual §3.1.3.4): read, never written; 0 in every line read in "
-            "production (2026-11-24)."
+            "N'est plus utilisé (manuel §3.1.3.4) : lu, jamais écrit ; 0 dans toutes les lignes lues "
+            "en production (2026-11-24)."
         ),
         "deprecated": True,
     })
     swAppPopD1D: bool = field(metadata={"description": (
-        "The school's (or its organising authority's) approval of the population, set by "
-        "approuver_document_1d: it freezes nbEleves5ieme and opens mtDroitsInscription. False, "
-        "with every figure at 0 and no statutDocumentDroitsInscription, in the skeleton line the "
-        "server returns before anything is written."
+        "L'approbation de la population par l'école (ou par son pouvoir organisateur), posée par "
+        "approuver_document_1d : elle fige nbEleves5ieme et ouvre mtDroitsInscription. À faux, avec "
+        "tous les chiffres à 0 et sans statutDocumentDroitsInscription, dans la ligne squelette que le "
+        "serveur renvoie avant toute écriture."
     )})
     swAppD1D: bool = field(metadata={"description": (
-        "The administration's approval, set outside this service. Seen true while swAppPopD1D was false "
-        "(production, observed once, 2026-11-24). Writes after it should be refused with 1530, going by "
-        "that code's label in the manual (not observed)."
+        "L'approbation par l'administration (la vérification), posée en dehors de ce service. Vu à "
+        "vrai alors que swAppPopD1D était à faux (production, observé une fois, 2026-11-24). Après "
+        "elle, une écriture devrait être refusée avec 1530, d'après le libellé de ce code dans le "
+        "manuel (non observé)."
     )})
     tsMaj: Optional[str] = field(default=None, metadata={"description": (
-        "Last update of the line, as the server writes it (\"2017-03-07 16:18:19.406491\" in the manual). A"
-        " write with an empty list moves it too (TQ, 2026-11-24)."
+        "Dernière mise à jour de la ligne, telle que le serveur l'écrit (« 2017-03-07 16:18:19.406491 "
+        "» dans le manuel). Une écriture avec une liste vide la fait aussi avancer (TQ, 2026-11-24)."
     )})
     teUserMaj: Optional[str] = field(default=None, metadata={
-        "description": "Identifier of the user who updated the line last; may be empty.",
+        "description": "Identifiant de l'utilisateur qui a mis la ligne à jour en dernier ; peut être vide.",
         "personal_data": True,
     })
 
@@ -428,8 +456,8 @@ class Doc1DDroitInscriptionLine:
 class Doc1DDroitInscriptionList:
     """Lignes du document 1D (Doc1DDroitInscriptionLstCT)."""
     droitInscription: List[Doc1DDroitInscriptionLine] = field(default_factory=list, metadata={"description": (
-        "One line per year of study; every Document 1D read in production so far has a single "
-        "line, coAnnEtude \"1\" (2026-11-24)."
+        "Une ligne par année d'études ; tous les Documents 1D lus en production jusqu'ici ont une "
+        "seule ligne, coAnnEtude « 1 » (2026-11-24)."
     )})
 
 @dataclass
@@ -440,39 +468,44 @@ class Doc1DDroitInscriptionLineSave:
     ``mtDroitsInscription`` only after (error 20112 before, 1546 in the manual).
     """
     coAnnEtude: str = field(metadata={"description": (
-        "Year of study of the line to write, as read (a str); an unknown year is refused (2106)."
+        "Année d'études de la ligne à écrire, telle que lue (un str) ; une année inconnue est refusée "
+        "(2106)."
     )})
     nbEleves5ieme: Optional[int] = field(default=None, metadata={"description": (
-        "Population at 5/10 to write, only before the school's approval (1545 after); None is not sent."
+        "Population au 5/10 à écrire, seulement avant l'approbation par l'école (1545 après) ; None "
+        "n'est pas envoyé."
     )})
     mtDroitsInscription: Optional[float] = field(default=None, metadata={"description": (
-        "Enrolment fee to write, only after the school's approval (20112 before); None is not sent."
+        "Montant des droits d'inscription à écrire, seulement après l'approbation par l'école (20112 "
+        "avant) ; None n'est pas envoyé."
     )})
 
 @dataclass
 class Doc1DDroitInscriptionListSave:
     """Lignes à modifier (Doc1DDroitInscriptionSaveLstCT)."""
     droitInscription: List[Doc1DDroitInscriptionLineSave] = field(default_factory=list, metadata={"description": (
-        "The lines to write, each targeting its year by coAnnEtude. An empty list is accepted and "
-        "moves tsMaj (TQ, 2026-11-24). What the server does with a line or a field left out is not "
-        "established."
+        "Les lignes à écrire, chacune visant son année par coAnnEtude. Une liste vide est acceptée et "
+        "fait avancer tsMaj (TQ, 2026-11-24). Ce que fait le serveur d'une ligne ou d'un champ omis "
+        "n'est pas établi."
     )})
 
 @dataclass
 class Doc1DDroitInscriptionLineAppr:
     """Ligne à approuver (Doc1DDroitInscriptionApprLineCT): the population as read."""
-    coAnnEtude: str = field(metadata={"description": "Year of study of the line to approve, as read."})
+    coAnnEtude: str = field(metadata={"description": (
+        "Année d'études de la ligne à approuver, telle que lue."
+    )})
     nbEleves5ieme: int = field(metadata={"description": (
-        "The population just read: the server refuses the approval (20104) when it differs from "
-        "the stored one."
+        "La population qui vient d'être lue : le serveur refuse l'approbation (20104) quand elle "
+        "diffère de celle qu'il a enregistrée."
     )})
 
 @dataclass
 class Doc1DDroitInscriptionListAppr:
     """Lignes à approuver (Doc1DDroitInscriptionApprLstCT)."""
     droitInscription: List[Doc1DDroitInscriptionLineAppr] = field(default_factory=list, metadata={"description": (
-        "Every line just read, as from_document builds it. An approval with an empty list has not "
-        "been tried."
+        "Toutes les lignes qui viennent d'être lues, telles que from_document les construit. Une "
+        "approbation avec une liste vide n'a pas été essayée."
     )})
 
     @classmethod
@@ -485,24 +518,25 @@ class Doc1DDroitInscriptionListAppr:
 class FormationDocument1D:
     """Document 1D: population at 5/10 and enrolment fees (FormationDocument1DCT)."""
     id: OrganisationId = field(metadata={"description": (
-        "The organisation, as the answer identifies it (implId included)."
+        "L'organisation, telle que la réponse l'identifie (implId compris)."
     )})
     droitInscriptionListe: Optional[Doc1DDroitInscriptionList] = field(default=None, metadata={"description": (
-        "The lines by year of study; the read is refused with 20101 until the Doc A is approved "
-        "(production, 2026-11-24). Before anything is written, the server already returns a skeleton line"
-        " (coAnnEtude \"1\", every figure at 0, both approvals false), so its presence does not mean the "
-        "document was encoded. Approved documents read at 0 too (production, 2026-11-24): tell the states"
-        " apart by swAppPopD1D, swAppD1D and statutDocumentDroitsInscription, not by the figures."
+        "Les lignes par année d'études ; la lecture est refusée avec 20101 tant que le Doc A n'est pas "
+        "approuvé (production, 2026-11-24). Avant toute écriture, le serveur renvoie déjà une ligne "
+        "squelette (coAnnEtude « 1 », tous les chiffres à 0, les deux approbations à faux) : sa "
+        "présence ne signifie donc pas que le document a été encodé. Les documents approuvés se lisent "
+        "eux aussi à 0 (production, 2026-11-24) : distinguer les états par swAppPopD1D, swAppD1D et "
+        "statutDocumentDroitsInscription, pas par les chiffres."
     )})
 
 # ---------------------------------------------------------------------------
 # Modèles Document 2
 # ---------------------------------------------------------------------------
 
-_AN1 = ("the first calendar year of the school year (the screen heads the column with that year; the "
-        "September to December bounds are deduced, not verified)")
-_AN2 = ("the second calendar year of the school year (the screen heads the column with that year; the "
-        "January to August bounds are deduced, not verified)")
+_AN1 = ("la première année civile de l'année scolaire (l'écran met cette année en en-tête de la "
+        "colonne ; les bornes septembre-décembre sont déduites, non vérifiées)")
+_AN2 = ("la deuxième année civile de l'année scolaire (l'écran met cette année en en-tête de la "
+        "colonne ; les bornes janvier-août sont déduites, non vérifiées)")
 
 @dataclass
 class Doc2ActiviteEnseignementLine:
@@ -518,88 +552,91 @@ class Doc2ActiviteEnseignementLine:
     TQ, 2026-11-29): ``coEtuReg`` is ``None`` there, never a string.
     """
     coNumBranche: int = field(metadata={"description": (
-        "Number of the teaching activity (branch) in the dossier; 91 to 99 are the administrative lines "
-        "(SEtu, ExPT, PeSu, PSup, CEtu)."
+        "Numéro de l'activité d'enseignement (branche) dans le dossier ; 91 à 99 sont les lignes "
+        "administratives (SEtu, ExPT, PeSu, PSup, CEtu)."
     )})
     coCategorie: str = field(metadata={"description": (
-        "Category code of the activity, e.g. \"CG\", \"CTPP\", \"PRET\" (code table in pyetnic's spec 04)."
+        "Code de catégorie de l'activité, par exemple « CG », « CTPP », « PRET » (table des codes dans "
+        "la spec 04 de pyetnic)."
     )})
-    teNomBranche: str = field(metadata={"description": "Name of the teaching activity."})
-    coAnnEtude: str = field(metadata={"description": "Year of study (a str, an int in Document 1)."})
+    teNomBranche: str = field(metadata={"description": "Nom de l'activité d'enseignement."})
+    coAnnEtude: str = field(metadata={"description": "Année d'études (un str, un int au Document 1)."})
     nbEleveC1: int = field(metadata={"description": (
-        "Number of students of the activity; 0 in the skeleton: the Document 1 head count is not carried "
-        "over (TQ, 2026-11-10)."
+        "Nombre d'élèves de l'activité ; 0 dans le squelette : l'effectif du Document 1 n'est pas "
+        "reporté (TQ, 2026-11-10)."
     )})
     nbPeriodeBranche: float = field(metadata={"description": (
-        "Full volume of the activity in periods, from the dossier, not writable here; for a unit spanning "
-        "two school years it differs from An1 + An2 (production, 2026-06-10)."
+        "Volume complet de l'activité en périodes, repris du dossier, non modifiable ici ; pour une UE "
+        "à cheval sur deux années scolaires, il diffère de An1 + An2 (production, 2026-06-10)."
     )})
-    nbPeriodePrevueAn1: float = field(metadata={"description": f"Periods planned in {_AN1}."})
-    nbPeriodePrevueAn2: float = field(metadata={"description": f"Periods planned in {_AN2}."})
-    nbPeriodeReelleAn1: float = field(metadata={"description": f"Periods actually given in {_AN1}."})
-    nbPeriodeReelleAn2: float = field(metadata={"description": f"Periods actually given in {_AN2}."})
+    nbPeriodePrevueAn1: float = field(metadata={"description": f"Périodes prévues sur {_AN1}."})
+    nbPeriodePrevueAn2: float = field(metadata={"description": f"Périodes prévues sur {_AN2}."})
+    nbPeriodeReelleAn1: float = field(metadata={"description": f"Périodes réellement dispensées sur {_AN1}."})
+    nbPeriodeReelleAn2: float = field(metadata={"description": f"Périodes réellement dispensées sur {_AN2}."})
     coAdmReg: int = field(metadata={"description": (
-        "Regroupement of activities (Rgp): administrative number; 0 outside a regroupement."
+        "Regroupement d'activités (Rgp) : numéro administratif ; 0 hors regroupement."
     )})
     coOrgReg: int = field(metadata={"description": (
-        "Regroupement of activities (Rgp): organisation number; 0 outside a regroupement."
+        "Regroupement d'activités (Rgp) : numéro d'organisation ; 0 hors regroupement."
     )})
     coBraReg: int = field(metadata={"description": (
-        "Regroupement of activities (Rgp): activity number; 0 outside a regroupement."
+        "Regroupement d'activités (Rgp) : numéro d'activité ; 0 hors regroupement."
     )})
     # Required in the answer, but empty (None) outside a regroupement: no default, so that
     # positional construction still needs all 14 values.
     coEtuReg: Optional[str] = field(metadata={"description": (
-        "Regroupement of activities (Rgp): year of study. None outside a regroupement, where the element "
-        "comes empty (every activity read on TQ and in production, 2026-11-29); never seen filled."
+        "Regroupement d'activités (Rgp) : année d'études. None hors regroupement, où l'élément arrive "
+        "vide (toutes les activités lues sur TQ et en production, 2026-11-29) ; jamais vu rempli."
     )})
 
 @dataclass
 class Doc2ActiviteEnseignementList:
     """Liste d'activités d'enseignement pour le document 2."""
     activiteEnseignement: List[Doc2ActiviteEnseignementLine] = field(default_factory=list, metadata={"description": (
-        "Every activity of the dossier, lines 91 to 99 included. At the population's validation the "
-        "document appears as a skeleton: every activity with its volume, every other figure at 0 "
-        "(production, 2026-09-18; TQ, 2026-11-10)."
+        "Toutes les activités du dossier, lignes 91 à 99 comprises. À la validation de la population, "
+        "le document apparaît en squelette : chaque activité avec son volume, tous les autres chiffres "
+        "à 0 (production, 2026-09-18 ; TQ, 2026-11-10)."
     )})
 
 @dataclass
 class Doc2ActiviteEnseignementDetail:
     """Détail des activités d'enseignement pour le document 2."""
     activiteEnseignementListe: Optional[Doc2ActiviteEnseignementList] = field(default=None, metadata={
-        "description": "The teaching activities."})
+        "description": "Les activités d'enseignement."})
     nbTotPeriodePrevueAn1: float = field(default=0.0, metadata={"description": (
-        f"Total of the periods planned in {_AN1}, lines 91 to 99 included (observed once in production)."
+        f"Total des périodes prévues sur {_AN1}, lignes 91 à 99 comprises (observé une fois en "
+        "production)."
     )})
     nbTotPeriodePrevueAn2: float = field(default=0.0, metadata={"description": (
-        f"Total of the periods planned in {_AN2}, lines 91 to 99 included (observed once in production)."
+        f"Total des périodes prévues sur {_AN2}, lignes 91 à 99 comprises (observé une fois en "
+        "production)."
     )})
     nbTotPeriodeReelleAn1: float = field(default=0.0, metadata={"description": (
-        f"Total of the periods actually given in {_AN1}, lines 91 to 99 included (observed once in "
-        "production)."
+        f"Total des périodes réellement dispensées sur {_AN1}, lignes 91 à 99 comprises (observé une "
+        "fois en production)."
     )})
     nbTotPeriodeReelleAn2: float = field(default=0.0, metadata={"description": (
-        f"Total of the periods actually given in {_AN2}, lines 91 to 99 included (observed once in "
-        "production)."
+        f"Total des périodes réellement dispensées sur {_AN2}, lignes 91 à 99 comprises (observé une "
+        "fois en production)."
     )})
 
 @dataclass
 class Doc2PeriodeExtLine:
     """Période pour intervention extérieure."""
     coCodePar: str = field(metadata={"description": (
-        "Type of periods: \"CG\" (cas généraux), \"CP\" (cas particuliers), \"SU\" (suppléments)."
+        "Type de périodes : « CG » (cas généraux), « CP » (cas particuliers), « SU » (suppléments)."
     )})
-    teLibPeriode: str = field(metadata={"description": "Label of the type of periods."})
-    nbPerAn1: float = field(metadata={"description": f"Periods in {_AN1}."})
-    nbPerAn2: float = field(metadata={"description": f"Periods in {_AN2}."})
+    teLibPeriode: str = field(metadata={"description": "Libellé du type de périodes."})
+    nbPerAn1: float = field(metadata={"description": f"Périodes sur {_AN1}."})
+    nbPerAn2: float = field(metadata={"description": f"Périodes sur {_AN2}."})
 
 @dataclass
 class Doc2PeriodeExtList:
     """Liste de périodes pour intervention extérieure."""
     periode: List[Doc2PeriodeExtLine] = field(default_factory=list, metadata={"description": (
-        "The periods of the intervention, one line per type of periods. In the manual's example a write "
-        "that sends CG and CP reads back all three lines, SU at 0: a line at 0 may never have been "
-        "written."
+        "Les périodes de l'intervention, une ligne par type de périodes. Dans l'exemple du manuel, une "
+        "écriture qui envoie CG et CP se relit avec les trois lignes, SU à 0 : une ligne à 0 peut "
+        "n'avoir jamais été écrite."
     )})
 
 @dataclass
@@ -613,36 +650,37 @@ class Doc2InterventionExtLine:
     each of the four empty in 4 to 10 of them). No default, so that positional
     construction still needs every value.
     """
-    coNumIex: int = field(metadata={"description": "Number of the intervention in the document."})
+    coNumIex: int = field(metadata={"description": "Numéro de l'intervention dans le document."})
     coCatCol: str = field(metadata={"description": (
-        "Code of the external intervention type (the 14 active codes of the TypeInterventionExterieure "
-        "enum; R and S, struck in the manual, have no member). Since manual rev 1.4, type J goes with "
-        "sub-type OA and type G with AI."
+        "Code du type d'intervention extérieure (les 14 codes actifs de l'enum "
+        "TypeInterventionExterieure ; R et S, barrés dans le manuel, n'y ont pas de membre). Depuis la "
+        "rev 1.4 du manuel, le type J va avec le sous-type OA et le type G avec AI."
     )})
-    teTypeInterventionExt: str = field(metadata={"description": "Label of the external intervention type."})
+    teTypeInterventionExt: str = field(metadata={"description": "Libellé du type d'intervention extérieure."})
     coObjFse: Optional[str] = field(metadata={"description": (
-        "Code of the sub-type (code table in pyetnic's spec 04); None when the element comes empty, as in"
-        " part of the interventions (TQ and production, 2026-11-29)."
+        "Code du sous-type (table des codes dans la spec 04 de pyetnic) ; None quand l'élément arrive "
+        "vide, ce qui arrive pour une partie des interventions (TQ et production, 2026-11-29)."
     )})
     teSousTypeInterventionExt: Optional[str] = field(metadata={"description": (
-        "Label of the sub-type; None when the element comes empty, as often as coObjFse (2026-11-29)."
+        "Libellé du sous-type ; None quand l'élément arrive vide, aussi souvent que coObjFse "
+        "(2026-11-29)."
     )})
     coRefPro: Optional[str] = field(metadata={"description": (
-        "Code of the global project, or reference; None when the element comes empty."
+        "Code du projet global, ou référence ; None quand l'élément arrive vide."
     )})
     coCriCee: Optional[str] = field(metadata={"description": (
-        "Agreement number (numéro d'agrément); None when the element comes empty."
+        "Numéro d'agrément ; None quand l'élément arrive vide."
     )})
     periodeListe: Optional[Doc2PeriodeExtList] = field(default=None, metadata={"description": (
-        "Its periods by type of periods; None when the answer has none."
+        "Ses périodes par type de périodes ; None quand la réponse n'en a pas."
     )})
 
 @dataclass
 class Doc2InterventionExtList:
     """Liste d'interventions extérieures pour le document 2."""
     interventionExterieure: List[Doc2InterventionExtLine] = field(default_factory=list, metadata={"description": (
-        "The external interventions of the organisation; at most four, if the label of error 1545 "
-        "(\"5ième intervention extérieure\") is read so (not tested)."
+        "Les interventions extérieures de l'organisation ; quatre au plus si l'on lit ainsi le libellé "
+        "de l'erreur 1545, « 5ième intervention extérieure » (non testé)."
     )})
 
 @dataclass
@@ -653,120 +691,125 @@ class Doc2ActiviteEnseignementLineSave:
     of a write: this service cannot change them.
     """
     coNumBranche: int = field(metadata={"description": (
-        "Number of the activity to write, as read; an incorrect number is refused (2118). By the manual's"
-        " error labels, activity 98 (part supplémentaire) cannot be encoded (30017), and lines 92 and 94 "
-        "are refused once a deadline has passed (30016)."
+        "Numéro de l'activité à écrire, tel que lu ; un numéro incorrect est refusé (2118). D'après "
+        "les libellés d'erreur du manuel, l'activité 98 (part supplémentaire) ne peut pas être encodée "
+        "(30017), et les lignes 92 et 94 sont refusées une fois une date limite dépassée (30016)."
     )})
     nbEleveC1: Optional[int] = field(default=None, metadata={"description": (
-        "Number of students of the activity to write; None is not sent."
+        "Nombre d'élèves de l'activité à écrire ; None n'est pas envoyé."
     )})
     nbPeriodePrevueAn1: Optional[float] = field(default=None, metadata={"description": (
-        "Periods planned in the first calendar year to write; None is not sent."
+        "Périodes prévues sur la première année civile, à écrire ; None n'est pas envoyé."
     )})
     nbPeriodePrevueAn2: Optional[float] = field(default=None, metadata={"description": (
-        "Periods planned in the second calendar year to write; None is not sent."
+        "Périodes prévues sur la deuxième année civile, à écrire ; None n'est pas envoyé."
     )})
     nbPeriodeReelleAn1: Optional[float] = field(default=None, metadata={"description": (
-        "Periods actually given in the first calendar year to write; None is not sent."
+        "Périodes réellement dispensées sur la première année civile, à écrire ; None n'est pas envoyé."
     )})
     nbPeriodeReelleAn2: Optional[float] = field(default=None, metadata={"description": (
-        "Periods actually given in the second calendar year to write; None is not sent."
+        "Périodes réellement dispensées sur la deuxième année civile, à écrire ; None n'est pas envoyé."
     )})
     coAdmReg: Optional[int] = field(default=None, metadata={"description": (
-        "Regroupement (Rgp) administrative number to write; an invalid combination is refused (1527, "
-        "1528). None is not sent."
+        "Numéro administratif du regroupement (Rgp) à écrire ; une combinaison invalide est refusée "
+        "(1527, 1528). None n'est pas envoyé."
     )})
     coOrgReg: Optional[int] = field(default=None, metadata={"description": (
-        "Regroupement (Rgp) organisation number to write (1527, 1528); None is not sent."
+        "Numéro d'organisation du regroupement (Rgp) à écrire (1527, 1528) ; None n'est pas envoyé."
     )})
     coBraReg: Optional[int] = field(default=None, metadata={"description": (
-        "Regroupement (Rgp) activity number to write (1528); None is not sent."
+        "Numéro d'activité du regroupement (Rgp) à écrire (1528) ; None n'est pas envoyé."
     )})
     coEtuReg: Optional[str] = field(default=None, metadata={"description": (
-        "Regroupement (Rgp) year of study to write (1528); None is not sent."
+        "Année d'études du regroupement (Rgp) à écrire (1528) ; None n'est pas envoyé."
     )})
 
 @dataclass
 class Doc2ActiviteEnseignementListSave:
     """Liste d'activités d'enseignement à sauvegarder."""
     activiteEnseignement: List[Doc2ActiviteEnseignementLineSave] = field(default_factory=list, metadata={"description": (
-        "The activities to write, updated line by line: the lines left out are not modified (TQ, "
-        "2026-11-10), unlike Document 3. The first write sets statutDocumentPopulationPeriodes to "
-        "\"Encodé école\"."
+        "Les activités à écrire, mises à jour ligne par ligne : les lignes omises ne sont pas "
+        "modifiées (TQ, 2026-11-10), contrairement au Document 3. La première écriture fait passer "
+        "statutDocumentPopulationPeriodes à « Encodé école »."
     )})
 
 @dataclass
 class Doc2PeriodeExtLineSave:
     """Période d'intervention extérieure à sauvegarder (Doc2PeriodeExtLineSaveCT)."""
-    coCodePar: str = field(metadata={"description": "Type of periods to write: \"CG\", \"CP\" or \"SU\"."})
+    coCodePar: str = field(metadata={"description": "Type de périodes à écrire : « CG », « CP » ou « SU »."})
     nbPerAn1: Optional[float] = field(default=None, metadata={"description": (
-        "Periods in the first calendar year to write; None is not sent."
+        "Périodes sur la première année civile, à écrire ; None n'est pas envoyé."
     )})
     nbPerAn2: Optional[float] = field(default=None, metadata={"description": (
-        "Periods in the second calendar year to write; None is not sent."
+        "Périodes sur la deuxième année civile, à écrire ; None n'est pas envoyé."
     )})
 
 @dataclass
 class Doc2PeriodeExtListSave:
     """Liste de périodes d'intervention extérieure à sauvegarder."""
     periode: List[Doc2PeriodeExtLineSave] = field(default_factory=list, metadata={"description": (
-        "The period lines to write, one per type of periods."
+        "Les lignes de périodes à écrire, une par type de périodes."
     )})
 
 @dataclass
 class Doc2InterventionExtLineSave:
     """Intervention extérieure à sauvegarder (Doc2InterventionExtLineSaveCT)."""
     coCatCol: str = field(metadata={"description": (
-        "Type of the intervention to write (the TypeInterventionExterieure enum). Type J requires "
-        "sub-type OA and type G requires AI (manual rev 1.4); the refusal is probably 20041, by its "
-        "label, not tested."
+        "Type de l'intervention à écrire (l'enum TypeInterventionExterieure). Le type J exige le "
+        "sous-type OA et le type G exige AI (manuel rev 1.4) ; le code de refus est probablement 20041 "
+        "(d'après son libellé ; non testé)."
     )})
     coNumIex: Optional[int] = field(default=None, metadata={"description": (
-        "Number of an existing intervention; what the server does with it is not established (not "
-        "tested). The manual's example sends an intervention without it and reads it back as number 1, "
-        "which suggests a creation."
+        "Numéro d'une intervention existante ; ce que le serveur en fait n'est pas établi (non testé). "
+        "L'exemple du manuel envoie une intervention sans numéro et la relit avec le numéro 1, ce qui "
+        "suggère une création."
     )})
-    coObjFse: Optional[str] = field(default=None, metadata={"description": "Sub-type code to write; None is not sent."})
+    coObjFse: Optional[str] = field(default=None, metadata={"description": (
+        "Code du sous-type à écrire ; None n'est pas envoyé."
+    )})
     coRefPro: Optional[str] = field(default=None, metadata={"description": (
-        "Global project code or reference to write; None is not sent."
+        "Code du projet global ou référence à écrire ; None n'est pas envoyé."
     )})
-    coCriCee: Optional[str] = field(default=None, metadata={"description": "Agreement number to write; None is not sent."})
+    coCriCee: Optional[str] = field(default=None, metadata={"description": (
+        "Numéro d'agrément à écrire ; None n'est pas envoyé."
+    )})
     periodeListe: Optional[Doc2PeriodeExtListSave] = field(default=None, metadata={"description": (
-        "Its periods to write; None is not sent."
+        "Ses périodes à écrire ; None n'est pas envoyé."
     )})
 
 @dataclass
 class Doc2InterventionExtListSave:
     """Liste d'interventions extérieures à sauvegarder."""
     interventionExterieure: List[Doc2InterventionExtLineSave] = field(default_factory=list, metadata={"description": (
-        "The interventions to write. What the server does with an intervention left out is not "
-        "established (not tested); the label of 1545 (\"Vous ne pouvez pas créer une 5ième intervention "
-        "extérieure\") reads as a limit of four per document (not tested)."
+        "Les interventions à écrire. Ce que fait le serveur d'une intervention omise n'est pas établi "
+        "(non testé) ; le libellé de 1545 (« Vous ne pouvez pas créer une 5ième intervention "
+        "extérieure ») se lit comme une limite de quatre par document (non testé)."
     )})
 
 @dataclass
 class FormationDocument2:
     """Représente un document 2 (périodes de formation)."""
     id: OrganisationId = field(metadata={"description": (
-        "The organisation, as the answer identifies it (implId included)."
+        "L'organisation, telle que la réponse l'identifie (implId compris)."
     )})
     activiteEnseignementDetail: Optional[Doc2ActiviteEnseignementDetail] = field(default=None, metadata={"description": (
-        "The teaching activities and the period totals."
+        "Les activités d'enseignement et les totaux de périodes."
     )})
     interventionExterieureListe: Optional[Doc2InterventionExtList] = field(default=None, metadata={"description": (
-        "The external interventions; None, or an empty list, when there is none."
+        "Les interventions extérieures ; None, ou une liste vide, quand il n'y en a pas."
     )})
     swAppD2: bool = field(default=False, metadata={"description": (
-        "The administration's approval of the Document 2, its only approval (no school-side approval "
-        "here), set together with swAppD1 (observed once, 2026-09-19). Writes to an approved document are"
-        " presumably refused with 1530 (the manual's label), whose link to swAppD2 is not confirmed."
+        "L'approbation du Document 2 par l'administration (la vérification), sa seule approbation (pas "
+        "d'approbation côté école ici), posée en même temps que swAppD1 (observé une fois, "
+        "2026-09-19). Les écritures sur un document approuvé sont vraisemblablement refusées avec 1530 "
+        "(libellé du manuel) ; le lien de ce code avec swAppD2 n'est pas confirmé."
     )})
     tsMaj: Optional[str] = field(default=None, metadata={"description": (
-        "Last update of the document, as the server writes it; the administration's approval leaves it "
-        "unchanged (observed once, 2026-09-19)."
+        "Dernière mise à jour du document, telle que le serveur l'écrit ; l'approbation par "
+        "l'administration la laisse inchangée (observé une fois, 2026-09-19)."
     )})
     teUserMaj: Optional[str] = field(default=None, metadata={
-        "description": "Identifier of the user who updated the document last.",
+        "description": "Identifiant de l'utilisateur qui a mis le document à jour en dernier.",
         "personal_data": True,
     })
 
@@ -779,55 +822,60 @@ class FormationDocument2:
 class Doc3EnseignantDetail:
     """Attribution d'enseignant pour le document 3 (Doc3EnseignantDetailCT)."""
     coNumAttribution: Optional[int] = field(default=None, metadata={"description": (
-        "Number of the attribution, a server-side counter whose freed numbers are not reused; 1 on the "
-        "placeholder line of a branch never written."
+        "Numéro de l'attribution, un compteur tenu par le serveur dont les numéros libérés ne sont pas "
+        "réutilisés ; 1 sur la ligne squelette d'une branche jamais écrite."
     )})
     noMatEns: Optional[str] = field(default=None, metadata={
         "description": (
-            "The teacher's FWB staff number, the one of the payroll, distinct from the NISS. None on the "
-            "placeholder line, which is how that line is recognised."
+            "Le matricule FWB de l'enseignant, celui de la paie, distinct du NISS. None sur la ligne "
+            "squelette, ce qui permet de reconnaître cette ligne."
         ),
         "personal_data": True,
     })
     teNomEns: Optional[str] = field(default=None, metadata={
-        "description": "The teacher's surname; a compound name was seen cut to its first part (observed once, 2026-09).",
+        "description": (
+            "Le nom de l'enseignant ; un nom composé a été vu tronqué à son premier élément (observé "
+            "une fois, 2026-09)."
+        ),
         "personal_data": True,
     })
     tePrenomEns: Optional[str] = field(default=None, metadata={
-        "description": "The teacher's first name.",
+        "description": "Le prénom de l'enseignant.",
         "personal_data": True,
     })
     teAbrEns: Optional[str] = field(default=None, metadata={
-        "description": "The teacher's abbreviation.",
+        "description": "L'abréviation de l'enseignant.",
         "personal_data": True,
     })
     teEnseignant: Optional[str] = field(default=None, metadata={
-        "description": "The teacher's surname, first name and staff number, concatenated.",
+        "description": "Le nom, le prénom et le matricule de l'enseignant, concaténés.",
         "personal_data": True,
     })
     coDispo: Optional[str] = field(default=None, metadata={"description": (
-        "Availability code as it travels: two digits (\"05\", \"15\" periods covered by a convention, \"28\") "
-        "or \"BE\" (code table in pyetnic's spec 05). None for no particular availability, the most common "
-        "case (655 of 765 lines on TQ, 2024-2025). A line with a coDispo does not count toward the 1574 "
-        "total (production, 2026-09)."
+        "Code de disponibilité tel qu'il circule : deux chiffres (« 05 », « 15 » pour des périodes "
+        "couvertes par une convention, « 28 ») ou « BE » (table des codes dans la spec 05 de pyetnic). "
+        "None quand il n'y a pas de disponibilité particulière, le cas le plus courant (655 lignes sur "
+        "765 sur TQ, 2024-2025). Une ligne avec un coDispo ne compte pas dans le total contrôlé par "
+        "l'erreur 1574 (production, 2026-09)."
     )})
     teStatut: Optional[str] = field(default=None, metadata={"description": (
-        "Status on this line: C (ACS), P (ACS discriminations positives), A (définitif accessoire), D "
-        "(définitif), E (expert), X (expertise pédagogique et technique), T (temporaire); it belongs to "
-        "the line, not to the person. None on the placeholder line but also on many real attributions "
-        "(441 of 765 on TQ, 2024-2025): an empty status does not mark a placeholder."
+        "Statut sur cette ligne : C (ACS), P (ACS discriminations positives), A (définitif "
+        "accessoire), D (définitif), E (expert), X (expertise pédagogique et technique), T "
+        "(temporaire) ; il appartient à la ligne, pas à la personne. None sur la ligne squelette, mais "
+        "aussi sur de nombreuses attributions réelles (441 sur 765 sur TQ, 2024-2025) : un statut vide "
+        "ne signale pas une ligne squelette."
     )})
     nbPeriodesAttribuees: Optional[float] = field(default=None, metadata={"description": (
-        "Periods attributed on this line; 0 on the placeholder line. Over the whole formation, the lines "
-        "without coDispo may not total more than the periods of the Document 2 (1574); the manual's "
-        "per-branch ceiling (1538) has not been observed."
+        "Périodes attribuées sur cette ligne ; 0 sur la ligne squelette. Sur l'ensemble de la "
+        "formation, les lignes sans coDispo ne peuvent pas totaliser plus que les périodes du Document "
+        "2 (1574) ; le plafond par branche du manuel (1538) n'a pas été observé."
     )})
     tsMaj: Optional[str] = field(default=None, metadata={"description": (
-        "Last update, as the server writes it (\"AAAA-MM-JJ hh:mm:ss.ffffff\")."
+        "Dernière mise à jour, telle que le serveur l'écrit (« AAAA-MM-JJ hh:mm:ss.ffffff »)."
     )})
     teUserMaj: Optional[str] = field(default=None, metadata={
         "description": (
-            "Identifier of the user who made the last update."
+            "Identifiant de l'utilisateur qui a fait la dernière mise à jour."
         ),
         "personal_data": True,
     })
@@ -836,83 +884,92 @@ class Doc3EnseignantDetail:
 class Doc3EnseignantList:
     """Liste des attributions d'enseignants pour le document 3 (Doc3EnseignantLstCT)."""
     enseignant: List[Doc3EnseignantDetail] = field(default_factory=list, metadata={"description": (
-        "The attributions of the branch. One teacher may hold several lines in a branch (other teStatut "
-        "or coDispo, even identical ones): they cannot be matched on noMatEns alone (production, 2026-09)."
+        "Les attributions de la branche. Un enseignant peut avoir plusieurs lignes dans une branche "
+        "(teStatut ou coDispo différents, voire lignes identiques) : on ne peut pas les apparier sur "
+        "le seul noMatEns (production, 2026-09)."
     )})
 
 @dataclass
 class Doc3ActiviteDetail:
     """Détail d'une activité d'enseignement pour le document 3 (Doc3ActiviteDetailCT)."""
     coNumBranche: Optional[int] = field(default=None, metadata={"description": (
-        "Number of the teaching activity (branch); 91 to 99 are the administrative lines, 95 (ExPT) and "
-        "96 (SEtu) accept attributions (production, 2026-09)."
+        "Numéro de l'activité d'enseignement (branche) ; 91 à 99 sont les lignes administratives, 95 "
+        "(ExPT) et 96 (SEtu) acceptent des attributions (production, 2026-09)."
     )})
     coCategorie: Optional[str] = field(default=None, metadata={"description": (
-        "Category code of the activity, the same table as in Document 2."
+        "Code de catégorie de l'activité, la même table qu'au Document 2."
     )})
-    teNomBranche: Optional[str] = field(default=None, metadata={"description": "Name of the teaching activity."})
-    noAnneeEtude: Optional[str] = field(default=None, metadata={"description": "Year of study (a str)."})
+    teNomBranche: Optional[str] = field(default=None, metadata={"description": (
+        "Nom de l'activité d'enseignement."
+    )})
+    noAnneeEtude: Optional[str] = field(default=None, metadata={"description": "Année d'études (un str)."})
     # xs:int in FormationDocument3_v1.xsd (audit D7): zeep returns integers.
     nbPeriodesDoc8: Optional[int] = field(default=None, metadata={"description": (
-        "Periods of the branch at the Document 8bis: reference data from another document, read only."
+        "Périodes de la branche au Document 8bis : donnée de référence venant d'un autre document, en "
+        "lecture seule."
     )})
     nbPeriodesPrevuesDoc2: Optional[int] = field(default=None, metadata={"description": (
-        "Periods planned at the Document 2, read only (xs:int: a decimal raises EtnicResponseError)."
+        "Périodes prévues au Document 2, en lecture seule (xs:int : une valeur décimale lève "
+        "EtnicResponseError)."
     )})
     nbPeriodesReellesDoc2: Optional[int] = field(default=None, metadata={"description": (
-        "Periods actually given at the Document 2, read only. The 1574 ceiling applies to the formation's"
-        " total of the attributions without coDispo, not to this branch; a branch was once accepted above"
-        " its real periods."
+        "Périodes réellement dispensées au Document 2, en lecture seule. Le plafond de l'erreur 1574 "
+        "s'applique au total, sur la formation, des attributions sans coDispo, pas à cette branche ; "
+        "une branche a été acceptée une fois au-delà de ses périodes réelles."
     )})
     enseignantListe: Optional[Doc3EnseignantList] = field(default=None, metadata={"description": (
-        "The attributions of the branch. A branch never written holds one placeholder line: attribution "
-        "1, no staff number nor status, 0 period."
+        "Les attributions de la branche. Une branche jamais écrite contient une ligne squelette : "
+        "attribution 1, ni matricule ni statut, 0 période."
     )})
 
 @dataclass
 class Doc3ActiviteListe:
     """Liste des activités d'enseignement pour le document 3 (Doc3ActiviteListeCT)."""
     activite: List[Doc3ActiviteDetail] = field(default_factory=list, metadata={"description": (
-        "Every branch of the Document 2, lines 91 to 99 and branches at 0 period included (production, "
-        "2026-09)."
+        "Toutes les branches du Document 2, lignes 91 à 99 et branches à 0 période comprises "
+        "(production, 2026-09)."
     )})
 
 @dataclass
 class Doc3EnseignantDetailSave:
     """Attribution d'enseignant à sauvegarder (Doc3EnseignantDetailSaveCT)."""
     coNumAttribution: Optional[int] = field(default=None, metadata={"description": (
-        "Number of an attribution read, sent back to keep it (TQ, 2026-11-24); left out, the server "
-        "numbers the line. It does not target an existing attribution: the list sent replaces the branch."
+        "Numéro d'une attribution lue, renvoyé pour le conserver (TQ, 2026-11-24) ; s'il est omis, le "
+        "serveur numérote la ligne. Il ne cible pas une attribution existante : la liste envoyée "
+        "remplace la branche."
     )})
     noMatEns: Optional[str] = field(default=None, metadata={
         "description": (
-            "The teacher's FWB staff number (the payroll one, not the NISS). Refused with 20108 when unknown,"
-            " including a valid number whose teacher is not yet in EPROM's teacher registry, fed outside "
-            "these services: the same write passes once the registry is updated (production, 2026-09)."
+            "Le matricule FWB de l'enseignant (celui de la paie, pas le NISS). Refusé avec 20108 quand "
+            "il est inconnu, y compris pour un matricule valide dont l'enseignant n'est pas encore "
+            "dans le référentiel des enseignants d'EPROM, alimenté en dehors de ces services : la même "
+            "écriture passe une fois le référentiel à jour (production, 2026-09)."
         ),
         "personal_data": True,
     })
     coDispo: Optional[str] = field(default=None, metadata={"description": (
-        "Availability code, two digits (\"05\", \"15\") or \"BE\"; according to the manual an unknown one is "
-        "refused with 20109 (not observed). Leave it None for no particular availability; a line with a "
-        "coDispo does not count toward the 1574 total."
+        "Code de disponibilité, deux chiffres (« 05 », « 15 ») ou « BE » ; selon le manuel, un code "
+        "inconnu est refusé avec 20109 (non observé). Le laisser à None s'il n'y a pas de "
+        "disponibilité particulière ; une ligne avec un coDispo ne compte pas dans le total contrôlé "
+        "par l'erreur 1574."
     )})
     teStatut: Optional[str] = field(default=None, metadata={"description": (
-        "Status code (C, P, A, D, E, X, T); according to the manual an unknown one is refused with 20110 "
-        "(not observed)."
+        "Code de statut (C, P, A, D, E, X, T) ; selon le manuel, un code inconnu est refusé avec 20110 "
+        "(non observé)."
     )})
     nbPeriodesAttribuees: Optional[float] = field(default=None, metadata={"description": (
-        "Periods to attribute. Over the whole formation, the lines without coDispo may not total more "
-        "than the periods of the Document 2 (1574); the per-branch ceiling (1538) has not been observed."
+        "Périodes à attribuer. Sur l'ensemble de la formation, les lignes sans coDispo ne peuvent pas "
+        "totaliser plus que les périodes du Document 2 (1574) ; le plafond par branche (1538) n'a pas "
+        "été observé."
     )})
 
 @dataclass
 class Doc3EnseignantListSave:
     """Liste des attributions d'enseignants à sauvegarder (Doc3EnseignantLstSaveCT)."""
     enseignant: List[Doc3EnseignantDetailSave] = field(default_factory=list, metadata={"description": (
-        "The complete list of the branch: the server replaces the branch's attributions with it, so a "
-        "line left out is deleted. At least one line (an empty list is refused before sending); how to "
-        "empty a branch is unknown."
+        "La liste complète de la branche : le serveur remplace les attributions de la branche par "
+        "cette liste, donc une ligne omise est supprimée. Au moins une ligne (une liste vide est "
+        "refusée avant l'envoi) ; on ne sait pas comment vider une branche."
     )})
 
 @dataclass
@@ -922,33 +979,35 @@ class Doc3ActiviteDetailSave:
     Les trois champs sont requis par le XSD (pas de minOccurs="0").
     """
     coNumBranche: int = field(metadata={"description": (
-        "Number of the branch to write; with noAnneeEtude it designates the branch. What the server "
-        "answers for a pair the document does not have is unknown."
+        "Numéro de la branche à écrire ; avec noAnneeEtude, il désigne la branche. On ne sait pas ce "
+        "que le serveur répond pour un couple absent du document."
     )})
-    noAnneeEtude: str = field(metadata={"description": "Year of study of the branch to write (a str)."})
+    noAnneeEtude: str = field(metadata={"description": "Année d'études de la branche à écrire (un str)."})
     enseignantListe: Doc3EnseignantListSave = field(metadata={"description": (
-        "The branch's complete list of attributions, which replaces the stored one; "
-        "ajouter_attributions_document_3 sends the current lines along."
+        "La liste complète des attributions de la branche, qui remplace celle qui est enregistrée ; "
+        "ajouter_attributions_document_3 envoie aussi les lignes actuelles."
     )})
 
 @dataclass
 class Doc3ActiviteListeSave:
     """Liste des activités à sauvegarder (Doc3ActiviteListeSaveCT)."""
     activite: List[Doc3ActiviteDetailSave] = field(default_factory=list, metadata={"description": (
-        "The branches to write; the branches left out are not touched."
+        "Les branches à écrire ; les branches omises ne sont pas touchées."
     )})
 
 @dataclass
 class FormationDocument3:
     """Représente un document 3 (attributions d'enseignants)."""
     id: OrganisationId = field(metadata={"description": (
-        "The organisation, as the answer identifies it (implId included)."
+        "L'organisation, telle que la réponse l'identifie (implId compris)."
     )})
     activiteListe: Optional[Doc3ActiviteListe] = field(default=None, metadata={"description": (
-        "The branches and their attributions. Read refused with 20102 until, by the error's label, the "
-        "Doc A and the Document 2 are approved (refusals seen on TQ and in production, 2026-11-29). No "
-        "approval field: the status is statutDocumentAttributions of lister_formations, absent until the "
-        "first write. Reachable but never written, it reads as a skeleton of placeholder lines."
+        "Les branches et leurs attributions. Lecture refusée avec 20102 tant que, d'après le libellé "
+        "de l'erreur, le Doc A et le Document 2 ne sont pas approuvés (refus observés sur TQ et en "
+        "production, 2026-11-29). Pas de champ d'approbation : le statut se lit dans "
+        "statutDocumentAttributions (lister_formations), absent jusqu'à la première écriture. "
+        "Accessible mais jamais écrit, le document se lit comme un squelette, fait de lignes "
+        "squelettes."
     )})
 
 

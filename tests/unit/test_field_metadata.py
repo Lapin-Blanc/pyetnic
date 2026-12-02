@@ -81,7 +81,7 @@ def test_an_inherited_field_redeclared_for_its_description_keeps_its_place():
     full = {f.name: f.metadata["description"] for f in dataclasses.fields(eprom.Organisation)}
     assert full["statutDocumentOrganisation"] == apercu["statutDocumentOrganisation"]
     assert full["statutDocumentAttributions"] != apercu["statutDocumentAttributions"]
-    assert full["statutDocumentAttributions"].startswith("Always None on an Organisation")
+    assert full["statutDocumentAttributions"].startswith("Toujours None sur une Organisation")
 
 
 def test_metadata_does_not_change_construction_or_equality():
