@@ -65,7 +65,7 @@ class FormationsListeService:
                     code, description, request_id = extract_error_info(result)
                     cls = map_etnic_error_code_to_class(code, self.client_manager.service_name)
                     raise cls(
-                        f"ListerFormationsOrganisables failed (code={code}, description={description})",
+                        f"ListerFormationsOrganisables a échoué (code={code}, description={description})",
                         code=code,
                         description=description,
                         request_id=request_id,
@@ -150,7 +150,7 @@ class FormationsListeService:
                     code, description, request_id = extract_error_info(result)
                     cls = map_etnic_error_code_to_class(code, self.client_manager.service_name)
                     raise cls(
-                        f"ListerFormations failed (code={code}, description={description})",
+                        f"ListerFormations a échoué (code={code}, description={description})",
                         code=code,
                         description=description,
                         request_id=request_id,

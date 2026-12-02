@@ -410,8 +410,8 @@ def signal_business_error(
         if code is not None:
             # Surface the real ETNIC code + description instead of a generic
             # placeholder, so str(exc) is actionable for callers.
-            message = f"ETNIC error {code}: {description}"
+            message = f"Erreur ETNIC {code} : {description}"
         else:
-            message = "ETNIC business error (empty response or success=False)"
+            message = "Erreur métier ETNIC (réponse vide ou success=False)"
 
     raise cls(message, code=code, description=description, request_id=request_id)

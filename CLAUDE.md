@@ -82,9 +82,12 @@ any write against production, and record what a production test teaches in the m
 - Les descriptions de champs (métadonnée `description`) sont en français depuis #66, avec le
   vocabulaire de l'école : Doc A, Documents 1, 1D, 2 et 3, statut, approbation par
   l'administration (la vérification). README et `specs/` sont en français.
-- Transition : les docstrings, les commentaires, les messages de log, `docs/` et ce fichier
-  sont encore en anglais ; ils seront traduits en un commit dédié, pas fichier par fichier.
-  Les messages propres aux exceptions de pyetnic : à trancher (#66).
+- Les messages propres aux exceptions sont en français depuis #66, sauf les `AttributeError`
+  des `__getattr__` de module, calqués sur ceux de Python. Leur texte n'est pas contractuel
+  (`docs/BACKWARDS_COMPAT.md`, « Message texts ») : un appelant teste le type et les attributs.
+- Transition : les docstrings, les commentaires, les messages de log et d'avertissement,
+  `docs/` et ce fichier sont encore en anglais ; ils seront traduits en un commit dédié, pas
+  fichier par fichier.
 - Commits : Conventional Commits, description en français.
 - Type hints obligatoires sur toutes les fonctions publiques.
 - Dataclasses pour les modèles de données (pas Pydantic, pour l'instant).

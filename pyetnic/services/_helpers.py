@@ -72,7 +72,7 @@ def to_soap_dict(obj: Any, *, exclude_none: bool = True) -> dict:
     """
     if not is_dataclass(obj) or isinstance(obj, type):
         raise TypeError(
-            f"to_soap_dict expects a dataclass instance, got {type(obj).__name__}"
+            f"to_soap_dict attend une instance de dataclass, reçu {type(obj).__name__}"
         )
 
     d = asdict(obj)

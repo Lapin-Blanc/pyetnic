@@ -159,11 +159,11 @@ class EnregistrerEtudiantService:
         """
         etudiant = self._recherche.lire_etudiant(cf_num)
         if etudiant is None:
-            raise SepsEtudiantInconnuError(None, f"lireEtudiant found no student {cf_num}")
+            raise SepsEtudiantInconnuError(None, f"lireEtudiant ne trouve aucun étudiant {cf_num}")
         if etudiant.cfwbDetails is None:
             raise ValueError(
-                f"student {cf_num} has no establishment version (cfwbDetails) to merge into: "
-                "send the complete record with modifier_etudiant"
+                f"l'étudiant {cf_num} n'a pas de version établissement (cfwbDetails) où fusionner : "
+                "envoyer la fiche complète avec modifier_etudiant"
             )
         merged = merge_given(EtudiantDetailsSave.from_details(etudiant.cfwbDetails), changements)
         return self.modifier_etudiant(cf_num, merged)

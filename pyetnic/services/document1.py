@@ -137,8 +137,8 @@ class Document1Service:
         """
         if population_liste is None:
             raise TypeError(
-                "approuver_document_1() needs population_liste: the server refuses an "
-                "approval without the population (error 20104). Use "
+                "approuver_document_1() exige population_liste : le serveur refuse une "
+                "approbation sans la population (erreur 20104). Utiliser "
                 "Doc1PopulationListSave.from_document(lire_document_1(organisation_id))."
             )
         logger.info("Approbation du document 1 pour l'organisation : %s", organisation_id)

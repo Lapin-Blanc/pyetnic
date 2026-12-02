@@ -178,7 +178,7 @@ class Document3Service:
             key = (branche.coNumBranche, branche.noAnneeEtude)
             if key not in current:
                 raise ValueError(
-                    f"Doc 3 of {organisation_id} has no branch coNumBranche={key[0]}, noAnneeEtude={key[1]!r}"
+                    f"Le Doc 3 de {organisation_id} n'a pas de branche coNumBranche={key[0]}, noAnneeEtude={key[1]!r}"
                 )
             existing = current[key].enseignantListe.enseignant if current[key].enseignantListe else []
             kept = [

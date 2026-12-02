@@ -19,6 +19,13 @@ that supports `bN` pre-releases).
   métadonnées `deprecated` et `personal_data`. Le texte des descriptions n'est pas de l'API
   stable (`docs/PUBLIC_API_SURFACE.md`) : un consommateur qui compare ce texte suit la
   traduction. Les modèles SEPS ne sont toujours pas décrits (#63).
+- **Messages d'exception en français** (#66) : les messages que pyetnic écrit lui-même passent
+  en français (« Erreur ETNIC 20102 : … », « ne respecte pas le contrat », « la réponse porte
+  des valeurs qui ne respectent pas leur type… »), comme l'étaient déjà ceux de SEPS. Ni le type
+  des exceptions ni leurs attributs ne changent ; `description` reste le texte d'ETNIC, tel
+  quel. Le texte d'un message n'est pas contractuel (`docs/BACKWARDS_COMPAT.md`, « Message
+  texts ») : tester le type et les attributs (`code`, `description`, `request_id`…), jamais
+  `str(exc)`. Les messages de log et d'avertissement restent en anglais pour l'instant.
 
 ## [0.3.0b6] - 2026-12-01
 

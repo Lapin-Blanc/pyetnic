@@ -85,7 +85,7 @@ def test_request_breaking_the_contract_raises_an_etnic_validation_error(monkeypa
     manager = SoapClientManager("DOCUMENT3")
     monkeypatch.setattr(manager, "_initialize_client", lambda: offline)
 
-    with pytest.raises(EtnicValidationError, match="does not match the contract") as raised:
+    with pytest.raises(EtnicValidationError, match="ne respecte pas le contrat") as raised:
         manager.call_service(
             "ModifierDocument3",
             id={"anneeScolaire": "2025-2026", "etabId": 1234, "numAdmFormation": 1, "numOrganisation": 1},
