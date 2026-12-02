@@ -9,6 +9,17 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+### Changed
+
+- **Descriptions de champs en français** (#66) : la métadonnée `description` des 185 champs
+  des 41 modèles de `pyetnic.eprom` est traduite fidèlement (mêmes faits, dates, codes et
+  renvois au manuel), avec le vocabulaire de l'école : Doc A, Documents 1, 1D, 2 et 3,
+  approbation par l'administration (la vérification). Les valeurs ETNIC (« Encodé école »),
+  les codes d'erreur, les noms de champs, d'opérations et de fonctions ne changent pas, ni les
+  métadonnées `deprecated` et `personal_data`. Le texte des descriptions n'est pas de l'API
+  stable (`docs/PUBLIC_API_SURFACE.md`) : un consommateur qui compare ce texte suit la
+  traduction. Les modèles SEPS ne sont toujours pas décrits (#63).
+
 ## [0.3.0b6] - 2026-12-01
 
 The EPROM services may be called from several threads at once, which is now documented and

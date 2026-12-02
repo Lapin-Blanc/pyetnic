@@ -206,9 +206,10 @@ deferred to post-0.1.0.
 The meaning of a field lives next to it, for tools that read models (an MCP server first):
 each field of the 41 models of `pyetnic.eprom` carries `dataclasses.field(metadata=...)` with
 
-- `description`: one to three sentences in English, the meaning, the workflow phase that makes
-  the field writable, the dated observations a reader of the values needs; wire values quoted
-  verbatim, details left to the spec;
+- `description`: one to three sentences in French (English up to 0.3.0b6, #66), the meaning,
+  the workflow phase that makes the field writable, the dated observations a reader of the
+  values needs; wire values quoted verbatim, details left to the spec; the school's words
+  (Doc A, Documents 1 to 3, approval by the administration, "la vérification");
 - `deprecated: True` for a field the manual says is no longer used;
 - `personal_data: True` for a field that identifies a person, directly or not (the teachers of
   the Document 3, every `teUserMaj`).
