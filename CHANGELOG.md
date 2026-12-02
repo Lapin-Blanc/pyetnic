@@ -9,6 +9,13 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+## [0.3.0b7] - 2026-12-02
+
+Les textes que pyetnic écrit lui-même passent en français : les descriptions de champs des
+modèles EPROM et les messages d'exception. Passer de 0.3.0b6 à 0.3.0b7 ne demande rien, sauf
+à un consommateur qui compare ces textes : le type des exceptions, leurs attributs et les noms
+de champs ne changent pas.
+
 ### Changed
 
 - **Descriptions de champs en français** (#66) : la métadonnée `description` des 185 champs
@@ -609,7 +616,8 @@ auto-upgraded, so the refactored library can be beta-tested without disruption.
 - **The flat top-level namespace** (`pyetnic.lire_organisation`, …) — no longer
   documented. Import from `pyetnic.eprom` / `pyetnic.seps` instead.
 
-[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b6...HEAD
+[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b7...HEAD
+[0.3.0b7]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b6...v0.3.0b7
 [0.3.0b6]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b5...v0.3.0b6
 [0.3.0b5]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b4...v0.3.0b5
 [0.3.0b4]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b3...v0.3.0b4

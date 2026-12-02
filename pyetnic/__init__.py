@@ -29,7 +29,7 @@ from .exceptions import (
 )
 from ._deprecated import deprecated_name
 
-__version__ = "0.3.0b6"
+__version__ = "0.3.0b7"
 __author__ = "Fabien Toune"
 __all__ = [
     "eprom",
