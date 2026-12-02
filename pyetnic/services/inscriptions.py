@@ -344,10 +344,12 @@ class InscriptionsService:
         ]
         if not found:
             raise SepsNotFoundError(
-                None, f"no inscription of {cf_num} in UE {no_administratif}/{no_organisation} ({annee_scolaire})"
+                None, f"aucune inscription de {cf_num} dans l'UE {no_administratif}/{no_organisation} ({annee_scolaire})"
             )
         if len(found) > 1:
-            raise ValueError(f"{len(found)} inscriptions of {cf_num} match UE {no_administratif}/{no_organisation}")
+            raise ValueError(
+                f"{len(found)} inscriptions de {cf_num} correspondent à l'UE {no_administratif}/{no_organisation}"
+            )
 
         data = InscriptionInputDataSave.from_inscription(found[0])
         inscription = data.inscription

@@ -50,6 +50,15 @@ When a stable function changes its error handling behavior (e.g. starts raising 
 1. **Opt-in** via a parameter defaulting to the old behavior, OR
 2. **Backward compatible** in the sense that old callers' error paths still work (e.g. the raised exception subclasses a type they were already handling)
 
+### Message texts
+
+The text pyetnic writes is not part of the API, stable or not: exception messages (`str(exc)`,
+`exc.message`), warning messages, and the field descriptions in the models' metadata may change
+at any version (they went from English to French in #66). Callers test the exception type and
+its attributes (`code`, `description`, `request_id`, and those of a subclass such as `values`,
+`cf_num`, `niss`), never the message. On a refusal by ETNIC, `description` is ETNIC's own text,
+passed on verbatim.
+
 ## Construction API rules
 
 For any symbol listed as **construction** in `PUBLIC_API_SURFACE.md`:

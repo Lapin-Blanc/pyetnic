@@ -82,11 +82,11 @@ class TestToSoapDict:
         assert result == {'required_field': 42, 'optional_field': None}
 
     def test_rejects_non_dataclass(self):
-        with pytest.raises(TypeError, match="to_soap_dict expects a dataclass"):
+        with pytest.raises(TypeError, match="to_soap_dict attend une instance de dataclass"):
             to_soap_dict({"not": "a dataclass"})
 
     def test_rejects_class_instead_of_instance(self):
-        with pytest.raises(TypeError, match="to_soap_dict expects a dataclass"):
+        with pytest.raises(TypeError, match="to_soap_dict attend une instance de dataclass"):
             to_soap_dict(_SimpleModel)
 
     def test_empty_dataclass_all_none(self):

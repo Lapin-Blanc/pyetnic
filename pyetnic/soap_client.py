@@ -259,7 +259,7 @@ def _pool_maxsize() -> int:
     if size is None:
         return DEFAULT_POOLSIZE
     if isinstance(size, bool) or not isinstance(size, int) or size < 1:
-        raise ValueError(f"Config.POOL_MAXSIZE must be a positive integer, got {size!r}")
+        raise ValueError(f"Config.POOL_MAXSIZE doit être un entier positif, reçu {size!r}")
     return size
 
 
@@ -446,7 +446,7 @@ class SoapClientManager:
                 self.service_name, method_name, str(e),
             )
             raise EtnicValidationError(
-                f"{method_name} on {self.service_name} does not match the contract: {e}",
+                f"{method_name} sur {self.service_name} ne respecte pas le contrat : {e}",
                 description=str(e),
                 request_id=request_id,
             ) from e
@@ -465,8 +465,8 @@ class SoapClientManager:
                 self.service_name, method_name, request_id, shown,
             )
             raise EtnicResponseError(
-                f"{method_name} on {self.service_name}: the response carries values that do not "
-                f"match their type in the contract: {shown}",
+                f"{method_name} sur {self.service_name} : la réponse porte des valeurs qui ne "
+                f"respectent pas leur type dans le contrat : {shown}",
                 values=failures,
                 response=response,
                 request_id=request_id,
