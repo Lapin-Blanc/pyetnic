@@ -73,15 +73,25 @@ any write against production, and record what a production test teaches in the m
 4. `.github/workflows/publish-pypi.yml` publishes through PyPI Trusted Publishing (OIDC):
    no API token is involved. Pre-releases need `pip install --pre`.
 
-## Coding Conventions
+## Conventions de code
 
-- Exchange language with user: French. README and `specs/` are in French.
-- Code, docstrings, commit messages: English, Conventional Commits.
-- Type hints mandatory on all public functions
-- Dataclasses for data models (not Pydantic, for now)
-- No `except Exception` in library code
-- Logging via named loggers, never `basicConfig` in library code
-- f-strings forbidden in `logger.debug()` - use `%s` formatting
-- `serialize_object` stays a module-level import in `soap_client.py`: the tests patch it there.
-- Small fixes may go straight to `main`; anything structural goes through a branch and a
-  pull request, merged with a merge commit (no squash).
+- Langue : celle du CLAUDE.md global, français partout sauf les identifiants. Restent tels
+  qu'ils sont nommés : les noms de champs, de types et d'opérations ETNIC (`numAdmFormation`,
+  `LireDocument2`…), les valeurs ETNIC (« Encodé école », codes d'erreur) et l'API publique
+  déjà publiée (`lire_document_2`, `OrganisationId`…).
+- Les descriptions de champs (métadonnée `description`) sont en français depuis #66, avec le
+  vocabulaire de l'école : Doc A, Documents 1, 1D, 2 et 3, statut, approbation par
+  l'administration (la vérification). README et `specs/` sont en français.
+- Transition : les docstrings, les commentaires, les messages de log, `docs/` et ce fichier
+  sont encore en anglais ; ils seront traduits en un commit dédié, pas fichier par fichier.
+  Les messages propres aux exceptions de pyetnic : à trancher (#66).
+- Commits : Conventional Commits, description en français.
+- Type hints obligatoires sur toutes les fonctions publiques.
+- Dataclasses pour les modèles de données (pas Pydantic, pour l'instant).
+- Pas de `except Exception` dans le code de la bibliothèque.
+- Loggers nommés, jamais `basicConfig` dans le code de la bibliothèque.
+- Pas de f-string dans `logger.debug()` : formatage `%s`.
+- `serialize_object` reste un import au niveau du module dans `soap_client.py` : les tests le
+  patchent là.
+- Les petites corrections peuvent aller directement sur `main` ; tout ce qui est structurel
+  passe par une branche et une pull request, fusionnée par commit de fusion (pas de squash).
