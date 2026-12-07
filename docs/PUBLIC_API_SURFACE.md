@@ -1,7 +1,7 @@
 # Public API Surface
 
 > **Status**: Authoritative reference for `BACKWARDS_COMPAT.md`
-> **Last reviewed**: 2026-11-25 for 0.3.0b3 (#50 to #53; SEPS writers called in production); 2026-11-24 for 0.3.0b1 (EPROM: #32 to #36; SEPS read functions: #24); first classification at Sprint 0
+> **Last reviewed**: 2026-12-07, names and signatures of the construction APIs before their promotion (#53); 2026-11-25 for 0.3.0b3 (#50 to #53; SEPS writers called in production); 2026-11-24 for 0.3.0b1 (EPROM: #32 to #36; SEPS read functions: #24); first classification at Sprint 0
 
 This document enumerates every symbol exported from `pyetnic` and classifies it as either **stable** (subject to the backwards compatibility rules) or **construction** (free to evolve).
 
@@ -219,11 +219,11 @@ The following functions are **exported and tested against production, but no con
 
 | Symbol | Notes |
 |---|---|
-| `enregistrer_etudiant` | Called in production (2026-11-24, NISS mode, a creation); no consumer code yet |
-| `modifier_etudiant` | Called in production (2026-11-25); no consumer code yet |
-| `enregistrer_inscription` | Called in production (2026-11-10, 2026-11-25: two creations); no consumer code yet |
-| `modifier_inscription` | Called in production (2026-11-25); no consumer code yet |
-| `mettre_a_jour_etudiant`, `mettre_a_jour_inscription` | Read, merge the changes given, write the complete record (#47); `EtudiantDetailsSave.from_details`, `InscriptionInputDataSave.from_inscription` |
+| `enregistrer_etudiant` | Called in production (2026-11-24, NISS mode, a creation); no consumer code yet. `etudiant_details` required since #53 (30042 without it) |
+| `modifier_etudiant` | Called in production (2026-11-25); no consumer code yet. `etudiant_details` required since #53 |
+| `enregistrer_inscription` | Called in production (2026-11-10, 2026-11-25: two creations); no consumer code yet. `inscription_input_data` required since #53 |
+| `modifier_inscription` | Called in production (2026-11-25); no consumer code yet. `inscription_input_data` required since #53 |
+| `mettre_a_jour_etudiant`, `mettre_a_jour_inscription` | Read, merge the changes given, write the complete record (#47); `EtudiantDetailsSave.from_details`, `InscriptionInputDataSave.from_inscription`, `SepsSpecificiteSave.from_specificite` |
 
 ### Construction — Notifications (#23)
 
