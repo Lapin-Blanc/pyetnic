@@ -407,8 +407,8 @@ SanctionType   (tous les champs [0..1] au contrat de production)
 Fonctions publiques de `pyetnic.seps` (construction, `docs/PUBLIC_API_SURFACE.md`) :
 
 ```python
-def enregistrer_inscription(inscription_input_data: InscriptionInputDataSave | None = None) -> InscriptionResult: ...
-def modifier_inscription(inscription_input_data: InscriptionInputDataSave | None = None) -> InscriptionResult: ...
+def enregistrer_inscription(inscription_input_data: InscriptionInputDataSave) -> InscriptionResult: ...
+def modifier_inscription(inscription_input_data: InscriptionInputDataSave) -> InscriptionResult: ...
 def mettre_a_jour_inscription(cf_num: str, annee_scolaire: int, etab_id: int,
                               no_administratif: int, no_organisation: int, *,
                               specificite: SepsSpecificiteSave | None = None,
@@ -418,6 +418,8 @@ def mettre_a_jour_inscription(cf_num: str, annee_scolaire: int, etab_id: int,
                               fse: bool | None = None) -> InscriptionResult: ...
 ```
 
+- `inscription_input_data` est obligatoire, bien que `minOccurs=0` au contrat : une requête sans
+  elle ne porte aucune inscription. `None` lève `TypeError` avant tout envoi.
 - **`mettre_a_jour_inscription`** (#47) : retrouve l'inscription de l'étudiant dans l'UE
   (`rechercher_inscriptions`), applique les changements donnés (dans `specificite`, les champs non
   `None` ; un `droitInscription`, une `admission` ou une `sanction` donnés remplacent ceux lus en

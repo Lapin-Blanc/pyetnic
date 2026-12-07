@@ -9,8 +9,11 @@ Focus: verify that None-valued optional fields are stripped from the
 SOAP payload (D2 fix via ``to_soap_dict``).
 """
 
+import inspect
+
 import pytest
 
+from pyetnic import seps
 from pyetnic.config import Config
 from pyetnic.services.enregistrer_etudiant import EnregistrerEtudiantService
 from pyetnic.services.inscriptions import InscriptionsService
@@ -262,3 +265,35 @@ class TestInscriptionsPayload:
         assert inscription["statut"] == "AN"
         assert "ue" not in inscription
         assert "specificite" not in inscription
+
+
+class TestPayloadRequired:
+    """La fiche ou l'inscription est obligatoire : ``None`` lève avant tout envoi."""
+
+    @pytest.mark.parametrize(
+        ("service_class", "client", "call"),
+        [
+            (EnregistrerEtudiantService, "client_manager", lambda s: s.enregistrer_etudiant("NISS", None)),
+            (EnregistrerEtudiantService, "client_manager", lambda s: s.modifier_etudiant("123-01", None)),
+            (InscriptionsService, "_enregistrer", lambda s: s.enregistrer_inscription(None)),
+            (InscriptionsService, "_enregistrer", lambda s: s.modifier_inscription(None)),
+        ],
+        ids=["enregistrer_etudiant", "modifier_etudiant", "enregistrer_inscription", "modifier_inscription"],
+    )
+    def test_none_raises_before_any_call(self, monkeypatch, service_class, client, call):
+        service = service_class()
+        calls = []
+        monkeypatch.setattr(getattr(service, client), "call_service", lambda *a, **k: calls.append(a))
+
+        with pytest.raises(TypeError, match="exige"):
+            call(service)
+        assert calls == []
+
+    @pytest.mark.parametrize(
+        "function",
+        ["enregistrer_etudiant", "modifier_etudiant", "enregistrer_inscription", "modifier_inscription"],
+    )
+    def test_public_signature_has_no_default(self, function):
+        parameters = inspect.signature(getattr(seps, function)).parameters
+        payload = "inscription_input_data" if "inscription" in function else "etudiant_details"
+        assert parameters[payload].default is inspect.Parameter.empty
