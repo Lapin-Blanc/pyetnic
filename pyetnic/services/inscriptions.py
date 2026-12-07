@@ -223,7 +223,7 @@ class InscriptionsService:
         Raises:
             SepsEtnicError: une sous-classe choisie par le code, pour tout refus
                 (``success=false``), que le code arrive en erreur ou en
-                avertissement (``SepsUeInconnueError`` pour 30101, par exemple).
+                avertissement (``SepsUEInconnueError`` pour 30101, par exemple).
         """
         kwargs = {}
         if annee_scolaire is not None:
@@ -261,7 +261,7 @@ class InscriptionsService:
             TypeError: ``inscription_input_data`` est ``None`` ; rien n'est envoyé.
             SepsEtnicError: une sous-classe choisie par le code, pour tout refus
                 (``success=false``), que le code arrive en erreur ou en
-                avertissement (``SepsUeInconnueError`` pour 30101, par exemple).
+                avertissement (``SepsUEInconnueError`` pour 30101, par exemple).
         """
         if inscription_input_data is None:
             raise TypeError(
@@ -296,7 +296,7 @@ class InscriptionsService:
             TypeError: ``inscription_input_data`` est ``None`` ; rien n'est envoyé.
             SepsEtnicError: une sous-classe choisie par le code, pour tout refus
                 (``success=false``), que le code arrive en erreur ou en
-                avertissement (``SepsUeInconnueError`` pour 30101, par exemple).
+                avertissement (``SepsUEInconnueError`` pour 30101, par exemple).
         """
         if inscription_input_data is None:
             raise TypeError(

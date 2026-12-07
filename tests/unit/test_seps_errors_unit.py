@@ -34,7 +34,7 @@ from pyetnic.services.seps_errors import (
     SepsEtudiantInconnuError,
     SepsInscriptionExisteError,
     SepsNotFoundError,
-    SepsUeInconnueError,
+    SepsUEInconnueError,
     SepsValidationError,
     TropDeResultatsError,
     check_seps_response,
@@ -90,7 +90,7 @@ class TestWarningOnlyRefusal:
                 info=[VERSION],
             ),
         )
-        with pytest.raises(SepsUeInconnueError) as exc_info:
+        with pytest.raises(SepsUEInconnueError) as exc_info:
             service.enregistrer_inscription(inscription_payload())
         error = exc_info.value
         assert error.code == "30101"
@@ -234,7 +234,7 @@ class TestTypedRefusals:
     @pytest.mark.parametrize(
         "code, cls",
         [
-            ("30100", SepsUeInconnueError),
+            ("30100", SepsUEInconnueError),
             ("30011", SepsEtudiantInconnuError),
             ("30120", SepsEtudiantInconnuError),
             ("30102", SepsNotFoundError),

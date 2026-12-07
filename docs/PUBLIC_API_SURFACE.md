@@ -182,7 +182,7 @@ Added by #20, not yet caught by a production caller.
 |---|---|
 | `SepsValidationError` | BAD_REQUEST codes; also an `EtnicValidationError` |
 | `SepsNotFoundError` | NOT_FOUND codes on writes; also an `EtnicNotFoundError` |
-| `SepsUeInconnueError` | 30100, 30101 |
+| `SepsUEInconnueError` | 30100, 30101 |
 | `SepsEtudiantInconnuError` | 30011, 30120 |
 | `SepsConflictError` | CONFLICT codes |
 | `SepsInscriptionExisteError` | 30200 |

@@ -445,7 +445,7 @@ Types d'envoi (dataclasses, noms des champs = noms XSD) :
 - `regulier3` et `ajournement1Session` n'existent qu'au contrat d'`enregistrerInscription` : les envoyer est valide ; leur effet n'est pas observé. Aucune lecture ne les rend (spec 12).
 - pyetnic ne contrôle pas les règles métier (FSE, admission, sanction, exclusivité DI) avant l'envoi : le serveur tranche.
 - **Résultat** (toujours un succès) : `InscriptionResult` avec `inscription` (telle que renvoyée), `code` (`201`, `200`, sinon le premier code non bloquant ; `None` quand le serveur n'envoie aucun message, comme dans l'exemple de création du manuel), `messages`, et `plus_de_4_ue` (le serveur a renvoyé `30051`).
-- **Refus** : tout `success=false`, que le code arrive en `error` ou en `warning`, lève une sous-classe de `SepsEtnicError` : `SepsUeInconnueError` pour `30100` / `30101` (cas du délai EPROM -> SEPS), `SepsEtudiantInconnuError` pour `30011`, `SepsNotFoundError` pour `30102`, `SepsInscriptionExisteError` pour `30200`, `SepsAucuneModificationError` pour `30443`, `SepsValidationError` pour les autres codes BAD_REQUEST du tableau (`30010`, `30012` à `30035`, `30041`, `30070`, `30079`, `30080`), `SepsAuthError` pour `30550`.
+- **Refus** : tout `success=false`, que le code arrive en `error` ou en `warning`, lève une sous-classe de `SepsEtnicError` : `SepsUEInconnueError` pour `30100` / `30101` (cas du délai EPROM -> SEPS), `SepsEtudiantInconnuError` pour `30011`, `SepsNotFoundError` pour `30102`, `SepsInscriptionExisteError` pour `30200`, `SepsAucuneModificationError` pour `30443`, `SepsValidationError` pour les autres codes BAD_REQUEST du tableau (`30010`, `30012` à `30035`, `30041`, `30070`, `30079`, `30080`), `SepsAuthError` pour `30550`.
 
 ---
 

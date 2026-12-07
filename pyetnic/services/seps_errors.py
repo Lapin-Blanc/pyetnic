@@ -130,7 +130,7 @@ class SepsNotFoundError(SepsEtnicError, EtnicNotFoundError):
     """
 
 
-class SepsUeInconnueError(SepsNotFoundError):
+class SepsUEInconnueError(SepsNotFoundError):
     """SEPS ne connaît pas l'UE (codes 30100, 30101).
 
     Observé en production quand l'inscription suit de quelques minutes la
@@ -200,8 +200,8 @@ _VALIDATION_CODES = _codes(
 
 _CODE_CLASSES: Dict[str, Type[SepsEtnicError]] = {
     "30550": SepsAuthError,
-    "30100": SepsUeInconnueError,
-    "30101": SepsUeInconnueError,
+    "30100": SepsUEInconnueError,
+    "30101": SepsUEInconnueError,
     "30011": SepsEtudiantInconnuError,
     "30120": SepsEtudiantInconnuError,
     "30102": SepsNotFoundError,

@@ -20,6 +20,10 @@ that supports `bN` pre-releases).
   `approuver_document_1` (#34). API en construction ; un appel qui passait l'argument ne change
   pas.
 
+- **`SepsUeInconnueError` devient `SepsUEInconnueError`** (#53), comme `SepsUE` et `SepsUESave`.
+  Exception en construction, sans alias : aucun consommateur connu ne l'attrape. Elle reste
+  une `SepsNotFoundError` (30100, 30101).
+
 ## [0.3.0b7] - 2026-12-02
 
 Les textes que pyetnic écrit lui-même passent en français : les descriptions de champs des
