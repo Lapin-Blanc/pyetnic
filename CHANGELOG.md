@@ -8,6 +8,11 @@ version suivent la [PEP 440](https://peps.python.org/pep-0440/) (une variante po
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-08
+
+Une clé de métadonnée de plus, sans rien changer d'autre : passer de 1.0.0 à 1.1.0 ne
+demande rien.
+
 ### Added
 
 - **Métadonnée `sensitive_data`** : une quatrième clé de métadonnée de champ marque une donnée
@@ -719,7 +724,8 @@ auto-upgraded, so the refactored library can be beta-tested without disruption.
 - **The flat top-level namespace** (`pyetnic.lire_organisation`, …) — no longer
   documented. Import from `pyetnic.eprom` / `pyetnic.seps` instead.
 
-[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Lapin-Blanc/pyetnic/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b7...v1.0.0
 [0.3.0b7]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b6...v0.3.0b7
 [0.3.0b6]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b5...v0.3.0b6
