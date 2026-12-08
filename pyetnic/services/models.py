@@ -10,7 +10,7 @@ _Date = date
 # Types communs
 # ---------------------------------------------------------------------------
 
-# Every field of the EPROM models carries its meaning in ``metadata`` (``description``,
+# Every field of the EPROM and SEPS models carries its meaning in ``metadata`` (``description``,
 # and ``deprecated`` / ``personal_data`` where they apply): see "Field metadata" in
 # docs/ARCHITECTURE.md. ``dataclasses.field`` is called by its own name so that type
 # checkers still see which fields are required.
@@ -1018,87 +1018,428 @@ class FormationDocument3:
 @dataclass
 class SepsLocalite:
     """Localité (LocaliteType)."""
-    code: Optional[str] = None
-    description: Optional[str] = None
+    code: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Code INS de la commune ou du district, cinq chiffres, obligatoire pour une localité "
+            "belge (manuel 2.3, §3.1.2 ; refus 30076 à l'écriture s'il manque ou est invalide). "
+            "Une localité étrangère n'en a pas : il arrive vide, lu None (exemples des manuels). "
+            "Référentiel : spec 15 de pyetnic."
+        ),
+        "personal_data": True,
+    })
+    description: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Libellé de la commune ou du lieu (manuel 2.3, §3.1.2), seule donnée d'une localité "
+            "étrangère : le RN ne renvoie que le nom d'une ville de naissance hors de Belgique, et "
+            "l'écriture l'exige hors de Belgique (30076). La casse varie : un exemple du manuel "
+            "2.1.9 (§3.4.1.4.1) écrit la même commune en capitales dans une seule des deux "
+            "versions."
+        ),
+        "personal_data": True,
+    })
 
 @dataclass
 class SepsAdresse:
     """Adresse postale (AdresseType)."""
-    rue: Optional[str] = None
-    codePostal: Optional[str] = None
-    codePays: Optional[str] = None
-    numero: Optional[str] = None
-    boite: Optional[str] = None
-    extension: Optional[str] = None
-    localite: Optional[SepsLocalite] = None
-    localiteExtension: Optional[str] = None
+    rue: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Type et nom de la voie (« type et nom de voirie », manuel 2.3, §3.1.8.4) ; numéro et "
+            "boîte ont leurs champs. Exigée par le manuel, facultative au contrat de production "
+            "(relevé du 2026-11-24) : une réponse peut l'omettre."
+        ),
+        "personal_data": True,
+    })
+    codePostal: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Code postal de la commune, seul élément de l'adresse que le contrat rend obligatoire "
+            "; chaîne libre, sans format au contrat."
+        ),
+        "personal_data": True,
+    })
+    codePays: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Code INS (ONSS) du pays, cinq chiffres (« 00150 » pour la Belgique), pas un code ISO "
+            "; référentiel dans la spec 15 de pyetnic. Exigé par le manuel, facultatif au contrat "
+            "de production (relevé du 2026-11-24) : une réponse peut l'omettre."
+        ),
+        "personal_data": True,
+    })
+    numero: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Numéro de maison, au plus 4 caractères selon le manuel (le contrat ne le borne pas). "
+            "Une chaîne : un exemple du manuel 2.3 (§3.3.1.4.1) porte « 01 » dans la version RN et "
+            "« 1 » dans la version établissement du même étudiant."
+        ),
+        "personal_data": True,
+    })
+    boite: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Boîte (« boîte postale du numéro », manuel 2.3, §3.1.8.4), au plus 4 caractères selon "
+            "le manuel ; facultative."
+        ),
+        "personal_data": True,
+    })
+    extension: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Complément d'adresse, par exemple le nom d'une résidence (« Building Acacias colonne "
+            "H » dans le manuel 2.3, §3.1.8.4) ; facultatif."
+        ),
+        "personal_data": True,
+    })
+    localite: Optional[SepsLocalite] = field(default=None, metadata={
+        "description": (
+            "Commune de l'adresse (SepsLocalite) : code INS et libellé pour une commune belge, le "
+            "libellé seul ailleurs. Le manuel 2.3 la dit « obligatoire (backEnd) » (§3.1.8.4), le "
+            "contrat facultative."
+        ),
+        "personal_data": True,
+    })
+    localiteExtension: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Précision sur la localité, par exemple un lieu-dit (manuel 2.3, §3.1.8.4) ; "
+            "facultative. Dans les exemples de réponse des manuels 2.1.9 et 2.3, elle répète le "
+            "nom de la commune."
+        ),
+        "personal_data": True,
+    })
 
 @dataclass
 class SepsNaissance:
     """Données de naissance (NaissanceType)."""
-    date: Optional[str] = None
-    codePays: Optional[str] = None
-    localite: Optional[SepsLocalite] = None
+    date: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Date de naissance, « AAAA-MM-JJ » ou l'année seule, « AAAA », quand les "
+            "administrations ne connaissent que l'année (IncompleteDateType, manuel 2.3, §3.1.7) : "
+            "un str, pas un datetime.date. Obligatoire au contrat."
+        ),
+        "personal_data": True,
+    })
+    codePays: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Code INS (ONSS) du pays de naissance, cinq chiffres (« 00150 » pour la Belgique ; "
+            "spec 15 de pyetnic). Obligatoire au contrat, il arrive pourtant vide, lu None, dans "
+            "un exemple de réponse de rechercherEtudiants (version RN, manuel 2.1.9, §3.4.2.4.1)."
+        ),
+        "personal_data": True,
+    })
+    localite: Optional[SepsLocalite] = field(default=None, metadata={
+        "description": (
+            "Lieu de naissance (SepsLocalite) ; pour une naissance à l'étranger, le RN ne renvoie "
+            "que le nom de la ville, sans code (manuel 2.3, §3.1.8.2). Le manuel le dit « "
+            "obligatoire (backEnd) », le contrat facultatif, et il manque dans un exemple de "
+            "réponse de rechercherEtudiants (manuel 2.1.9, §3.4.2.4.1)."
+        ),
+        "personal_data": True,
+    })
 
 @dataclass
 class SepsDeces:
     """Données de décès (DecesType)."""
-    date: Optional[_Date] = None
+    date: Optional[_Date] = field(default=None, metadata={
+        "description": (
+            "Date de décès, complète (xs:date, un datetime.date), à la différence de la date de "
+            "naissance ; DecesType n'a pas d'autre champ. Les manuels n'en montrent aucun exemple "
+            "; à l'écriture, le manuel 2.3 prévoit le refus 30068 (« validation deceasedDate ») "
+            "sans en donner la règle."
+        ),
+        "personal_data": True,
+    })
 
 @dataclass
 class EtudiantDetails:
     """Détails d'un étudiant depuis le registre national ou CFWB (EtudiantDetailsType)."""
-    niss: Optional[str] = None
-    nom: Optional[str] = None
-    prenom: Optional[str] = None
-    autrePrenom: Optional[List[str]] = None
-    sexe: Optional[str] = None                        # Sexe : M | F | X
-    naissance: Optional[SepsNaissance] = None
-    deces: Optional[SepsDeces] = None
-    adresse: Optional[SepsAdresse] = None
-    codeNationalite: Optional[str] = None
+    niss: Optional[str] = field(default=None, metadata={
+        "description": (
+            "NISS : numéro de registre national ou du registre des étrangers (manuel 2.3, §3.1.3), "
+            "ou NISS bis créé lors d'un enregistrement en mode DETAILS (appel BCED PUBLISHPERSON, "
+            "Etudiant.bisCreated). Onze chiffres, tirets facultatifs au contrat ; les exemples de "
+            "réponse des manuels l'écrivent sans tirets. Un NISS remplacé est signalé par 30401 "
+            "(NissMutationError)."
+        ),
+        "personal_data": True,
+    })
+    nom: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Nom de la personne, 1 à 80 caractères au contrat (NomType). Avec le prénom, le sexe "
+            "et la date de naissance, il sert à la recherche par nom et à la détection des "
+            "doublons."
+        ),
+        "personal_data": True,
+    })
+    prenom: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Prénom, au plus 50 caractères ; il peut être vide (PrenomType, manuel 2.3, §3.1.5) et "
+            "se lit alors None. Les prénoms suivants sont dans autrePrenom."
+        ),
+        "personal_data": True,
+    })
+    autrePrenom: Optional[List[str]] = field(default=None, metadata={
+        "description": (
+            "Les autres prénoms, trois au plus au contrat, dans l'ordre de la réponse ; un seul se "
+            "lit aussi en liste. None quand il n'y en a aucun, jamais une liste vide."
+        ),
+        "personal_data": True,
+    })
+    sexe: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Sexe : « M » (masculin), « F » (féminin) ou « X » (autre), énumération SexeType du "
+            "contrat, sens selon le manuel 2.3, §3.1.6 ; lu en str, pas en enum Sexe "
+            "(pyetnic.nomenclatures), qui porte les mêmes valeurs."
+        ),
+        "personal_data": True,
+    })
+    naissance: Optional[SepsNaissance] = field(default=None, metadata={
+        "description": (
+            "Date, pays et lieu de naissance (SepsNaissance) ; None quand la réponse n'en porte "
+            "pas."
+        ),
+        "personal_data": True,
+    })
+    deces: Optional[SepsDeces] = field(default=None, metadata={
+        "description": (
+            "Décès (SepsDeces), absent de tous les exemples des manuels ; None quand la réponse "
+            "n'en porte pas."
+        ),
+        "personal_data": True,
+    })
+    adresse: Optional[SepsAdresse] = field(default=None, metadata={
+        "description": "Adresse de résidence (SepsAdresse) ; None quand la réponse n'en porte pas.",
+        "personal_data": True,
+    })
+    codeNationalite: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Code INS de la nationalité, cinq chiffres (« 00150 » pour la nationalité belge), "
+            "colonne CO_NATIO_ID du référentiel (spec 15 de pyetnic) : il diffère du code pays "
+            "pour 43 entrées, surtout des territoires rattachés à la nationalité d'un autre pays ; "
+            "ne pas le déduire du pays. Vide, lu None, dans un exemple de réponse du manuel 2.1.9 "
+            "(version RN, §3.4.2.4.1)."
+        ),
+        "personal_data": True,
+    })
 
 @dataclass
 class Etudiant:
     """Étudiant SEPS avec ses données RN et/ou CFWB (EtudiantType)."""
-    cfNum: Optional[str] = None
-    rnDetails: Optional[EtudiantDetails] = None
-    cfwbDetails: Optional[EtudiantDetails] = None
-    bisCreated: Optional[str] = None                      # "O" | "N" : NISS bis créé (enregistrerEtudiant)
+    cfNum: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Numéro Communauté française de l'étudiant, son identifiant SEPS (lire_etudiant, "
+            "inscriptions) : 1 à 10 chiffres, un tiret et deux chiffres de contrôle. None pour une "
+            "personne connue du seul RN, à enregistrer avant toute inscription "
+            "(rechercher_etudiants par NISS, production, 2026-11-24, 20 cas)."
+        ),
+        "personal_data": True,
+    })
+    rnDetails: Optional[EtudiantDetails] = field(default=None, metadata={
+        "description": (
+            "Version Registre national / BCSS de la signalétique ; modifier_etudiant ne la touche "
+            "pas. None quand l'étudiant n'en a pas (« parfois », manuel 2.3, §3.1.8), par exemple "
+            "enregistré en mode DETAILS sans être trouvé à la BCED avec createBisFlag à faux, ou "
+            "enregistré comme doublon (doubleFlag vrai). Après la création d'un NISS bis, elle "
+            "porte la version bis (manuel 2.3, §3.3.1.1.2)."
+        ),
+        "personal_data": True,
+    })
+    cfwbDetails: Optional[EtudiantDetails] = field(default=None, metadata={
+        "description": (
+            "Version établissement de la signalétique, la seule que modifier_etudiant change ; "
+            "elle peut être identique à rnDetails, et complétée par les données de la BCSS (manuel "
+            "2.3, §3.1.8). None pour une personne connue du seul RN, sans cfNum (production, "
+            "2026-11-24)."
+        ),
+        "personal_data": True,
+    })
+    bisCreated: Optional[str] = field(default=None, metadata={"description": (
+        "« O » quand l'enregistrement en mode DETAILS a créé un NISS bis (personne introuvable à "
+        "la BCED, createBisFlag vrai par défaut), d'après l'exemple de réponse du manuel 2.3 "
+        "(§3.3.1.4.1). « N » est supposé, non observé ; on ne sait pas si les lectures le "
+        "renvoient. Lu en booléen par EnregistrerEtudiantResult.bis_cree."
+    )})
 
 # Types Save pour EnregistrerEtudiant / ModifierEtudiant
 
 @dataclass
 class SepsNaissanceSave:
     """Données de naissance à envoyer (NaissanceType — date et codePays requis)."""
-    date: str                          # format YYYY ou YYYY-MM-DD
-    codePays: str
-    localite: Optional[SepsLocalite] = None
+    date: str = field(metadata={
+        "description": (
+            "Date de naissance, « AAAA-MM-JJ » ou l'année seule, « AAAA » (IncompleteDateType), un "
+            "str ; requise dès que la naissance est envoyée. Refus : 30065 (« validation birthDate "
+            "»)."
+        ),
+        "personal_data": True,
+    })
+    codePays: str = field(metadata={
+        "description": (
+            "Code INS du pays de naissance, cinq chiffres (« 00150 » pour la Belgique ; spec 15 de "
+            "pyetnic), requis dès que la naissance est envoyée. Sans niss, il fixe ce que la "
+            "localité doit porter : le code INS pour la Belgique, sinon la description (manuel "
+            "2.3, §3.3.1.2.1). Refus : 30066 (« validation birthCountry »)."
+        ),
+        "personal_data": True,
+    })
+    localite: Optional[SepsLocalite] = field(default=None, metadata={
+        "description": (
+            "Localité de naissance (SepsLocalite) : sans niss, son code INS si le pays est la "
+            "Belgique, sinon sa description (manuel 2.3, §3.3.1.2.1). Refus : 30067 si elle "
+            "manque, 30076 si le code est absent ou invalide en Belgique ou la description vide "
+            "ailleurs. None : non envoyée ; 30067 laisse attendre un refus plutôt que l'effacement "
+            "de la règle générale (§3.3.2.1), non observé."
+        ),
+        "personal_data": True,
+    })
 
 @dataclass
 class SepsAdresseSave:
     """Adresse postale à envoyer (AdresseType — rue, codePostal, codePays requis)."""
-    rue: str
-    codePostal: str
-    codePays: str
-    numero: Optional[str] = None
-    boite: Optional[str] = None
-    extension: Optional[str] = None
-    localite: Optional[SepsLocalite] = None
-    localiteExtension: Optional[str] = None
+    rue: str = field(metadata={
+        "description": (
+            "Type et nom de la voie. Requise par ce modèle, comme par le manuel 2.3 à "
+            "l'enregistrement sans NISS, alors que le contrat de production la rend facultative "
+            "(relevé du 2026-11-24). Refus : 30071 (« validation addressStreet »)."
+        ),
+        "personal_data": True,
+    })
+    codePostal: str = field(metadata={
+        "description": (
+            "Code postal de la commune, obligatoire au contrat. Refus : 30075 (« validation "
+            "addressPostal »)."
+        ),
+        "personal_data": True,
+    })
+    codePays: str = field(metadata={
+        "description": (
+            "Code INS du pays, cinq chiffres (« 00150 » pour la Belgique ; spec 15 de pyetnic) ; "
+            "hors de Belgique, la description de la localité devient obligatoire. Requis par ce "
+            "modèle et par le manuel, facultatif au contrat de production (2026-11-24). Refus : "
+            "30078 (« validation addressCountry »)."
+        ),
+        "personal_data": True,
+    })
+    numero: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Numéro de maison, au plus 4 caractères selon le manuel. None : non envoyé, donc "
+            "effacé par modifier_etudiant."
+        ),
+        "personal_data": True,
+    })
+    boite: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Boîte, au plus 4 caractères selon le manuel. Refus : 30073 (« validation addressBox "
+            "»). None : non envoyée, donc effacée par modifier_etudiant."
+        ),
+        "personal_data": True,
+    })
+    extension: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Complément d'adresse (nom de résidence, par exemple). Refus : 30074 (« validation "
+            "addressStreetAdditional »). None : non envoyé, donc effacé par modifier_etudiant."
+        ),
+        "personal_data": True,
+    })
+    localite: Optional[SepsLocalite] = field(default=None, metadata={
+        "description": (
+            "Commune de l'adresse (SepsLocalite) : code INS pour une commune belge, description "
+            "exigée hors de Belgique (manuel 2.3, §3.3.1.2.1). Refus : 30067 si elle manque, 30076 "
+            "si le code est absent ou invalide en Belgique ou la description vide ailleurs. None : "
+            "non envoyée ; 30067 laisse attendre un refus plutôt que l'effacement de la règle "
+            "générale (§3.3.2.1), non observé."
+        ),
+        "personal_data": True,
+    })
+    localiteExtension: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Précision sur la localité, un lieu-dit par exemple. Refus : 30077 (« validation "
+            "addressCityAdditional »). None : non envoyée, donc effacée par modifier_etudiant."
+        ),
+        "personal_data": True,
+    })
 
 @dataclass
 class EtudiantDetailsSave:
     """Détails d'un étudiant à envoyer (EtudiantDetailsType — tous les champs optionnels)."""
-    niss: Optional[str] = None
-    nom: Optional[str] = None
-    prenom: Optional[str] = None
-    autrePrenom: Optional[List[str]] = None
-    sexe: Optional[str] = None                        # Sexe : M | F | X
-    naissance: Optional[SepsNaissanceSave] = None
-    deces: Optional[SepsDeces] = None
-    adresse: Optional[SepsAdresseSave] = None
-    codeNationalite: Optional[str] = None
+    niss: Optional[str] = field(default=None, metadata={
+        "description": (
+            "NISS, onze chiffres, tirets facultatifs, contrôlé modulo 97 (30040) ; en mode NISS il "
+            "suffit, ETNIC lisant le reste au RN. Sans lui, nom, sexe, date et pays de naissance "
+            "deviennent obligatoires, plus, à l'enregistrement, la localité de naissance, "
+            "l'adresse et codeNationalite (manuel 2.3, §3.3.1.2.1 et §3.3.2.2.1). None : non "
+            "envoyé, donc effacé par modifier_etudiant d'après la règle générale du manuel "
+            "(§3.3.2.1), non observé pour le NISS."
+        ),
+        "personal_data": True,
+    })
+    nom: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Nom, 1 à 80 caractères ; obligatoire quand niss n'est pas fourni, à l'enregistrement "
+            "comme à la modification (manuel 2.3), et critère de la détection des doublons. Refus "
+            ": 30060 (« validation lastName »). None : non envoyé ; sans niss, c'est un champ "
+            "obligatoire manquant, avec niss modifier_etudiant l'efface (manuel 2.3, §3.3.2.1)."
+        ),
+        "personal_data": True,
+    })
+    prenom: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Prénom, au plus 50 caractères, peut être vide ; critère de la détection des doublons "
+            "selon le texte du manuel 2.3 (§3.3.1.1.1), mais pas de la recherche du mode DETAILS "
+            "(nom de recherche, date de naissance, sexe). Refus : 30061 (« validation firstName "
+            "»). None : non envoyé, donc effacé par modifier_etudiant."
+        ),
+        "personal_data": True,
+    })
+    autrePrenom: Optional[List[str]] = field(default=None, metadata={
+        "description": (
+            "Autres prénoms, trois au plus (50 caractères chacun). Refus : 30062 (« validation "
+            "otherFirstName »). None : non envoyés, donc effacés par modifier_etudiant."
+        ),
+        "personal_data": True,
+    })
+    sexe: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Sexe : « M », « F » ou « X » (autre), voir l'enum Sexe de pyetnic.nomenclatures ; "
+            "obligatoire quand niss n'est pas fourni, à l'enregistrement comme à la modification "
+            "(manuel 2.3). Refus : 30063 (« validation genderCode »). None : non envoyé ; sans "
+            "niss, c'est un champ obligatoire manquant, avec niss modifier_etudiant l'efface "
+            "(manuel 2.3, §3.3.2.1)."
+        ),
+        "personal_data": True,
+    })
+    naissance: Optional[SepsNaissanceSave] = field(default=None, metadata={
+        "description": (
+            "Naissance (SepsNaissanceSave), obligatoire quand niss n'est pas fourni, à "
+            "l'enregistrement comme à la modification (manuel 2.3) ; refus : 30064 à 30067. "
+            "mettre_a_jour_etudiant remplace en entier la naissance lue par celle donnée. None : "
+            "non envoyée ; sans niss, c'est un champ obligatoire manquant, avec niss "
+            "modifier_etudiant l'efface (manuel 2.3, §3.3.2.1)."
+        ),
+        "personal_data": True,
+    })
+    deces: Optional[SepsDeces] = field(default=None, metadata={
+        "description": (
+            "Décès (SepsDeces) ; le manuel ne dit pas quand l'envoyer. Refus : 30068 (« validation "
+            "deceasedDate »). None : non envoyé, donc effacé par modifier_etudiant."
+        ),
+        "personal_data": True,
+    })
+    adresse: Optional[SepsAdresseSave] = field(default=None, metadata={
+        "description": (
+            "Adresse de résidence (SepsAdresseSave), obligatoire à l'enregistrement quand niss "
+            "n'est pas fourni (manuel 2.3, §3.3.1.2.1). mettre_a_jour_etudiant remplace en entier "
+            "l'adresse lue par celle donnée. None : non envoyée, donc effacée par "
+            "modifier_etudiant (§3.3.2.1), sauf sans niss : obligatoire en création, elle le reste "
+            "en modification selon la même règle."
+        ),
+        "personal_data": True,
+    })
+    codeNationalite: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Code INS de la nationalité, cinq chiffres : « 00150 » pour la nationalité belge, pas "
+            "« BE » comme l'exemple du manuel 2.3, §3.3.1.2.2.2 (spec 15 de pyetnic). Obligatoire "
+            "à l'enregistrement quand niss n'est pas fourni (manuel 2.3) ; pyetnic ne le valide "
+            "pas. None : non envoyé, donc effacé par modifier_etudiant (§3.3.2.1), sauf sans niss "
+            ": obligatoire en création, il le reste en modification selon la même règle."
+        ),
+        "personal_data": True,
+    })
 
     @classmethod
     def from_details(cls, details: EtudiantDetails) -> "EtudiantDetailsSave":
@@ -1106,6 +1447,12 @@ class EtudiantDetailsSave:
 
         ``modifierEtudiant`` erases every optional field left out: this keeps
         them all. A part the record lacks stays ``None`` and is not sent.
+
+        Un champ requis par ``SepsNaissanceSave`` ou ``SepsAdresseSave`` que la
+        lecture rend vide (``naissance.codePays``, ``adresse.rue``, ``adresse.codePays``,
+        facultatifs au contrat de lecture) reste ``None`` : zeep refuse alors l'envoi
+        avant tout appel (``EtnicValidationError``). Un exemple du manuel 2.1.9 montre
+        un ``codePays`` de naissance vide ; non observé en production.
         """
         naissance, adresse = details.naissance, details.adresse
         return cls(
@@ -1133,37 +1480,98 @@ class EtudiantDetailsSave:
 @dataclass
 class SepsDroitInscription:
     """Droit d'inscription (DroitInscriptionType)."""
-    indicateurDroitInscription: str                        # "O" | "N"
-    exempte: Optional["SepsExempteDroitInscription"] = None
-    montant: Optional[str] = None                         # texte libre, si indicateur à "O"
+    indicateurDroitInscription: str = field(metadata={"description": (
+        "« O » si le droit d'inscription doit être perçu (manuel), « N » sinon ; obligatoire dans "
+        "le bloc. Ne peut pas être à « O » en même temps que l'indicateur d'exemption (30033)."
+    )})
+    exempte: Optional["SepsExempteDroitInscription"] = field(default=None, metadata={"description": (
+        "L'exemption du droit d'inscription (« si l'étudiant est exempté », manuel) : son "
+        "indicateur et son motif. Facultative ; None quand l'inscription n'en porte pas."
+    )})
+    montant: Optional[str] = field(default=None, metadata={"description": (
+        "Montant du droit d'inscription : « champs texte facultatif si indicateurDroitInscription "
+        "est O » (manuel), sans format ni unité documentés. Omis dans une modification, il est "
+        "effacé (vérifié en production, 2026-11-25)."
+    )})
 
 @dataclass
 class SepsExempteDroitInscription:
     """Exemption de droit d'inscription (ExempteDroitInscriptionType)."""
-    indicateurExempteDroitInscription: str                 # "O" | "N"
-    motifExemption: str                                    # C01-C07
+    indicateurExempteDroitInscription: str = field(metadata={"description": (
+        "« O » si l'étudiant est exempté du droit d'inscription, « N » sinon. Exclusif de "
+        "indicateurDroitInscription : les deux à « O » sont refusés (30033)."
+    )})
+    motifExemption: str = field(metadata={"description": (
+        "Motif de l'exemption : C01 (mineur soumis à l'obligation scolaire), C02 (chômeur complet "
+        "indemnisé), C03 (étudiant avec handicap reconnu), C04 (bénéficiaire du revenu "
+        "d'intégration), C05 (personnel enseignant en formation continuée ou recyclage), C06 "
+        "(obligation d'une autorité publique), C07 (autre) ; enum MotifExemption. Obligatoire dans "
+        "le bloc, mais interprété seulement si indicateurExempteDroitInscription est à « O » "
+        "(manuel)."
+    )})
 
 @dataclass
 class SepsDroitInscriptionSpecifique:
     """Droit d'inscription spécifique (DroitInscriptionSpecifiqueType)."""
-    indicateurDroitInscriptionSpecifique: str              # "O" | "N"
-    exempte: Optional["SepsExempteDroitInscriptionSpec"] = None
-    montant: Optional[str] = None                         # texte libre, si indicateur à "O"
+    indicateurDroitInscriptionSpecifique: str = field(metadata={"description": (
+        "« O » si le droit d'inscription spécifique (DIS) doit être perçu (manuel), « N » sinon. "
+        "Un bloc DIS omis à l'écriture s'est relu à « N » (observé une fois, 2026-11-25, "
+        "ressortissant belge) : un « O » est une déclaration positive, pas une valeur neutre."
+    )})
+    exempte: Optional["SepsExempteDroitInscriptionSpec"] = field(default=None, metadata={"description": (
+        "L'exemption du droit d'inscription spécifique : son indicateur et son motif. Facultative "
+        "; None quand l'inscription n'en porte pas."
+    )})
+    montant: Optional[str] = field(default=None, metadata={"description": (
+        "Montant du droit d'inscription spécifique : « champs texte facultatif si "
+        "indicateurDroitInscriptionSpecifique est O » (manuel), sans format ni unité documentés."
+    )})
 
 @dataclass
 class SepsExempteDroitInscriptionSpec:
     """Exemption de droit d'inscription spécifique."""
-    indicateurExempteDroitInscriptionSpec: str             # "O" | "N"
-    motifExemptionSpec: str                                # C01-C13, C50
+    indicateurExempteDroitInscriptionSpec: str = field(metadata={"description": (
+        "« O » si l'étudiant est exempté du droit d'inscription spécifique, « N » sinon. Exclusif "
+        "de indicateurDroitInscriptionSpecifique : les deux à « O » sont refusés (30033, d'après "
+        "le manuel)."
+    )})
+    motifExemptionSpec: str = field(metadata={"description": (
+        "Motif de l'exemption du DIS : C01 à C13, ou C50 « Séjour limité aux études » (contrat de "
+        "production, manuel 2.4) ; enum MotifExemptionSpec, libellés dans la spec 11 de pyetnic. "
+        "Une autre table que celle de motifExemption malgré les mêmes codes C01 à C07 ; "
+        "obligatoire dans le bloc, interprété seulement si l'exemption est à « O » (manuel)."
+    )})
 
 @dataclass
 class SepsAdmission:
     """Données d'admission (AdmissionType)."""
-    codeAdmission: str                                     # "REUSSITE"|"TITREBEL"|"TITREETR"|"AUTRE"|"AUCUN"
-    typeEnseignement: Optional[str] = None
-    titreDelivre: Optional[str] = None
-    equivalence: Optional[str] = None                     # C01-C04
-    valorisationAcquis: Optional[str] = None              # C01-C04, C10-C40, C50
+    codeAdmission: str = field(metadata={"description": (
+        "Type d'admission : REUSSITE (certificat de réussite d'UE), TITREBEL / TITREETR (titre "
+        "d'études en Belgique / hors Belgique), AUTRE, ou AUCUN (« aucun titre requis », manuel "
+        "2.4 ; champs admis non documentés, non observé). Chaque code n'admet que ses champs "
+        "complémentaires (30026 à 30029) ; enum CodeAdmission."
+    )})
+    typeEnseignement: Optional[str] = field(default=None, metadata={"description": (
+        "Type d'enseignement du titre, obligatoire avec TITREBEL : PRI (primaire) ; secondaire "
+        "inférieur ou supérieur, SIPE / SSPE (plein exercice) et SIPS / SSPS (promotion sociale) ; "
+        "supérieur court ou long, SCPE / SLPE (plein exercice) et SCPS / SLPS (promotion sociale). "
+        "Enum TypeEnseignement."
+    )})
+    titreDelivre: Optional[str] = field(default=None, metadata={"description": (
+        "Titre délivré, obligatoire avec TITREBEL : un des 23 codes de l'enum TitreDelivre (CEB, "
+        "CE1D, CESS, BES, BACH, MAST...), admis selon typeEnseignement d'après une table du manuel "
+        "; une paire qui ne concorde pas est refusée (30035)."
+    )})
+    equivalence: Optional[str] = field(default=None, metadata={"description": (
+        "Équivalence du titre obtenu hors Belgique, obligatoire avec TITREETR : C01 (secondaire "
+        "inférieur), C02 (secondaire supérieur), C03 (supérieur), C04 (CEB). Enum Equivalence."
+    )})
+    valorisationAcquis: Optional[str] = field(default=None, metadata={"description": (
+        "Valorisation des acquis, obligatoire avec AUTRE : C01 à C04 (admission ou dispense V1 à "
+        "V4, formelle), C10 (VANFI, test ou épreuve), C20 (VANFI, dossier), C30 (autres), C40 "
+        "(aucun titre requis), C50 (« inconnu », seulement pour les années scolaires antérieures à "
+        "2023). Enum ValorisationAcquis."
+    )})
 
 @dataclass
 class SepsSanction:
@@ -1173,79 +1581,273 @@ class SepsSanction:
     pris en compte que pour une épreuve intégrée ; ``pourcentageAttribue``
     seulement si ``codeSanction`` vaut ``RE``.
     """
-    codeSanction: Optional[str] = None                    # "RE"|"AB"|"EH" (facultatif dans le contrat en direct)
-    valorisationAcquisSanction: Optional[str] = None      # C00-C05
-    motifAbandon: Optional[str] = None                    # TPS|PRO|FAM|SAN|ATT|MEM|FMJ|NUM|AUT|INC
-    statutFinFormation: Optional[str] = None              # C01-C06
-    pourcentageAttribue: Optional[str] = None
-    codeSectionFlag: Optional[bool] = None
-    codeSection: Optional[str] = None
-    point: Optional[str] = None
-    ajournement1Session: Optional[str] = None             # "O" | "N"
+    codeSanction: Optional[str] = field(default=None, metadata={"description": (
+        "Sanction de l'UE : RE (réussite), AB (abandon), EH (échec) ; enum CodeSanction. "
+        "Facultatif depuis le manuel 2.4 (obligatoire au manuel 2.1.9)."
+    )})
+    valorisationAcquisSanction: Optional[str] = field(default=None, metadata={"description": (
+        "Valorisation des acquis de la sanction, obligatoire quand codeSanction vaut RE : C00 "
+        "(réussite), C01 à C04 (valorisation des acquis formels V1 à V4), C05 (VANFI, test ou "
+        "épreuves). Enum ValorisationAcquisSanction, distincte de ValorisationAcquis."
+    )})
+    motifAbandon: Optional[str] = field(default=None, metadata={"description": (
+        "Motif d'abandon, obligatoire quand codeSanction vaut AB : TPS (manque de temps), PRO "
+        "(raisons professionnelles), FAM (familiales), SAN (santé), ATT (formation ne "
+        "correspondant pas aux attentes), MEM (mise à l'emploi), FMJ (force majeure), NUM "
+        "(fracture numérique), AUT (autres), INC (inconnu) ; enum MotifAbandon."
+    )})
+    statutFinFormation: Optional[str] = field(default=None, metadata={"description": (
+        "Statut de fin de formation, pour une UE FSE seulement : C01 (mise à l'emploi), C02 / C03 "
+        "(poursuite d'une formation dans / hors du cadre du PI), C04 (aide à la recherche "
+        "d'emploi), C05 (réorientation vers un autre type d'action), C06 (fin de formation sans "
+        "suite connue). Enum StatutFinFormation."
+    )})
+    pourcentageAttribue: Optional[str] = field(default=None, metadata={"description": (
+        "Pourcentage attribué, texte libre (xs:string) au format non documenté ; « ne peut être "
+        "présent que si CodeSanction est RE » (manuel, ajout du 23/09/2024)."
+    )})
+    codeSectionFlag: Optional[bool] = field(default=None, metadata={"description": (
+        "Booléen (xs:boolean, pas « O » / « N ») : à vrai, codeSection doit être rempli ; faux par "
+        "défaut selon le manuel. Pris en compte seulement pour une épreuve intégrée."
+    )})
+    codeSection: Optional[str] = field(default=None, metadata={"description": (
+        "Code de section, une chaîne d'exactement 11 caractères (CodeSectionType). Pris en compte "
+        "seulement pour une épreuve intégrée, exigé quand codeSectionFlag est vrai ; le manuel ne "
+        "dit pas de quel code il s'agit."
+    )})
+    point: Optional[str] = field(default=None, metadata={"description": (
+        "Texte libre facultatif (xs:string), pris en compte seulement pour une épreuve intégrée ; "
+        "le manuel n'en dit pas plus (ni sens précis, ni échelle, ni format)."
+    )})
+    ajournement1Session: Optional[str] = field(default=None, metadata={"description": (
+        "« O » / « N », au seul contrat de production d'enregistrerInscription (ni TQ ni "
+        "rechercherInscriptions) ; le manuel 2.4 rev 16.0 n'en donne que le type : sens supposé "
+        "(ajournement en première session), non documenté, non observé. Absent des réponses de "
+        "rechercherInscriptions (production, 2026-11-25) : None à la lecture, et une modification "
+        "qui ne le redonne pas l'efface."
+    )})
 
 @dataclass
 class SepsSpecificite:
     """Spécificités d'inscription (SpecificiteDataType — lecture)."""
-    regulier1: Optional[str] = None                       # "O" | "N"
-    regulier5: Optional[str] = None                       # "O" | "N"
-    droitInscription: Optional[SepsDroitInscription] = None
-    droitInscriptionSpecifique: Optional[SepsDroitInscriptionSpecifique] = None
-    dureeInoccupation: Optional[str] = None               # C00|C06|C12|C24
-    situationMenage: Optional[str] = None                 # ISOL|SSEM|A1EM|X
-    enfantACharge: Optional[str] = None                   # "O" | "N"
-    difficulteHandicap: Optional[str] = None              # "O" | "N" | "X"
-    difficulteAutre: Optional[str] = None                 # "O" | "N" | "X"
-    admission: Optional[SepsAdmission] = None
-    sanction: Optional[SepsSanction] = None
-    regulier3: Optional[str] = None                       # "O" | "N", régulier au 3/10
+    regulier1: Optional[str] = field(default=None, metadata={"description": (
+        "« O » si l'étudiant est régulier au 1er dixième de l'UE, « N » sinon. À l'écriture, « N » "
+        "par défaut s'il est absent, « O » si l'inscription est enregistrée après la validation au "
+        "1/10 ; figé une fois l'UE validée au 1/10 (30079), d'après le manuel."
+    )})
+    regulier5: Optional[str] = field(default=None, metadata={"description": (
+        "« O » si l'étudiant est régulier au 5e dixième de l'UE, « N » sinon ; « N » par défaut "
+        "s'il est absent à l'écriture. Figé une fois l'UE validée au 5/10 (30080), d'après le "
+        "manuel."
+    )})
+    droitInscription: Optional[SepsDroitInscription] = field(default=None, metadata={"description": (
+        "Le droit d'inscription (DI) : s'il doit être perçu, son montant, ou l'exemption et son "
+        "motif. Facultatif ; None quand l'inscription n'en porte pas."
+    )})
+    droitInscriptionSpecifique: Optional[SepsDroitInscriptionSpecifique] = field(default=None, metadata={"description": (
+        "Le droit d'inscription spécifique (DIS), réservé selon le manuel aux étudiants de "
+        "nationalité hors CEE (30023). Contrôle non appliqué en production : indicateur « O » "
+        "accepté pour des ressortissants de l'UE (2026, fréquence non relevée)."
+    )})
+    dureeInoccupation: Optional[str] = field(default=None, metadata={"description": (
+        "Durée d'inoccupation, donnée FSE : C00 (< 6 mois), C06 (> 6 et < 12 mois), C12 (> 12 et < "
+        "24 mois), C24 (> 24 mois) ; enum DureeInoccupation. Exigée pour une UE FSE (30021), sauf "
+        "envoi avec fse à faux ou inscription non régulière au 1/10 ; refusée pour une UE non FSE "
+        "(30022)."
+    )})
+    situationMenage: Optional[str] = field(default=None, metadata={"description": (
+        "Situation du ménage, donnée FSE : ISOL (isolé), SSEM (ménage sans emploi), A1EM (ménage "
+        "dont au moins une personne occupe un emploi), X (n'accepte pas de préciser) ; enum "
+        "SituationMenage. Exigée pour une UE FSE (30021), sauf envoi avec fse à faux ou "
+        "inscription non régulière au 1/10 ; refusée pour une UE non FSE (30022)."
+    )})
+    enfantACharge: Optional[str] = field(default=None, metadata={"description": (
+        "Enfant à charge, « O » ou « N » (le manuel n'en dit pas plus) ; donnée FSE. Exigée pour "
+        "une UE FSE (30021), sauf envoi avec fse à faux ou inscription non régulière au 1/10 ; "
+        "refusée pour une UE non FSE (30022)."
+    )})
+    difficulteHandicap: Optional[str] = field(default=None, metadata={"description": (
+        "Difficulté liée à un handicap, d'après le nom du champ (le manuel n'en dit pas plus) : « "
+        "O », « N » ou « X » (« N'accepte pas de préciser ») ; donnée FSE. Exigée pour une UE FSE "
+        "(30021), sauf envoi avec fse à faux ou inscription non régulière au 1/10 ; refusée pour "
+        "une UE non FSE (30022)."
+    )})
+    difficulteAutre: Optional[str] = field(default=None, metadata={"description": (
+        "Autre difficulté, d'après le nom du champ (le manuel n'en dit pas plus) : « O », « N » ou "
+        "« X » (« N'accepte pas de préciser ») ; donnée FSE. Exigée pour une UE FSE (30021), sauf "
+        "envoi avec fse à faux ou inscription non régulière au 1/10 ; refusée pour une UE non FSE "
+        "(30022)."
+    )})
+    admission: Optional[SepsAdmission] = field(default=None, metadata={"description": (
+        "Les données d'admission : codeAdmission et les champs complémentaires qu'il exige. "
+        "Obligatoire à l'écriture (30025 si absent, d'après le manuel)."
+    )})
+    sanction: Optional[SepsSanction] = field(default=None, metadata={"description": (
+        "La sanction de l'UE pour l'étudiant (réussite, abandon ou échec) et ses compléments ; "
+        "facultative. Son ajournement1Session n'est jamais lu (rechercherInscriptions, production, "
+        "2026-11-25)."
+    )})
+    regulier3: Optional[str] = field(default=None, metadata={"description": (
+        "Régularité au 3e dixième (« O » / « N »), au seul contrat de production "
+        "d'enregistrerInscription (manuel 2.4 rev 16.0 ; ni TQ ni rechercherInscriptions) ; ni "
+        "verrou ni code d'erreur documentés, défaut incertain. Absent des réponses de "
+        "rechercherInscriptions et lu vide dans une réponse de modifierInscription (production, "
+        "2026-11-25) : None à la lecture, et une modification qui ne le redonne pas l'efface."
+    )})
 
 @dataclass
 class SepsUE:
     """Unité d'enseignement (UEType — lecture)."""
-    noAdministratif: int
-    noOrganisation: int
-    label: Optional[str] = None
-    code: Optional[str] = None
-    codeNiveau: Optional[str] = None                      # "SI"|"SS"|"SC"|"SL"
-    nombreSemaine: Optional[int] = None
-    dateDebut: Optional[str] = None
-    dateFin: Optional[str] = None
-    fse: Optional[str] = None                             # "O" | "N"
-    noOrganisationPrecedent: Optional[str] = None
-    activiteDeFormation: Optional[str] = None             # "O" | "N"
+    noAdministratif: int = field(metadata={"description": (
+        "Numéro administratif de l'UE, le numAdmFormation de la formation dans EPROM (entier, "
+        "32767 au plus)."
+    )})
+    noOrganisation: int = field(metadata={"description": (
+        "Numéro d'organisation de l'UE, le numOrganisation de l'organisation EPROM (entier, 32767 "
+        "au plus) ; avec noAdministratif, il identifie l'UE de l'inscription."
+    )})
+    label: Optional[str] = field(default=None, metadata={"description": (
+        "Libellé de l'UE (250 caractères au plus)."
+    )})
+    code: Optional[str] = field(default=None, metadata={"description": (
+        "« Le code du cours » (manuel) : 24 chiffres dans les exemples des manuels, à ne pas "
+        "confondre avec le codeFormation d'EPROM. Composition déduite de ces exemples, non "
+        "documentée : année (4 chiffres), idEtab (10), noAdministratif (5), noOrganisation (5)."
+    )})
+    codeNiveau: Optional[str] = field(default=None, metadata={"description": (
+        "Niveau de l'UE : SI (secondaire inférieur), SS (secondaire supérieur), SC (supérieur "
+        "court), SL (supérieur long). Enum CodeNiveau."
+    )})
+    nombreSemaine: Optional[int] = field(default=None, metadata={"description": (
+        "Nombre de semaines de l'UE (manuel), un entier ; le manuel ne dit pas comment il est "
+        "établi."
+    )})
+    dateDebut: Optional[str] = field(default=None, metadata={"description": (
+        "Date de début de l'UE, une chaîne « AAAA-MM-JJ » (DateType, 10 caractères au plus, pas "
+        "xs:date) que pyetnic ne convertit pas."
+    )})
+    dateFin: Optional[str] = field(default=None, metadata={"description": (
+        "Date de fin de l'UE, une chaîne « AAAA-MM-JJ » (DateType, pas xs:date) que pyetnic ne "
+        "convertit pas. Une inscription a été acceptée cinq jours après la fin de l'UE (observé "
+        "une fois, 2026-11-25)."
+    )})
+    fse: Optional[str] = field(default=None, metadata={"description": (
+        "« O » si l'UE est FSE, « N » sinon. Une UE FSE rend obligatoires les données FSE de "
+        "specificite (30021), sauf envoi avec fse à faux ou inscription non régulière au 1/10 ; "
+        "une UE non FSE les refuse (30022)."
+    )})
+    noOrganisationPrecedent: Optional[str] = field(default=None, metadata={"description": (
+        "« Numéro de l'organisation précédente » (manuel), une chaîne au contrat (TextType). Le "
+        "manuel n'en dit pas plus ; son lien avec numOrganisation2AnneesScolaires d'EPROM n'est "
+        "pas établi."
+    )})
+    activiteDeFormation: Optional[str] = field(default=None, metadata={"description": (
+        "« O » / « N », « pour préciser si l'UE est une activité de formation ou pas » (manuel). "
+        "Le manuel n'en dit pas plus ; son lien avec activiteFormation de l'organisation EPROM "
+        "n'est pas établi."
+    )})
 
 @dataclass
 class SepsLieuCours:
     """Lieu de cours (LieuCoursType)."""
-    codePostal: Optional[str] = None
-    ville: Optional[str] = None
+    codePostal: Optional[str] = field(default=None, metadata={"description": (
+        "« Code postal de la commune du cours » (manuel), 7 caractères au plus. Il redevient "
+        "codePostalLieuCours, obligatoire, quand l'inscription est réécrite "
+        "(InscriptionInputDataSave.from_inscription) ; le manuel montre aussi l'élément vide, lu "
+        "None."
+    )})
+    ville: Optional[str] = field(default=None, metadata={"description": (
+        "Lieu où est dispensée l'UE (manuel), texte libre ; l'écriture n'envoie que le code "
+        "postal. Le manuel montre aussi l'élément vide, lu None."
+    )})
 
 @dataclass
 class Inscription:
     """Inscription d'un étudiant à une UE (InscriptionType)."""
-    cfNum: str
-    anneeScolaire: Optional[int] = None
-    idEtab: Optional[int] = None
-    idImplantation: Optional[int] = None
-    dateInscription: Optional[str] = None
-    lieuCours: Optional[SepsLieuCours] = None
-    statut: Optional[str] = None                          # "DE" | "AN"
-    ue: Optional[SepsUE] = None
-    specificite: Optional[SepsSpecificite] = None
-    audit: Optional["SepsAudit"] = None
+    cfNum: str = field(metadata={
+        "description": (
+            "Numéro Communauté française de l'étudiant, son identifiant unique dans SEPS : un "
+            "entier puis un code de contrôle de deux chiffres (« [0-9]{1,10}-[0-9]{2} »)."
+        ),
+        "personal_data": True,
+    })
+    anneeScolaire: Optional[int] = field(default=None, metadata={"description": (
+        "Année scolaire de l'inscription, un entier (par exemple 2026) et non « AAAA-AAAA » comme "
+        "dans EPROM ; d'après l'exemple du manuel, l'année où elle commence."
+    )})
+    idEtab: Optional[int] = field(default=None, metadata={"description": (
+        "Identifiant FASE de l'établissement « dans lequel on inscrit » (manuel), l'etabId d'EPROM "
+        "et le critère etab_id de rechercher_inscriptions."
+    )})
+    idImplantation: Optional[int] = field(default=None, metadata={"description": (
+        "Identifiant FASE de l'implantation « dans laquelle on inscrit » (manuel), l'implId "
+        "d'EPROM."
+    )})
+    dateInscription: Optional[str] = field(default=None, metadata={"description": (
+        "Date d'inscription, une chaîne « AAAA-MM-JJ » (DateType, pas xs:date). Celle que "
+        "l'établissement envoie, pas celle de l'enregistrement dans SEPS (audit.dateCreation) : "
+        "une date de septembre a été acceptée en novembre (observé une fois, 2026-11-25)."
+    )})
+    lieuCours: Optional[SepsLieuCours] = field(default=None, metadata={"description": (
+        "Le lieu du cours : code postal et ville. À l'écriture, seul son code postal est envoyé "
+        "(codePostalLieuCours, obligatoire, 30012 s'il est inconnu)."
+    )})
+    statut: Optional[str] = field(default=None, metadata={"description": (
+        "Statut de l'inscription : DE (définitive) ou AN (annulée) ; enum CodeStatut. Pas de "
+        "création au statut AN (30017), pas de modification d'une inscription annulée (30016), "
+        "annulation refusée par 30070, que le manuel rattache au « flag 1/10ième » (UE validée au "
+        "1/10)."
+    )})
+    ue: Optional[SepsUE] = field(default=None, metadata={"description": (
+        "L'UE de l'inscription : noAdministratif et noOrganisation (la formation et l'organisation "
+        "EPROM), avec les données que SEPS en renvoie (libellé, dates, niveau, FSE...)."
+    )})
+    specificite: Optional[SepsSpecificite] = field(default=None, metadata={"description": (
+        "Les spécificités de l'inscription : régularité, droits d'inscription, données FSE, "
+        "admission et sanction. Sans regulier3 ni sanction.ajournement1Session en lecture "
+        "(production, 2026-11-25)."
+    )})
+    audit: Optional["SepsAudit"] = field(default=None, metadata={"description": (
+        "La traçabilité tenue par SEPS : création et dernière modification, date et utilisateur. "
+        "Absent des manuels et du contrat du catalogue ; observé sur chacune des 17 inscriptions "
+        "d'une organisation lues en production (2026-11-24)."
+    )})
 
 
 @dataclass
 class SepsAudit:
     """Traçabilité d'une inscription tenue par le serveur SEPS (AuditType).
 
-    Les dates viennent telles que le serveur les écrit (chaîne ISO, heure
-    locale). Absent du contrat du catalogue, présent dans le contrat en direct.
+    Les dates viennent telles que le serveur les écrit (chaîne ISO, sans
+    fuseau). Absent du contrat du catalogue, présent dans le contrat en direct.
     """
-    dateCreation: Optional[str] = None
-    utilisateurCreation: Optional[str] = None
-    dateModification: Optional[str] = None
-    utilisateurModification: Optional[str] = None
+    dateCreation: Optional[str] = field(default=None, metadata={"description": (
+        "Date et heure de l'enregistrement de l'inscription dans SEPS, chaîne « "
+        "AAAA-MM-JJTHH:MM:SS » sans fuseau (production, 2026-11-24). Une recherche dont la "
+        "dateRequete précède ce jour ne rend pas l'inscription (règle du manuel, observée en "
+        "production pour des inscriptions du 2026-09-30)."
+    )})
+    utilisateurCreation: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Identifiant de l'utilisateur qui a enregistré l'inscription, le même pour toutes les "
+            "inscriptions d'un même envoi (production, 2026-11-24) ; sa nature n'est pas "
+            "documentée."
+        ),
+        "personal_data": True,
+    })
+    dateModification: Optional[str] = field(default=None, metadata={"description": (
+        "Date et heure de la dernière modification, au format de dateCreation. Elle avance aussi "
+        "quand une modification renvoie l'inscription inchangée (production, trois fois, "
+        "2026-11-25)."
+    )})
+    utilisateurModification: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Identifiant de l'utilisateur qui a modifié l'inscription en dernier ; comme "
+            "utilisateurCreation, le même pour un même envoi (production, 2026-11-24), de nature "
+            "non documentée."
+        ),
+        "personal_data": True,
+    })
 
 # ---------------------------------------------------------------------------
 # Modèles Inscription (envoi)
@@ -1254,8 +1856,17 @@ class SepsAudit:
 @dataclass
 class SepsUESave:
     """Unité d'enseignement à envoyer (UEInputType)."""
-    noAdministratif: int
-    noOrganisation: int
+    noAdministratif: int = field(metadata={"description": (
+        "Numéro administratif de l'UE, le numAdmFormation d'EPROM : un entier de 32767 au plus "
+        "(ShortType). Avec noOrganisation, il désigne l'UE ; une UE que SEPS ne connaît pas est "
+        "refusée (30101), des données d'UE absentes ou incomplètes aussi (30100) : "
+        "SepsUEInconnueError dans les deux cas."
+    )})
+    noOrganisation: int = field(metadata={"description": (
+        "Numéro d'organisation de l'UE, le numOrganisation d'EPROM. SEPS apprend les organisations "
+        "d'EPROM avec un délai inconnu : 30101 reçu dix-huit minutes après la déclaration, "
+        "inscription acceptée quinze jours plus tard (production, 2026-11-10 et 2026-11-25)."
+    )})
 
 @dataclass
 class SepsSpecificiteSave:
@@ -1270,18 +1881,69 @@ class SepsSpecificiteSave:
     en production : le service de recherche et l'environnement TQ ne le
     connaissent pas encore (observé le 2026-11-24).
     """
-    regulier1: Optional[str] = None                       # "O" | "N"
-    regulier5: Optional[str] = None                       # "O" | "N"
-    droitInscription: Optional[SepsDroitInscription] = None
-    droitInscriptionSpecifique: Optional[SepsDroitInscriptionSpecifique] = None
-    dureeInoccupation: Optional[str] = None               # C00|C06|C12|C24
-    situationMenage: Optional[str] = None                 # ISOL|SSEM|A1EM|X
-    enfantACharge: Optional[str] = None                   # "O" | "N"
-    difficulteHandicap: Optional[str] = None              # "O" | "N" | "X"
-    difficulteAutre: Optional[str] = None                 # "O" | "N" | "X"
-    admission: Optional[SepsAdmission] = None
-    sanction: Optional[SepsSanction] = None
-    regulier3: Optional[str] = None                       # "O" | "N", enregistrerInscription seulement
+    regulier1: Optional[str] = field(default=None, metadata={"description": (
+        "Régulier au 1er dixième : « O » ou « N ». Absent à la création, il vaut « N », mais « O » "
+        "si l'inscription suit la validation de l'UE au 1/10 (manuel). Figé après cette validation "
+        ": un changement est refusé (30079)."
+    )})
+    regulier5: Optional[str] = field(default=None, metadata={"description": (
+        "Régulier au 5e dixième : « O » ou « N », « N » par défaut à la création (manuel). Figé "
+        "une fois l'UE validée au 5/10 : un changement est refusé (30080)."
+    )})
+    droitInscription: Optional[SepsDroitInscription] = field(default=None, metadata={"description": (
+        "Le droit d'inscription (DI) : indicateurDroitInscription, requis, à « O » s'il doit être "
+        "perçu, avec un montant facultatif ; une exemption passe par exempte "
+        "(indicateurExempteDroitInscription à « O » et motifExemption, C01 à C07), incompatible "
+        "avec un indicateur à « O » (30033, 30034). En modification, un montant omis a été effacé "
+        "(production, vérifié une fois, 2026-11-25)."
+    )})
+    droitInscriptionSpecifique: Optional[SepsDroitInscriptionSpecifique] = field(default=None, metadata={"description": (
+        "Le droit d'inscription spécifique (DIS), réservé selon le manuel aux étudiants hors CEE "
+        "(30023), accepté pourtant à « O » pour des ressortissants de l'UE (production, 2026). "
+        "Omis à la création, il se relit à « N » (observé une fois, 2026-11-25) : l'omettre pour "
+        "un ressortissant de l'UE."
+    )})
+    dureeInoccupation: Optional[str] = field(default=None, metadata={"description": (
+        "Durée d'inoccupation, donnée FSE : « C00 » (moins de 6 mois), « C06 » (6 à 12 mois), « "
+        "C12 » (12 à 24 mois) ou « C24 » (plus de 24 mois). Exigée pour une UE FSE (30021), sauf "
+        "fse à False ou inscription non régulière au 1/10 ; refusée pour une UE non FSE (30022)."
+    )})
+    situationMenage: Optional[str] = field(default=None, metadata={"description": (
+        "Situation du ménage, donnée FSE : « ISOL » (isolé), « SSEM » (ménage sans emploi), « A1EM "
+        "» (au moins une personne du ménage a un emploi) ou « X » (n'accepte pas de préciser). "
+        "Même règle FSE que dureeInoccupation (30021, 30022)."
+    )})
+    enfantACharge: Optional[str] = field(default=None, metadata={"description": (
+        "Enfant à charge, donnée FSE : « O » ou « N ». Même règle FSE que dureeInoccupation "
+        "(30021, 30022)."
+    )})
+    difficulteHandicap: Optional[str] = field(default=None, metadata={"description": (
+        "Difficulté liée à un handicap, donnée FSE : « O », « N » ou « X » (n'accepte pas de "
+        "préciser). Même règle FSE que dureeInoccupation (30021, 30022)."
+    )})
+    difficulteAutre: Optional[str] = field(default=None, metadata={"description": (
+        "Autre difficulté, donnée FSE, dont la nature n'est pas précisée : « O », « N » ou « X » "
+        "(n'accepte pas de préciser). Même règle FSE que dureeInoccupation (30021, 30022)."
+    )})
+    admission: Optional[SepsAdmission] = field(default=None, metadata={"description": (
+        "Le critère d'admission, obligatoire selon le manuel (30025) : codeAdmission « REUSSITE » "
+        "(sans complément), « TITREBEL » (typeEnseignement et titreDelivre), « TITREETR » "
+        "(equivalence), « AUTRE » (valorisationAcquis) ou « AUCUN » (compléments admis non "
+        "documentés). Un complément manquant est refusé (30018), un complément d'un autre code "
+        "aussi (30026 à 30029)."
+    )})
+    sanction: Optional[SepsSanction] = field(default=None, metadata={"description": (
+        "La sanction de l'étudiant dans l'UE, facultative : codeSanction « RE » (réussite, avec "
+        "valorisationAcquisSanction), « AB » (abandon, avec motifAbandon) ou « EH » (échec). "
+        "ajournement1Session, de sens non documenté, n'est jamais rendu par rechercherInscriptions "
+        "(production, 2026-11-25) : le redonner en modification, sinon il est effacé (manuel)."
+    )})
+    regulier3: Optional[str] = field(default=None, metadata={"description": (
+        "Régulier au 3e dixième : « O » ou « N ». Au seul contrat de production d'Enregistrer "
+        "Inscription, absent de TQ ; ni défaut ni verrou documentés, effet non observé. "
+        "rechercherInscriptions ne le rend jamais (production, 2026-11-25) : le redonner en "
+        "modification si l'inscription le porte, sinon il est effacé (manuel)."
+    )})
 
     @classmethod
     def from_specificite(cls, specificite: SepsSpecificite) -> "SepsSpecificiteSave":
@@ -1295,23 +1957,71 @@ class SepsSpecificiteSave:
 @dataclass
 class InscriptionInputSave:
     """Données d'inscription à envoyer (InscriptionInputType)."""
-    dateInscription: str                                   # requis
-    statut: str                                            # requis: "DE" | "AN"
-    anneeScolaire: Optional[int] = None
-    ue: Optional[SepsUESave] = None
-    specificite: Optional[SepsSpecificiteSave] = None
+    dateInscription: str = field(metadata={"description": (
+        "Date d'inscription, requise (30014) : une chaîne « AAAA-MM-JJ » (DateType, pas xs:date). "
+        "Une inscription a été créée avec sa date réelle de septembre pour une UE terminée cinq "
+        "jours plus tôt (production, observé une fois, 2026-11-25)."
+    )})
+    statut: str = field(metadata={"description": (
+        "Statut de l'inscription, requis (30015) : « DE » (définitive) ou « AN » (annulée). Pas de "
+        "création à « AN » (30017) ni de modification d'une inscription annulée (30016) ; "
+        "l'annulation est refusée une fois l'UE validée au 1/10 (30070, selon le manuel)."
+    )})
+    anneeScolaire: Optional[int] = field(default=None, metadata={"description": (
+        "Année scolaire, un entier (2026 par exemple), et non la chaîne « AAAA-AAAA » d'EPROM. "
+        "Facultative au contrat mais obligatoire selon le manuel (30101 si absente) : la donner "
+        "toujours."
+    )})
+    ue: Optional[SepsUESave] = field(default=None, metadata={"description": (
+        "L'UE de l'inscription ; facultative au contrat mais obligatoire selon le manuel (30100 si "
+        "absente). Une seule inscription par étudiant et par UE (30200, "
+        "SepsInscriptionExisteError)."
+    )})
+    specificite: Optional[SepsSpecificiteSave] = field(default=None, metadata={"description": (
+        "Le bloc des spécificités : régularité, droits d'inscription, données FSE, admission et "
+        "sanction. Facultatif au contrat, obligatoire selon le manuel (30025 sans admission). En "
+        "modification, tout champ facultatif omis est effacé (manuel ; vérifié en production sur "
+        "un montant, 2026-11-25)."
+    )})
     # Champs FSE exigés si l'UE est FSE et l'inscription régulière au 1/10
     # (défaut serveur : True). False les rend facultatifs.
-    fse: Optional[bool] = None
+    fse: Optional[bool] = field(default=None, metadata={"description": (
+        "À True, défaut du serveur (manuel 2.4), les données FSE de specificite sont exigées pour "
+        "une UE FSE ; False les rend facultatives. Un booléen, alors que l'UE lue dit « O » ou « N "
+        "» (ue.fse) ; None n'est pas envoyé."
+    )})
 
 @dataclass
 class InscriptionInputDataSave:
     """Données complètes d'inscription à envoyer (InscriptionInputDataType)."""
-    cfNum: str                                             # requis
-    idEtab: int                                            # requis
-    idImplantation: int                                    # requis
-    codePostalLieuCours: str                               # requis
-    inscription: InscriptionInputSave                      # requis
+    cfNum: str = field(metadata={
+        "description": (
+            "Numéro Communauté française de l'étudiant, « [0-9]{1,10}-[0-9]{2} », requis : celui "
+            "que SEPS lui a attribué, rendu par enregistrer_etudiant ou lu par "
+            "rechercher_etudiants. Inconnu : 30011 (SepsEtudiantInconnuError) ; mal formé : 30041."
+        ),
+        "personal_data": True,
+    })
+    idEtab: int = field(metadata={"description": (
+        "Identifiant FASE de l'établissement, requis. Hors du périmètre du certificat (profil "
+        "établissement ou PO) : 30013 « You don't have the right to register in this establishment "
+        "»."
+    )})
+    idImplantation: int = field(metadata={"description": (
+        "Identifiant FASE de l'implantation, requis. mettre_a_jour_inscription garde celui de "
+        "l'inscription lue, sauf id_implantation donné."
+    )})
+    codePostalLieuCours: str = field(metadata={"description": (
+        "Code postal du lieu des cours, requis : une chaîne de 7 caractères au plus ; un code "
+        "inconnu est refusé (30012). L'inscription lue le rend dans lieuCours.codePostal, que "
+        "from_inscription reprend."
+    )})
+    inscription: InscriptionInputSave = field(metadata={"description": (
+        "Les données de l'inscription, requises. modifierInscription efface tout champ facultatif "
+        "omis (manuel 2.4 ; vérifié en production sur un montant, 2026-11-25) : renvoyer "
+        "l'inscription complète, telle que lue (from_inscription), avec les changements, en "
+        "redonnant regulier3 et sanction.ajournement1Session, que la lecture ne rend pas."
+    )})
 
     @classmethod
     def from_inscription(cls, inscription: Inscription) -> "InscriptionInputDataSave":
@@ -1321,6 +2031,12 @@ class InscriptionInputDataSave:
         keeps every field ``rechercher_inscriptions`` returns. It cannot keep
         ``regulier3`` nor ``sanction.ajournement1Session``, which the search
         never returns: set them before writing if the inscription has them.
+
+        Un champ requis à l'envoi que la lecture rend vide (``codePostalLieuCours``
+        d'un ``lieuCours`` vide, ``idImplantation``, ``dateInscription``...) reste
+        ``None`` : ``to_soap_dict`` l'omet et zeep refuse l'envoi avant tout appel
+        (``EtnicValidationError``). Le renseigner avant d'écrire ; vu dans un exemple
+        du manuel, non observé en production.
         """
         ue = inscription.ue
         return cls(
@@ -1353,9 +2069,22 @@ class SepsMessage:
 
     Le message de version du service (``2.4.6``, « version ») n'est jamais repris.
     """
-    niveau: str                                            # "error" | "warning" | "info"
-    code: Optional[str] = None
-    description: Optional[str] = None
+    niveau: str = field(metadata={"description": (
+        "Le niveau du message : « error », « warning » ou « info ». Il ne dit pas si l'écriture "
+        "est acceptée : un refus peut n'arriver qu'en warning (30101, production, 2026-11-10) et "
+        "pyetnic lève alors une SepsEtnicError, si bien qu'un résultat ne porte que les messages "
+        "d'une écriture acceptée."
+    )})
+    code: Optional[str] = field(default=None, metadata={"description": (
+        "Le code du message (10 caractères au plus) : « 201 » ou « 200 » pour un succès, sinon un "
+        "code métier comme « 30051 ». Les tableaux de codes sont dans les specs 10 et 11 de "
+        "pyetnic."
+    )})
+    description: Optional[str] = field(default=None, metadata={"description": (
+        "Le libellé du message, tel que le serveur l'écrit : pour le même 201, « The student is "
+        "registered. » dans le manuel, « L'étudiant est sauvé » en production (2026-11-24). Se "
+        "fier au code."
+    )})
 
 
 @dataclass
@@ -1370,8 +2099,17 @@ class SepsEcritureResult:
             existante), sinon le premier code non bloquant reçu, ou ``None``.
         messages: Tous les messages reçus, version du service exclue.
     """
-    code: Optional[str]
-    messages: List[SepsMessage] = field(default_factory=list)
+    code: Optional[str] = field(metadata={"description": (
+        "Le code qui résume l'écriture : « 201 » (création), « 200 » (modification, ou fusion d'un "
+        "étudiant enregistré par NISS selon le diagramme du manuel, non observée), sinon le "
+        "premier code d'info, sinon le premier code. None sans aucun message, vu pour une création "
+        "et une modification d'inscription (production, 2026-11-25)."
+    )})
+    messages: List[SepsMessage] = field(default_factory=list, metadata={"description": (
+        "Tous les messages reçus, error puis warning puis info, sans celui de la version du "
+        "service (code « 2.4.6 », « version ») ; le champ zone du contrat n'est pas repris. "
+        "avertissements les rend sans les messages 201 et 200 (30051 y reste)."
+    )})
 
     @property
     def avertissements(self) -> List[SepsMessage]:
@@ -1392,8 +2130,18 @@ class EnregistrerEtudiantResult(SepsEcritureResult):
         bis_cree: ``True`` si le serveur a créé un NISS bis (``bisCreated`` à
             ``O``), ``False`` s'il dit que non, ``None`` s'il ne dit rien.
     """
-    etudiant: Optional[Etudiant] = None
-    bis_cree: Optional[bool] = None
+    etudiant: Optional[Etudiant] = field(default=None, metadata={"description": (
+        "L'étudiant tel que le serveur le renvoie, None si la réponse n'en porte pas : cfNum "
+        "(nouveau à la création ; à la fusion que décrit le manuel, celui de la fiche existante), "
+        "rnDetails (version RN ou bis) et cfwbDetails (version établissement). Selon le manuel, "
+        "rnDetails manque pour un doublon tracé (doubleFlag vrai) et sans bis (createBisFlag "
+        "faux)."
+    )})
+    bis_cree: Optional[bool] = field(default=None, metadata={"description": (
+        "True si le serveur a créé un NISS bis (bisCreated « O »), False s'il répond « N », None "
+        "s'il ne dit rien. Le bis se crée en mode DETAILS quand la BCED ne trouve personne et que "
+        "createBisFlag est vrai (défaut) ; « N » est supposé, jamais observé."
+    )})
 
     @property
     def cree(self) -> bool:
@@ -1413,13 +2161,21 @@ class EnregistrerEtudiantResult(SepsEcritureResult):
 @dataclass
 class ModifierEtudiantResult(SepsEcritureResult):
     """Résultat de ``modifier_etudiant``."""
-    etudiant: Optional[Etudiant] = None
+    etudiant: Optional[Etudiant] = field(default=None, metadata={"description": (
+        "L'étudiant après la modification, que la réponse nomme etudiantDetails (type "
+        "EtudiantType) : la version établissement modifiée, avec la version RN si elle existe "
+        "(manuel) ; None si la réponse n'en porte pas."
+    )})
 
 
 @dataclass
 class InscriptionResult(SepsEcritureResult):
     """Résultat de ``enregistrer_inscription`` et ``modifier_inscription``."""
-    inscription: Optional[Inscription] = None
+    inscription: Optional[Inscription] = field(default=None, metadata={"description": (
+        "L'inscription telle que le serveur la renvoie (le type de la lecture, audit compris) ; "
+        "None si la réponse n'en porte pas. Une réponse de modifierInscription portait regulier3, "
+        "vide, que la recherche ne rend jamais (production, 2026-11-25)."
+    )})
 
     @property
     def plus_de_4_ue(self) -> bool:
@@ -1440,8 +2196,32 @@ class SepsNotification:
     arrive sans ``description`` : le contrat n'en prévoit pas pour lui (observé en
     production le 2026-11-24).
     """
-    id: Optional[int] = None
-    cfNum: Optional[str] = None
-    date: Optional[str] = None                            # AAAA-MM-JJ
-    code: Optional[str] = None
-    description: Optional[str] = None
+    id: Optional[int] = field(default=None, metadata={"description": (
+        "Identifiant de la notification, une séquence (xs:unsignedLong), requis au contrat. La "
+        "date de début étant incluse, une notification peut revenir d'un appel à l'autre : id "
+        "permet de dédoublonner."
+    )})
+    cfNum: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Numéro Communauté française de l'étudiant dont la signalétique a changé, requis au "
+            "contrat. Relire l'étudiant par lire_etudiant(cf_num, from_date=date) pour obtenir sa "
+            "signalétique à jour."
+        ),
+        "personal_data": True,
+    })
+    date: Optional[str] = field(default=None, metadata={"description": (
+        "Date du changement, « AAAA-MM-JJ » (xs:date), requise au contrat. Celle de la dernière "
+        "notification traitée sert de date_debut au prochain appel, où elle est incluse ; chacune "
+        "sert de from_date à la relecture de l'étudiant."
+    )})
+    code: Optional[str] = field(default=None, metadata={"description": (
+        "Type de changement, deux chiffres (pattern « \\d{2} » au contrat, sans énumération) : « "
+        "02 » sexe, « 04 » nom ou prénom, « 05 » adresse, « 06 » nationalité, « 07 » NISS, « 08 » "
+        "statut (manuel 2.3, CodeNotification). Prévoir un code non documenté."
+    )})
+    description: Optional[str] = field(default=None, metadata={"description": (
+        "Libellé du changement, facultatif au contrat : une des cinq valeurs de son énumération, "
+        "de la forme « MODIF ETUDIANT:CHANGEMENT ADRESSE ». L'énumération n'a pas de valeur pour "
+        "le code 08 : les deux notifications 08 observées arrivaient sans description (production, "
+        "2026-11-24)."
+    )})

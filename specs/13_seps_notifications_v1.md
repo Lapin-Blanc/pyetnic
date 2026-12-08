@@ -97,7 +97,8 @@ response [0..1]
 | `07` | Changement de NISS | `MODIF ETUDIANT:CHANGEMENT NISS` |
 | `08` | **Changement de statut** | *aucune valeur dans l'énumération* |
 
-> **Code `08`** : documenté par les manuels (l'historique du 2.1.9 porte déjà « Ajout notification code 08 », le 2.3 l'inscrit dans sa liste), mais l'énumération `NotificationDescriptionType` du contrat, inchangée en production au 2026-11-24, n'a que **5 valeurs**. Une notification `08` ne peut donc pas porter de `description` valide selon le contrat : soit elle arrive sans `description`, soit avec une valeur hors énumération. Non observé. Les codes ne sont pas contigus (pas de `01` ni de `03`).
+> **Code `08`** : documenté par les manuels (l'historique du 2.1.9 porte déjà « Ajout notification code 08 », le 2.3 l'inscrit dans sa liste), mais l'énumération `NotificationDescriptionType` du contrat, inchangée en production au 2026-11-24, n'a que **5 valeurs**. Une notification `08` ne peut donc pas porter de `description` valide selon le contrat : soit elle arrive sans `description`, soit avec une valeur hors énumération. Observé en production (2026-11-24) : les deux `08` reçus arrivaient sans
+`description` (voir « Authentification »). Les codes ne sont pas contigus (pas de `01` ni de `03`).
 
 ### Codes de retour (manuel 2.3, §3.1.1.5)
 
@@ -147,7 +148,8 @@ response [0..1]
 ```
 Absence de résultat (§3.1.1.6.2) : `success=false` et un `warning` `30105` « No notification found for etabId : 0 and dateFrom : 2020-02-07 ».
 
-> Aucune observation de production n'est consignée pour ce service.
+> Observations de production (2026-11-24) : voir la section « Authentification » plus haut
+> (X.509 retenu, 41 notifications lues, deux `08` sans `description`, `dateDebut` future).
 
 ---
 
@@ -159,12 +161,18 @@ Absence de résultat (§3.1.1.6.2) : `success=false` et un `warning` `30105` « 
 | `NotificationType` (id, cfNum, date, code, description) | ✓ | ✓ | conforme |
 | `code` | pattern `\d{2}` | énumération de 6 valeurs | pattern libre au contrat |
 | `description` | énumération de 5 valeurs, [0..1] | « obligatoire », 5 valeurs | `08` sans valeur ; cardinalité 0..1 au contrat |
-| Authentification | - | X.509 | page du catalogue : UsernameToken (à confirmer) |
+| Authentification | - | X.509 | page du catalogue : UsernameToken ; X.509 retenu en production (2026-11-24) |
 | Réponse = liste `notification [0..*]` | ✓ | ✓ | conforme |
 
 ---
 
 ## Mapping pyetnic
+
+> **Métadonnées de champ** : chaque champ des modèles pyetnic de ce service porte une `description`
+> en français qui résume cette spec (sens, format, comportement à l'envoi, observations datées), et
+> `personal_data` quand il identifie une personne ; un serveur MCP les montre (convention : « Field
+> metadata » dans `docs/ARCHITECTURE.md`, #63, 2026-12-08). La spec reste la référence : une
+> description qui la contredit est un défaut de la description.
 
 Fonction publique de `pyetnic.seps` :
 

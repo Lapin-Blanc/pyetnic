@@ -417,9 +417,9 @@ Doc A ET Doc 2 approuvés  →  Doc 3 accessible (l'école encode, rien à appro
 
 ## Modèles de données
 
-Chaque champ des modèles de `pyetnic.eprom` porte son sens dans ses métadonnées : une
-`description` en français qui résume la spec du service (sens, phase d'écriture, observations
-datées), et `deprecated` ou `personal_data` quand ils s'appliquent. pydantic les reprend dans ses
+Chaque champ des modèles de `pyetnic.eprom` et de `pyetnic.seps` porte son sens dans ses
+métadonnées : une `description` en français qui résume la spec du service (sens, phase
+d'écriture, observations datées), et `deprecated` ou `personal_data` quand ils s'appliquent. pydantic les reprend dans ses
 schémas JSON, donc un serveur MCP les montre sans catalogue à lui.
 
 ```python

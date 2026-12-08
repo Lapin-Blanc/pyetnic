@@ -16,6 +16,11 @@ that supports `bN` pre-releases).
   une clé tirée au hasard pour chaque processus, et le chemin du certificat SEPS : changer l'un
   d'eux reconstruit le client, comme l'environnement ou l'identifiant. Les mots de passe
   eux-mêmes restent hors de la clé.
+- **Métadonnées de champ des modèles SEPS** (#63) : chaque champ des 30 modèles de
+  `pyetnic.seps` porte une `description` en français tirée des specs 09 à 13 et 15, et
+  `personal_data` quand il identifie une personne (NISS, numéro CFWB, nom, naissance, adresse,
+  nationalité, utilisateurs de l'audit), comme les modèles EPROM depuis 0.3.0b5. Un champ qui
+  contient un modèle imbriqué n'est marqué que si tous les champs de ce modèle le sont.
 - **Noms justes pour trois membres d'énumération** : `CodeSanction.ECHEC`,
   `MotifAbandon.MISE_A_L_EMPLOI` et `MotifAbandon.FORCE_MAJEURE` deviennent les noms des membres
   `EH`, `MEM` et `FMJ` (`CodeSanction("EH").name` vaut désormais `"ECHEC"`) ; les anciens noms

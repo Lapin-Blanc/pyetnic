@@ -84,11 +84,11 @@ This document enumerates every symbol exported from `pyetnic` and classifies it 
 | `Doc1DDroitInscriptionLineSave`, `Doc1DDroitInscriptionListSave` | Write models (`modifier_document_1d`) |
 | `Doc1DDroitInscriptionLineAppr`, `Doc1DDroitInscriptionListAppr` | Approval models; `Doc1DDroitInscriptionListAppr.from_document` |
 
-### Stable - Field metadata (every EPROM model, promoted in 1.0)
+### Stable - Field metadata (every EPROM model, promoted in 1.0; SEPS models since #63)
 
 | Symbol | Notes |
 |---|---|
-| `dataclasses.fields(Model)[i].metadata` of the 41 dataclasses above | `description` on every field, `deprecated: True` and `personal_data: True` where they apply (`docs/ARCHITECTURE.md`, "Field metadata"). The three keys are stable; the texts follow the specs and may change at any version (`docs/BACKWARDS_COMPAT.md`, "Message texts") |
+| `dataclasses.fields(Model)[i].metadata` of the 41 dataclasses above, and of the 30 of `pyetnic.seps` | `description` on every field, `deprecated: True` and `personal_data: True` where they apply (`docs/ARCHITECTURE.md`, "Field metadata"). The three keys are stable; the texts follow the specs and may change at any version (`docs/BACKWARDS_COMPAT.md`, "Message texts") |
 
 ### Stable — Nomenclatures (Enums)
 

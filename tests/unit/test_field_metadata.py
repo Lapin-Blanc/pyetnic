@@ -1,29 +1,35 @@
 """The field metadata convention (docs/ARCHITECTURE.md, "Field metadata").
 
-Every model of ``pyetnic.eprom`` carries, on every field, a ``description`` for the
-tools that read them (pydantic copies it into its JSON schemas, so an MCP server shows
-it), and ``deprecated`` / ``personal_data`` where they apply. The models are taken from
-the public namespace: a model added there fails here until it is described.
+Every model of ``pyetnic.eprom`` and ``pyetnic.seps`` (#63) carries, on every field, a
+``description`` for the tools that read them (pydantic copies it into its JSON schemas, so
+an MCP server shows it), and ``deprecated`` / ``personal_data`` where they apply. The
+models are taken from the public namespaces: a model added there fails here until it is
+described.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import re
 
 import pytest
 
 import pyetnic.eprom as eprom
+import pyetnic.seps as seps
 
 KEYS = {"description", "deprecated", "personal_data"}
 
-DESCRIBED = sorted(
-    (
+def _models(namespace) -> list:
+    return [
         obj
-        for obj in (getattr(eprom, name) for name in eprom.__all__)
+        for obj in (getattr(namespace, name) for name in namespace.__all__)
         if isinstance(obj, type) and dataclasses.is_dataclass(obj)
-    ),
-    key=lambda cls: cls.__name__,
-)
+    ]
+
+
+EPROM_MODELS = _models(eprom)
+SEPS_MODELS = _models(seps)
+DESCRIBED = sorted(set(EPROM_MODELS) | set(SEPS_MODELS), key=lambda cls: cls.__name__)
 
 
 def _flagged(flag: str) -> set[str]:
@@ -36,9 +42,16 @@ def _flagged(flag: str) -> set[str]:
 
 
 def test_every_eprom_model_is_covered():
-    assert len(DESCRIBED) == 41
+    assert len(EPROM_MODELS) == 41
     assert {"OrganisationId", "Organisation", "FormationDocument1", "FormationDocument1D",
-            "FormationDocument2", "FormationDocument3"} <= {cls.__name__ for cls in DESCRIBED}
+            "FormationDocument2", "FormationDocument3"} <= {cls.__name__ for cls in EPROM_MODELS}
+
+
+def test_every_seps_model_is_covered():
+    assert len(SEPS_MODELS) == 30
+    assert not set(SEPS_MODELS) & set(EPROM_MODELS)
+    assert {"Etudiant", "EtudiantDetailsSave", "Inscription", "InscriptionInputDataSave",
+            "InscriptionResult", "SepsNotification"} <= {cls.__name__ for cls in SEPS_MODELS}
 
 
 @pytest.mark.parametrize("model", DESCRIBED, ids=lambda cls: cls.__name__)
@@ -69,7 +82,45 @@ def test_personal_data_marks_every_field_that_identifies_a_person():
         "Doc3EnseignantDetail.noMatEns", "Doc3EnseignantDetail.teNomEns",
         "Doc3EnseignantDetail.tePrenomEns", "Doc3EnseignantDetail.teAbrEns",
         "Doc3EnseignantDetail.teEnseignant", "Doc3EnseignantDetailSave.noMatEns",
-    }
+    } | SEPS_PERSONAL_DATA
+
+
+# NISS, CFWB number, names, sex, birth, death, address, nationality, the users of the audit;
+# a field holding a nested model only when every field of that model is flagged.
+SEPS_PERSONAL_DATA = {
+        "Etudiant.cfNum", "Etudiant.cfwbDetails", "Etudiant.rnDetails", "EtudiantDetails.adresse",
+        "EtudiantDetails.autrePrenom", "EtudiantDetails.codeNationalite", "EtudiantDetails.deces",
+        "EtudiantDetails.naissance", "EtudiantDetails.niss", "EtudiantDetails.nom",
+        "EtudiantDetails.prenom", "EtudiantDetails.sexe", "EtudiantDetailsSave.adresse",
+        "EtudiantDetailsSave.autrePrenom", "EtudiantDetailsSave.codeNationalite",
+        "EtudiantDetailsSave.deces", "EtudiantDetailsSave.naissance", "EtudiantDetailsSave.niss",
+        "EtudiantDetailsSave.nom", "EtudiantDetailsSave.prenom", "EtudiantDetailsSave.sexe",
+        "Inscription.cfNum", "InscriptionInputDataSave.cfNum", "SepsAdresse.boite",
+        "SepsAdresse.codePays", "SepsAdresse.codePostal", "SepsAdresse.extension",
+        "SepsAdresse.localite", "SepsAdresse.localiteExtension", "SepsAdresse.numero",
+        "SepsAdresse.rue", "SepsAdresseSave.boite", "SepsAdresseSave.codePays",
+        "SepsAdresseSave.codePostal", "SepsAdresseSave.extension", "SepsAdresseSave.localite",
+        "SepsAdresseSave.localiteExtension", "SepsAdresseSave.numero", "SepsAdresseSave.rue",
+        "SepsAudit.utilisateurCreation", "SepsAudit.utilisateurModification", "SepsDeces.date",
+        "SepsLocalite.code", "SepsLocalite.description", "SepsNaissance.codePays",
+        "SepsNaissance.date", "SepsNaissance.localite", "SepsNaissanceSave.codePays",
+        "SepsNaissanceSave.date", "SepsNaissanceSave.localite", "SepsNotification.cfNum",
+}
+
+
+def test_a_container_is_flagged_only_when_its_whole_model_is():
+    checked = 0
+    for model in SEPS_MODELS:
+        for field in dataclasses.fields(model):
+            nested = [cls for cls in SEPS_MODELS if re.search(rf"\b{cls.__name__}\b", str(field.type))]
+            if not nested:
+                continue
+            assert len(nested) == 1, f"{model.__name__}.{field.name}"
+            whole = all(f.metadata.get("personal_data") for f in dataclasses.fields(nested[0]))
+            name = f"{model.__name__}.{field.name}"
+            assert bool(field.metadata.get("personal_data")) == whole, name
+            checked += 1
+    assert checked >= 20
 
 
 def test_an_inherited_field_redeclared_for_its_description_keeps_its_place():

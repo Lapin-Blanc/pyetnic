@@ -282,6 +282,12 @@ Ceux d'`enregistrerEtudiant` (manuel 2.3, §3.3.2.3.2 renvoie au §3.3.1.3.2). C
 
 ## Mapping pyetnic
 
+> **Métadonnées de champ** : chaque champ des modèles pyetnic de ce service porte une `description`
+> en français qui résume cette spec (sens, format, comportement à l'envoi, observations datées), et
+> `personal_data` quand il identifie une personne ; un serveur MCP les montre (convention : « Field
+> metadata » dans `docs/ARCHITECTURE.md`, #63, 2026-12-08). La spec reste la référence : une
+> description qui la contredit est un défaut de la description.
+
 Fonctions publiques de `pyetnic.seps` (construction, `docs/PUBLIC_API_SURFACE.md`) :
 
 ```python

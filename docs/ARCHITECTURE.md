@@ -203,9 +203,10 @@ metadata gives tools that build schemas (pydantic, an MCP server) what they need
 pydantic reads a stdlib dataclass as it is. Moving to Pydantic models would change every
 model's construction and equality, a 2.0 change at least.
 
-### Field metadata (2026-11-29, every EPROM model)
+### Field metadata (2026-11-29 for EPROM, 2026-12-08 for SEPS, #63)
 The meaning of a field lives next to it, for tools that read models (an MCP server first):
-each field of the 41 models of `pyetnic.eprom` carries `dataclasses.field(metadata=...)` with
+each field of the 41 models of `pyetnic.eprom` and the 30 of `pyetnic.seps` carries
+`dataclasses.field(metadata=...)` with
 
 - `description`: one to three sentences in French (English up to 0.3.0b6, #66), the meaning,
   the workflow phase that makes the field writable, the dated observations a reader of the
@@ -213,7 +214,11 @@ each field of the 41 models of `pyetnic.eprom` carries `dataclasses.field(metada
   (Doc A, Documents 1 to 3, approval by the administration, "la vérification");
 - `deprecated: True` for a field the manual says is no longer used;
 - `personal_data: True` for a field that identifies a person, directly or not (the teachers of
-  the Document 3, every `teUserMaj`).
+  the Document 3, every `teUserMaj`; in SEPS, the NISS, the CFWB number, names, sex, birth,
+  death, address, nationality, the users of the audit). A field holding a nested model is
+  flagged only when every field of that model is (`EtudiantDetails.adresse`, not
+  `InscriptionResult.inscription`). A sensitive value that identifies nobody (a result, the
+  FSE data) is not flagged: the convention has no key for it.
 
 `description` and `deprecated` are JSON Schema names: pydantic copies them into the schemas it
 builds from a stdlib dataclass, so the MCP SDK (2.3) publishes them for a dataclass nested in a
@@ -225,8 +230,9 @@ not change construction, equality or `to_soap_dict`, and `help()` or an editor d
 it, so the docstrings stay. A subclass redeclares an inherited field to give it another
 description (`Organisation`'s three document statuses, always `None`): the field keeps its
 position. `tests/unit/test_field_metadata.py` holds every dataclass exported by
-`pyetnic.eprom` to the convention and pins the fields flagged `deprecated` and `personal_data`;
-the SEPS models are not described yet.
+`pyetnic.eprom` and `pyetnic.seps` to the convention and pins the fields flagged `deprecated`
+and `personal_data`. The SEPS descriptions were written and then reviewed against specs 09 to
+13 and 15 by one reader per family (student, inscription read, writes and results).
 
 ## Known Limitations
 
