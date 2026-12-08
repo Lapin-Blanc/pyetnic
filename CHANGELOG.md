@@ -8,6 +8,16 @@ version suivent la [PEP 440](https://peps.python.org/pep-0440/) (une variante po
 
 ## [Unreleased]
 
+### Added
+
+- **Métadonnée `sensitive_data`** : une quatrième clé de métadonnée de champ marque une donnée
+  sensible qui n'identifie personne à elle seule, et qu'un consommateur voudra peut-être
+  masquer comme une donnée personnelle. Treize champs SEPS la portent : les données FSE de
+  `SepsSpecificite` et `SepsSpecificiteSave` (`difficulteHandicap` est une donnée de santé au
+  sens du RGPD), `SepsSanction.statutFinFormation` et les deux motifs d'exemption (handicap,
+  revenu d'intégration, réfugié, CPAS). Jamais avec `personal_data`. Ajout compatible : pydantic
+  ignore la clé, et un consommateur la lit s'il le veut.
+
 ## [1.0.0] - 2026-12-08
 
 Première version stable : l'API publique est gelée jusqu'à 2.0 (`docs/BACKWARDS_COMPAT.md`,
