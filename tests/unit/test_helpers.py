@@ -1,4 +1,4 @@
-"""Unit tests for pyetnic.services._helpers."""
+"""Tests unitaires de ``pyetnic.services._helpers``."""
 
 from dataclasses import dataclass, field
 from typing import List, Optional
@@ -89,7 +89,7 @@ class TestToSoapDict:
             to_soap_dict(_SimpleModel)
 
     def test_empty_dataclass_all_none(self):
-        """A dataclass where every field is None produces an empty dict."""
+        """Une dataclass dont chaque champ vaut None donne un dict vide."""
         @dataclass
         class _AllOptional:
             a: Optional[int] = None
@@ -99,7 +99,7 @@ class TestToSoapDict:
         assert result == {}
 
     def test_preserves_zero_and_empty_string(self):
-        """Zero, empty string, and False are NOT None — they must be preserved."""
+        """Zéro, la chaîne vide et False ne sont PAS None : ils doivent être conservés."""
         @dataclass
         class _FalsyValues:
             count: int = 0
@@ -110,7 +110,7 @@ class TestToSoapDict:
         assert result == {'count': 0, 'name': '', 'flag': False}
 
     def test_with_real_doc1_save_model(self):
-        """Smoke test with an actual pyetnic model."""
+        """Test de fumée avec un vrai modèle pyetnic."""
         from pyetnic.services.models import (
             Doc1PopulationLineSave,
             Doc1PopulationListSave,
@@ -150,7 +150,7 @@ class TestOrganisationRequestId:
         }
 
     def test_excludes_implid(self):
-        """The critical business rule: implId must NOT be in the output."""
+        """La règle métier critique : implId ne doit PAS figurer dans le résultat."""
         org_id = OrganisationId(
             anneeScolaire="2024-2025",
             etabId=1234,
@@ -162,7 +162,7 @@ class TestOrganisationRequestId:
         assert 'implId' not in result
 
     def test_result_has_exactly_4_keys(self):
-        """Guard against accidental additions to the output."""
+        """Garde-fou contre un ajout accidentel au résultat."""
         org_id = OrganisationId(
             anneeScolaire="2024-2025",
             etabId=1234,
@@ -197,16 +197,16 @@ class TestAsList:
         assert _as_list([]) == []
 
     def test_single_element_list_stays_list(self):
-        """A list with one element must NOT be unwrapped."""
+        """Une liste d'un seul élément ne doit PAS être dépliée."""
         items = [{'name': 'A'}]
         assert _as_list(items) == [{'name': 'A'}]
 
     def test_str_treated_as_scalar_not_char_split(self):
-        """A bare str (single simple-typed element) must be wrapped, not split.
+        """Un str nu (un seul élément de type simple) est mis en liste, pas découpé.
 
-        zeep returns a bare ``str`` when a repeated simple-typed element occurs
-        once (e.g. a single ``autrePrenom``). ``list('Karim')`` would explode
-        into individual characters — the bug this guard prevents.
+        zeep renvoie un ``str`` nu quand un élément répétable de type simple n'apparaît
+        qu'une fois (par exemple un seul ``autrePrenom``). ``list('Karim')`` le
+        découperait en caractères isolés : c'est le bogue que ce garde-fou empêche.
         """
         assert _as_list('Karim') == ['Karim']
 

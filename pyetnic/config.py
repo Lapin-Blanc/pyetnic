@@ -1,18 +1,18 @@
-"""Centralized configuration for ETNIC services.
+"""Configuration centralisée des services ETNIC.
 
-Config attributes are resolved lazily (on access, not at import time).
-This allows integrators (e.g. Django) to set credentials programmatically
-before the first SOAP call, without manipulating os.environ before import.
+Les attributs de Config se résolvent paresseusement (à l'accès, pas à l'import).
+Un intégrateur (Django par exemple) peut ainsi fixer les identifiants par
+programme avant le premier appel SOAP, sans toucher à os.environ avant l'import.
 
-Usage:
+Usage :
     from pyetnic.config import Config
 
-    # Override credentials programmatically
+    # Fixer les identifiants par programme
     Config.ENV = "prod"
     Config.USERNAME = "my_user"
     Config.PASSWORD = "my_pass"
 
-    # Or rely on .env / os.environ (loaded lazily on first access)
+    # Ou s'en remettre à .env / os.environ (chargés au premier accès)
 """
 
 from __future__ import annotations
@@ -24,19 +24,19 @@ from typing import Any, Callable, NamedTuple, Optional
 logger = logging.getLogger(__name__)
 
 def _load_dotenv_compat() -> None:
-    """Load .env without crashing on legacy Windows encodings."""
+    """Charge .env sans planter sur les anciens encodages Windows."""
     from dotenv import load_dotenv
 
     try:
         load_dotenv(encoding="utf-8")
         return
     except UnicodeDecodeError:
-        logger.warning("Could not decode .env as UTF-8. Retrying with cp1252.")
+        logger.warning("Impossible de décoder .env en UTF-8. Nouvel essai en cp1252.")
 
     try:
         load_dotenv(encoding="cp1252")
     except UnicodeDecodeError:
-        logger.warning("Could not decode .env as cp1252. Skipping .env loading.")
+        logger.warning("Impossible de décoder .env en cp1252. Le fichier .env n'est pas chargé.")
 
 
 class ServiceConfig(NamedTuple):
@@ -47,10 +47,11 @@ class ServiceConfig(NamedTuple):
 
 
 # ---------------------------------------------------------------------------
-# Mapping: Config attribute name → (env var name, default value, caster)
-# USERNAME and PASSWORD are dynamic (depend on ENV) and handled separately.
-# The caster is applied only to values read from the environment; explicit
-# overrides (``Config.X = value``) are stored as-is.
+# Correspondance : attribut de Config → (variable d'environnement, valeur par défaut,
+# convertisseur). USERNAME et PASSWORD sont dynamiques (ils dépendent de ENV) et
+# traités à part. Le convertisseur ne s'applique qu'aux valeurs lues dans
+# l'environnement ; une valeur fixée explicitement (``Config.X = value``) est gardée
+# telle quelle.
 # ---------------------------------------------------------------------------
 _SIMPLE_ENV_MAP: dict[str, tuple[str, Optional[str], Optional[Callable[[str], Any]]]] = {
     "ENV": ("ENV", "dev", None),
@@ -59,8 +60,9 @@ _SIMPLE_ENV_MAP: dict[str, tuple[str, Optional[str], Optional[Callable[[str], An
     "IMPL_ID": ("DEFAULT_IMPLID", None, int),
     "SEPS_PFX_PATH": ("SEPS_PFX_PATH", None, None),
     "SEPS_PFX_PASSWORD": ("SEPS_PFX_PASSWORD", None, None),
-    # Connections each service's HTTP pool keeps; None means requests' default, 10. Raise it
-    # above the number of threads calling one service at once (see soap_client._pool_maxsize).
+    # Connexions que garde le pool HTTP de chaque service ; None vaut la valeur par défaut de
+    # requests, 10. À relever au-delà du nombre de threads qui appellent un même service en
+    # même temps (voir soap_client._pool_maxsize).
     "POOL_MAXSIZE": ("PYETNIC_POOL_MAXSIZE", None, int),
 }
 
@@ -68,38 +70,38 @@ _ALL_CONFIG_ATTRS = {*_SIMPLE_ENV_MAP, "USERNAME", "PASSWORD", "SERVICES"}
 
 
 class _ConfigMeta(type):
-    """Metaclass enabling lazy resolution of Config attributes.
+    """Métaclasse qui résout paresseusement les attributs de Config.
 
-    Attribute reads go through __getattr__ (since no class-level attrs exist).
-    Writes via ``Config.FOO = val`` store into ``_overrides`` so the next read
-    returns the override instead of hitting os.environ.
+    La lecture d'un attribut passe par __getattr__ (la classe n'en définit aucun).
+    Une écriture ``Config.FOO = val`` va dans ``_overrides`` : la lecture suivante
+    rend cette valeur au lieu de consulter os.environ.
     """
 
     _overrides: dict[str, Any] = {}
     _dotenv_loaded: bool = False
 
-    # -- dotenv handling ----------------------------------------------------
+    # -- chargement de .env -------------------------------------------------
 
     def _ensure_dotenv(cls) -> None:
-        """Load .env lazily on first attribute access."""
+        """Charge .env au premier accès à un attribut."""
         if not _ConfigMeta._dotenv_loaded:
             _load_dotenv_compat()
             _ConfigMeta._dotenv_loaded = True
 
-    # -- attribute protocol -------------------------------------------------
+    # -- accès aux attributs ------------------------------------------------
 
     def __getattr__(cls, name: str) -> Any:
         if name not in _ALL_CONFIG_ATTRS:
             raise AttributeError(f"type object 'Config' has no attribute {name!r}")
 
-        # 1. Explicit override wins
+        # 1. Une valeur fixée explicitement l'emporte
         if name in _ConfigMeta._overrides:
             return _ConfigMeta._overrides[name]
 
-        # 2. Ensure .env is loaded
+        # 2. .env doit être chargé
         cls._ensure_dotenv()
 
-        # 3. Dynamic attrs
+        # 3. Attributs dynamiques
         if name == "USERNAME":
             return os.getenv(f"{cls.ENV.upper()}_USERNAME")
         if name == "PASSWORD":
@@ -107,16 +109,16 @@ class _ConfigMeta(type):
         if name == "SERVICES":
             return cls._build_services()
 
-        # 4. Simple env lookup
+        # 4. Lecture simple de l'environnement
         env_var, default, caster = _SIMPLE_ENV_MAP[name]
         value: Any = os.getenv(env_var, default)
         if value is not None and caster is not None:
             try:
                 value = caster(value)
             except (ValueError, TypeError):
-                # Bad env values (e.g. empty string for int) return None
-                # rather than crash at import time. Config.validate() will
-                # flag the missing value if needed.
+                # Une valeur d'environnement invalide (une chaîne vide pour un
+                # int, par exemple) donne None au lieu de planter à l'import.
+                # Config.validate() signalera la valeur manquante s'il le faut.
                 value = None
         return value
 
@@ -128,20 +130,20 @@ class _ConfigMeta(type):
 
 
 class Config(metaclass=_ConfigMeta):
-    """Centralized application configuration.
+    """Configuration centralisée de l'application.
 
-    All attributes are resolved lazily on access.  You can override any
-    attribute with a simple assignment (``Config.USERNAME = "foo"``).
+    Tous les attributs se résolvent paresseusement, à l'accès. Une simple
+    affectation remplace n'importe lequel (``Config.USERNAME = "foo"``).
     """
 
     @classmethod
     def load_from_dotenv(cls) -> None:
-        """Explicitly load .env file.  Idempotent — safe to call multiple times."""
+        """Charge explicitement le fichier .env. Idempotente : s'appelle sans risque plusieurs fois."""
         cls._ensure_dotenv()
 
     @classmethod
     def validate(cls) -> bool:
-        """Validate required environment variables."""
+        """Vérifie que les variables d'environnement requises sont présentes."""
         missing = []
 
         if not cls.USERNAME:
@@ -150,30 +152,31 @@ class Config(metaclass=_ConfigMeta):
             missing.append(f"{cls.ENV.upper()}_PASSWORD")
 
         if missing:
-            logger.warning("Missing environment variables: %s", ", ".join(missing))
+            logger.warning("Variables d'environnement manquantes : %s", ", ".join(missing))
             return False
 
         return True
 
     @classmethod
     def get_verify_ssl(cls) -> bool:
-        """Return whether TLS certificates are verified: always, since 0.3.0.
+        """Indique si les certificats TLS sont vérifiés : toujours, depuis 0.3.0.
 
-        Every service, EPROM and SEPS, is now called on the ETNIC gateway
-        (``ws.etnic.be`` / ``ws-tq.etnic.be``), whose certificates chain to a
-        public CA in both environments. The older EPROM hosts
-        (``services-web(.tq).etnic.be:11443``) required verification to be
-        turned off on TQ.
+        Tous les services, EPROM comme SEPS, s'appellent désormais sur la
+        passerelle ETNIC (``ws.etnic.be`` / ``ws-tq.etnic.be``), dont les
+        certificats remontent à une autorité de certification publique dans les
+        deux environnements. Les anciens hôtes EPROM
+        (``services-web(.tq).etnic.be:11443``) obligeaient à couper la
+        vérification sur TQ.
         """
         return True
 
     @classmethod
     def _build_services(cls) -> dict[str, ServiceConfig]:
-        """Build the SERVICES dict based on the current ENV value.
+        """Construit le dictionnaire SERVICES d'après la valeur courante de ENV.
 
-        The endpoints are those the SOA catalogue announces, on the ETNIC
-        gateway (``ws.etnic.be`` in production, ``ws-tq.etnic.be`` on TQ);
-        ``tools/refresh_contracts.py`` reports any difference.
+        Les points d'accès sont ceux qu'annonce le catalogue SOA, sur la
+        passerelle ETNIC (``ws.etnic.be`` en production, ``ws-tq.etnic.be`` sur
+        TQ) ; ``tools/refresh_contracts.py`` signale tout écart.
         """
         env = cls.ENV
         return {
@@ -241,6 +244,6 @@ class Config(metaclass=_ConfigMeta):
 
     @classmethod
     def _reset(cls) -> None:
-        """Reset all overrides and dotenv state.  For testing only."""
+        """Efface les valeurs fixées et l'état du chargement de .env. Réservé aux tests."""
         _ConfigMeta._overrides.clear()
         _ConfigMeta._dotenv_loaded = False

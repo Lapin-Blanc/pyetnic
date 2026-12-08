@@ -56,5 +56,5 @@ pyetnic = [
 ]
 
 [tool.pytest.ini_options]
-# Warning normal en mode dev (ENV=dev) : SSL désactivé pour les serveurs TQ
+# Avertissement normal en mode dev (ENV=dev) : SSL désactivé pour les serveurs TQ
 filterwarnings = ["ignore::urllib3.exceptions.InsecureRequestWarning"]

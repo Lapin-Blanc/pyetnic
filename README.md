@@ -99,10 +99,10 @@ Un réglage changé en cours de route (environnement, identifiant, mot de passe,
 
 `pyetnic` expose deux namespaces publics :
 
-- **`pyetnic.eprom`** — services EPROM (Enseignement de Promotion Sociale) : formations, organisations, documents 1/2/3.
+- **`pyetnic.eprom`** - services EPROM (Enseignement de Promotion Sociale) : formations, organisations, documents 1/2/3.
   Authentification : WSSE UsernameToken (credentials dev ou prod).
 
-- **`pyetnic.seps`** — services SEPS (registre des étudiants CFWB).
+- **`pyetnic.seps`** - services SEPS (registre des étudiants CFWB).
   Authentification : certificat X509 (PFX). Production uniquement.
   Nécessite `pip install pyetnic[seps]`.
 
@@ -136,7 +136,7 @@ for formation in result:
         print(
             f"F{org.id.numAdmFormation}/org{org.id.numOrganisation}",
             org.dateDebutOrganisation, "→", org.dateFinOrganisation,
-            org.statutDocumentOrganisation.statut if org.statutDocumentOrganisation else "—",
+            org.statutDocumentOrganisation.statut if org.statutDocumentOrganisation else "-",
         )
 ```
 
@@ -182,7 +182,7 @@ org = creer_organisation(
 ok = supprimer_organisation(org_id)
 ```
 
-### Document 1 — Population
+### Document 1 - Population
 
 ```python
 from pyetnic.eprom import lire_document_1, modifier_document_1, approuver_document_1
@@ -237,7 +237,7 @@ modifier_document_1d(org_id, Doc1DDroitInscriptionListSave([
 ]))
 ```
 
-### Document 2 — Périodes d'activités
+### Document 2 - Périodes d'activités
 
 ```python
 from pyetnic.eprom import lire_document_2, modifier_document_2
@@ -251,7 +251,7 @@ liste_save = Doc2ActiviteEnseignementListSave(activiteEnseignement=[
 doc2 = modifier_document_2(org_id, activite_enseignement_liste=liste_save)
 ```
 
-### Document 3 — Attributions d'enseignants
+### Document 3 - Attributions d'enseignants
 
 ```python
 from pyetnic.eprom import (
@@ -287,7 +287,7 @@ from pyetnic.eprom import ajouter_attributions_document_3
 doc3 = ajouter_attributions_document_3(org_id, liste_save)
 ```
 
-### SEPS — Recherche et enregistrement d'étudiants
+### SEPS - Recherche et enregistrement d'étudiants
 
 > **Prérequis :** `pip install pyetnic[seps]` + certificat `.pfx` fourni par ETNIC (IAM-PROD).
 > Ces services fonctionnent **uniquement en production** (`ws.etnic.be`).
@@ -340,7 +340,7 @@ resultat = mettre_a_jour_etudiant("12345678-01", EtudiantDetailsSave(
 # par exemple EtudiantDetailsSave.from_details(lire_etudiant(cf).cfwbDetails).
 ```
 
-### SEPS — Inscriptions
+### SEPS - Inscriptions
 
 ```python
 from pyetnic.seps import (
@@ -457,7 +457,7 @@ org_id = OrganisationId(
 | `statutDocumentDroitsInscription` | Statut du Document droits d'inscription |
 | `statutDocumentAttributions` | Statut du Document 3 |
 
-`Organisation` (retourné par `lire_organisation`) hérite de `OrganisationApercu` et ajoute les champs métier complets. Note : les champs `statutDocument*` sont toujours `None` dans `Organisation` — ils ne sont disponibles que via `lister_formations`.
+`Organisation` (retourné par `lire_organisation`) hérite de `OrganisationApercu` et ajoute les champs métier complets. Note : les champs `statutDocument*` sont toujours `None` dans `Organisation` : ils ne sont disponibles que via `lister_formations`.
 
 ---
 
@@ -636,4 +636,4 @@ Le certificat TLS est vérifié dans les deux environnements.
 
 ## Licence
 
-MIT — voir [LICENSE](LICENSE)
+MIT - voir [LICENSE](LICENSE)

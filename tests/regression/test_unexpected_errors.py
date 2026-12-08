@@ -1,9 +1,10 @@
-"""Regression tests verifying that unexpected exceptions propagate.
+"""Tests de régression : les exceptions inattendues se propagent.
 
-Before phase 1.5, ``FormationsListeService`` had ``except Exception``
-clauses that swallowed parser bugs (KeyError, TypeError, ...) and
-turned them into ``FormationsListeResult(success=False, ...)``. That
-masked real bugs. Now these exceptions propagate with full traceback.
+Avant la phase 1.5, ``FormationsListeService`` avait des clauses
+``except Exception`` qui avalaient les bogues du parseur (KeyError,
+TypeError...) et les changeaient en ``FormationsListeResult(success=False, ...)``,
+ce qui masquait de vrais bogues. Désormais ces exceptions se propagent avec
+leur trace complète.
 """
 
 import pytest
@@ -12,8 +13,8 @@ from pyetnic.eprom import lister_formations, lister_formations_organisables
 
 
 def test_lister_formations_propagates_keyerror_from_parser(mock_soap_call):
-    """A malformed response (missing 'success') must raise KeyError, not be
-    wrapped in FormationsListeResult(success=False).
+    """Une réponse malformée (sans 'success') doit lever KeyError, pas être
+    enveloppée dans FormationsListeResult(success=False).
     """
     mock_soap_call.return_value = {"body": {}}
     with pytest.raises(KeyError):

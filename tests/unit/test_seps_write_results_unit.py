@@ -1,9 +1,9 @@
-"""SEPS writes return the server's code and messages (issue #21).
+"""Les écritures SEPS renvoient le code et les messages du serveur (issue #21).
 
-Answers follow the ETNIC manuals' examples (Enregistrer Étudiants 2.3,
-Enregistrer Inscriptions 2.4) and what production answered on 2026-11-24
-(enregistrerEtudiant by NISS: info 201 "L'étudiant est sauvé" + version info).
-Identifiers are fictitious.
+Les réponses suivent les exemples des manuels ETNIC (Enregistrer Étudiants 2.3,
+Enregistrer Inscriptions 2.4) et ce que la production a répondu le 2026-11-24
+(enregistrerEtudiant par NISS : info 201 « L'étudiant est sauvé » + info de version).
+Les identifiants sont fictifs.
 """
 
 from __future__ import annotations
@@ -122,7 +122,7 @@ class TestInscription:
         assert result.plus_de_4_ue is False
 
     def test_manual_example_without_message(self, monkeypatch):
-        """The manual's successful enregistrerInscription carries no message at all."""
+        """L'enregistrerInscription réussi du manuel ne porte aucun message."""
         result = inscrire(monkeypatch, answer(response={"inscription": INSCRIPTION}))
         assert (result.code, result.messages) == (None, [])
         assert result.inscription.cfNum == "1234567-89"

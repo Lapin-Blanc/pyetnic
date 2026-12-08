@@ -1,4 +1,4 @@
-"""Services SEPS — Inscriptions (recherche et enregistrement)."""
+"""Services SEPS - Inscriptions (recherche et enregistrement)."""
 
 import logging
 from typing import List, Optional
@@ -18,8 +18,8 @@ from .seps_errors import SepsNotFoundError, check_seps_response, primary_code, s
 
 logger = logging.getLogger(__name__)
 
-# rechercherInscriptions answers "no inscription found" with these codes
-# (30103 as a warning in production): an empty list, not an error.
+# rechercherInscriptions répond « aucune inscription trouvée » par ces codes
+# (30103 en avertissement en production) : une liste vide, pas une erreur.
 _RECHERCHE_NOT_FOUND_CODES = frozenset({"30102", "30103"})
 
 
@@ -277,12 +277,13 @@ class InscriptionsService:
         self,
         inscription_input_data: InscriptionInputDataSave,
     ) -> InscriptionResult:
-        """Modify an existing inscription.
+        """Modifie une inscription existante.
 
-        An optional field left out is **erased** by the server, and a field
-        required at creation stays required: send the complete inscription, as
-        read, with the changes applied (``InscriptionInputDataSave.from_inscription``),
-        or use :func:`mettre_a_jour_inscription`, which does it.
+        Un champ facultatif omis est **effacé** par le serveur, et un champ
+        obligatoire à la création le reste : envoyer l'inscription complète,
+        telle que lue, avec les changements appliqués
+        (``InscriptionInputDataSave.from_inscription``), ou employer
+        :func:`mettre_a_jour_inscription`, qui le fait.
 
         Args:
             inscription_input_data: L'inscription complète, avec les changements.
@@ -324,27 +325,27 @@ class InscriptionsService:
         id_implantation: Optional[int] = None,
         fse: Optional[bool] = None,
     ) -> InscriptionResult:
-        """Modify an inscription, keeping every field not given.
+        """Modifie une inscription en gardant chaque champ non fourni.
 
-        Finds the inscription of the student in the UE with
-        :func:`rechercher_inscriptions`, applies the changes given (in
-        ``specificite``, the fields that are not ``None``; a nested
-        ``droitInscription``, ``admission`` or ``sanction`` given replaces the
-        one read as a whole), and sends the complete inscription with
+        Retrouve l'inscription de l'étudiant dans l'UE avec
+        :func:`rechercher_inscriptions`, applique les changements fournis (dans
+        ``specificite``, les champs qui ne sont pas ``None`` ; un objet imbriqué
+        fourni, ``droitInscription``, ``admission`` ou ``sanction``, remplace en
+        entier celui qui a été lu), puis envoie l'inscription complète avec
         :func:`modifier_inscription`.
 
         .. warning::
-           ``rechercherInscriptions`` never returns ``regulier3`` nor
-           ``sanction.ajournement1Session`` (production, 2026-11-25): the merge
-           cannot keep them. Give them in ``specificite`` when the inscription
-           has them, or the server erases them.
+           ``rechercherInscriptions`` ne rend jamais ``regulier3`` ni
+           ``sanction.ajournement1Session`` (production, 2026-11-25) : la fusion
+           ne peut pas les garder. Les fournir dans ``specificite`` quand
+           l'inscription les porte, sinon le serveur les efface.
 
-        The server accepts an unchanged inscription without any message (no
-        30443, production, 2026-11-25): an empty change still writes.
+        Le serveur accepte une inscription inchangée sans aucun message (pas de
+        30443, production, 2026-11-25) : un changement vide écrit quand même.
 
         Raises:
-            SepsNotFoundError: no inscription of this student in this UE.
-            ValueError: several inscriptions match.
+            SepsNotFoundError: aucune inscription de cet étudiant dans cette UE.
+            ValueError: plusieurs inscriptions correspondent.
         """
         found = [
             inscription

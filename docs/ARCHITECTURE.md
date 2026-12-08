@@ -1,263 +1,297 @@
-# pyetnic — Architecture
+# pyetnic - Architecture
 
-This document records the architectural decisions of the library. For the business rules
-and ETNIC contracts, see `docs/SPEC.md`. Audit ids (`D1`, `D6`...) and sprint numbers
-below resolve in tag `refactoring-records`: see "History" in `docs/SOURCES.md`.
+Ce document consigne les décisions d'architecture de la bibliothèque. Pour les règles métier
+et les contrats ETNIC, voir `docs/SPEC.md`. Les identifiants d'audit (`D1`, `D6`...) et les
+numéros de sprint cités plus bas se résolvent dans l'étiquette `refactoring-records` : voir
+« Historique » dans `docs/SOURCES.md`.
 
-## Layering
+## Couches
 
 ```
-config → soap_client → services → public namespaces (eprom, seps)
+config → soap_client → services → espaces de noms publics (eprom, seps)
 ```
 
-- `config.py` — lazy `Config` (credentials, endpoints, env).
-- `soap_client.py` — `SoapClientManager` (one zeep client per service, WSSE/X509 auth).
-- `services/` — internal service classes + dataclasses (`models.py`). Not imported directly.
-- `eprom/`, `seps/` — public namespaces re-exporting the stable API.
+- `config.py` - `Config` paresseuse (identifiants de connexion, points d'accès, environnement).
+- `soap_client.py` - `SoapClientManager` (un client zeep par service, authentification WSSE/X509).
+- `services/` - classes de service internes et dataclasses (`models.py`). Jamais importés directement.
+- `eprom/`, `seps/` - espaces de noms publics qui réexportent l'API stable.
 
-## Scope Boundary
+## Périmètre
 
-pyetnic is a **contract-fidelity layer**, not a business layer. It accumulates business
-*knowledge* in its documentation (`specs/`, `docs/SPEC.md`) but must not implement business
-*logic* in its code. Decision recorded 2026-06-11 after the first full-scale production tests.
+pyetnic est une **couche fidèle au contrat**, pas une couche métier. Sa documentation
+(`specs/`, `docs/SPEC.md`) accumule la *connaissance* métier, mais son code ne doit pas
+implémenter de *logique* métier. Décision consignée le 2026-06-11, après les premiers essais
+en production à grande échelle.
 
-**Litmus test:** pyetnic code changes only when the ETNIC *contract* changes (WSDL, XSD,
-error codes, nomenclatures). If a *circulaire* changes and pyetnic must change, the business
-logic landed in the wrong place.
+**Critère :** le code de pyetnic ne change que lorsque le *contrat* ETNIC change (WSDL, XSD,
+codes d'erreur, nomenclatures). Si une *circulaire* change et que pyetnic doit changer, la
+logique métier a atterri au mauvais endroit.
 
-In scope (contract fidelity):
+Dans le périmètre (fidélité au contrat) :
 
-- Typed models mirroring the XSD contracts (including the Read/Save split).
-- The typed exception hierarchy mapping ETNIC error codes (e.g. `20030`, `20028`) — error
-  codes are part of the wire protocol, not policy.
-- Nomenclature enums (wire-level value sets).
-- Wire-safety transforms (`None`-stripping, D2) and request-shape gotchas (`implId`, D5).
-- Documenting server-side business rules in docstrings and `specs/` (e.g. the 4-month
-  anticipation limit, the two-school-year organisation linking semantics).
+- Des modèles typés qui reflètent les contrats XSD (séparation lecture/écriture comprise).
+- La hiérarchie d'exceptions typées qui traduit les codes d'erreur ETNIC (par exemple `20030`,
+  `20028`) : les codes d'erreur font partie du protocole, pas d'une politique.
+- Les énumérations des nomenclatures (les ensembles de valeurs du protocole).
+- Les transformations qui sécurisent l'envoi (retrait des `None`, D2) et les pièges de forme
+  des requêtes (`implId`, D5).
+- La documentation des règles métier appliquées par le serveur, dans les docstrings et
+  `specs/` (par exemple la limite d'anticipation de 4 mois, la sémantique de liaison des
+  organisations sur deux années scolaires).
 
-Out of scope (belongs to applications built on top, e.g. a school-management Django app):
+Hors périmètre (relève des applications construites au-dessus, par exemple une application
+Django de gestion d'école) :
 
-- **Client-side pre-validation duplicating server rules** (e.g. rejecting a start date
-  beyond 4 months before calling). Rules change by circulaire; the server is the authority.
-  pyetnic surfaces the server's verdict as a typed exception instead of predicting it.
-- **Workflow orchestration** (e.g. deciding which organisations to open from an inspector
-  schedule, locating the head of a two-school-year UE and copying its dates).
-- **Derived computations** the services do not expose (dixièmes, dotation/encadrement —
-  the regulatory reference material lives with the consuming projects, not in this repository).
-- **Convenience helpers that decide**: helpers may compose reads and fill wire-level
-  requirements, never encode policy thresholds or fabricate decisions.
+- **La pré-validation côté client qui double les règles du serveur** (par exemple refuser une
+  date de début à plus de 4 mois avant l'appel). Les règles changent au gré des circulaires ;
+  le serveur fait autorité. pyetnic remonte le verdict du serveur sous forme d'exception typée
+  au lieu de le prédire.
+- **L'orchestration du workflow** (par exemple décider quelles organisations ouvrir à partir
+  d'un horaire de l'inspection, retrouver la tête d'une UE sur deux années scolaires et en
+  recopier les dates).
+- **Les calculs dérivés** que les services n'exposent pas (dixièmes, dotation/encadrement : le
+  matériel réglementaire de référence vit avec les projets consommateurs, pas dans ce dépôt).
+- **Les aides de confort qui décident** : une aide peut composer des lectures et remplir des
+  exigences du protocole, jamais encoder des seuils réglementaires ni fabriquer des décisions.
 
-## Key Decisions
+## Décisions clés
 
-### Lazy Config via metaclass (Sprint 0)
-`Config` uses a `_ConfigMeta` metaclass so attributes resolve on *access*, not at import.
-`__getattr__` checks programmatic overrides first, then loads `.env` lazily, then reads
-`os.environ`. This lets integrators (e.g. Django) set `Config.USERNAME = ...` before the
-first SOAP call without manipulating `os.environ`. No side effects at `import pyetnic`.
-The `.env` loader retries in cp1252 when UTF-8 decoding fails, because `.env` files edited
-on Windows commonly come in that encoding.
+### Config paresseuse par métaclasse (Sprint 0)
+`Config` utilise une métaclasse `_ConfigMeta` : ses attributs se résolvent à l'*accès*, pas à
+l'import. `__getattr__` consulte d'abord les valeurs fixées par programme, puis charge `.env` à
+la demande, puis lit `os.environ`. Un intégrateur (Django par exemple) peut ainsi écrire
+`Config.USERNAME = ...` avant le premier appel SOAP sans toucher à `os.environ`. `import
+pyetnic` n'a aucun effet de bord. Le chargeur de `.env` réessaie en cp1252 quand le décodage
+UTF-8 échoue : les fichiers `.env` édités sous Windows arrivent souvent dans cet encodage.
 
-### SOAP client manager + cache key (Sprint 1)
-`SoapClientManager` caches one zeep client per `(service_name, ENV, USERNAME, SEPS_PFX_PATH,
-secrets fingerprint, POOL_MAXSIZE)` tuple, so a runtime change of environment, credentials or
-pool size yields a fresh client instead of a stale one (audit D1; `POOL_MAXSIZE` since #64; the
-passwords since #53). The passwords themselves stay out of the key: it holds an HMAC-SHA256 of
-`PASSWORD` and `SEPS_PFX_PASSWORD` under a key drawn at random for each process, so a leaked
-fingerprint cannot be matched against a password list. `pyetnic.reset_clients()` (the public
-face of `reset_cache()`) drops every client, for tests or a SEPS certificate renewed at the same
-path. `call_service()` returns
-`serialize_object(result, dict)` with a fixed shape: `{header: {requestId}, body: {success,
+### Gestionnaire de clients SOAP et clé du cache (Sprint 1)
+`SoapClientManager` garde en cache un client zeep par tuple `(service_name, ENV, USERNAME,
+SEPS_PFX_PATH, empreinte des secrets, POOL_MAXSIZE)` : un changement d'environnement,
+d'identifiants ou de taille de pool en cours d'exécution donne un nouveau client plutôt qu'un
+client périmé (audit D1 ; `POOL_MAXSIZE` depuis #64 ; les mots de passe depuis #53). Les mots
+de passe eux-mêmes restent hors de la clé : elle porte une empreinte HMAC-SHA256 de `PASSWORD`
+et de `SEPS_PFX_PASSWORD` sous une clé tirée au hasard pour chaque processus, de sorte qu'une
+empreinte divulguée ne peut pas être confrontée à une liste de mots de passe.
+`pyetnic.reset_clients()` (la face publique de `reset_cache()`) oublie tous les clients, pour
+les tests ou un certificat SEPS renouvelé au même chemin. `call_service()` rend
+`serialize_object(result, dict)` sous une forme fixe : `{header: {requestId}, body: {success,
 messages: {error/warning/info}, response}}`.
 
-### Read/Save model split
-Each document has separate dataclasses per XSD direction: read types (received, all fields)
-vs `*Save` types (sent, only the modifiable subset). They are intentionally not merged —
-they map to distinct XSD contracts (e.g. `Doc1PopulationLine` vs `Doc1PopulationLineSave`).
+### Modèles de lecture et d'écriture séparés
+Chaque document a des dataclasses distinctes selon le sens du XSD : les types de lecture
+(reçus, tous les champs) et les types `*Save` (envoyés, le seul sous-ensemble modifiable). Ils
+ne sont volontairement pas fusionnés : ils correspondent à des contrats XSD distincts (par
+exemple `Doc1PopulationLine` et `Doc1PopulationLineSave`).
 
-### Namespace split: eprom vs seps
-Two public namespaces with different auth and maturity: `eprom` (WSSE UsernameToken, dev+prod)
-and `seps` (X509 PFX, prod-only). They evolved separately; SEPS pioneered typed exceptions.
+### Deux espaces de noms : eprom et seps
+Deux espaces de noms publics, d'authentification et de maturité différentes : `eprom` (WSSE
+UsernameToken, dev et prod) et `seps` (X509 PFX, prod seulement). Ils ont évolué séparément ;
+SEPS a inauguré les exceptions typées.
 
-### One error mode: raise (Sprint 1, default in 0.3.0, the only mode since 1.0)
-EPROM services raise the typed hierarchy (`EtnicError` ...) on a server refusal, as SEPS does:
-the default since 0.3.0 (#35), the only behaviour since 1.0. The permissive mode of 0.3
-(`permissive_errors()`, `Config.RAISE_ON_ERROR = False`, a `ContextVar` returning `None` or a
-result with `success=False`) is gone; `strict_errors()` stays, without effect. A function
-returns its model or raises, so its return type has no `Optional`. `signal_business_error()`
-centralizes the raise so every `_parse_*_response` stays small and uniform, and routes each
-code to its class with the service taken into account (`1545` differs between Documents 1
-and 2).
+### Un seul mode d'erreur : lever (Sprint 1, par défaut en 0.3.0, seul mode depuis 1.0)
+Les services EPROM lèvent la hiérarchie typée (`EtnicError` ...) sur un refus du serveur,
+comme SEPS : c'est le comportement par défaut depuis 0.3.0 (#35), le seul depuis 1.0. Le mode
+permissif de 0.3 (`permissive_errors()`, `Config.RAISE_ON_ERROR = False`, une `ContextVar`),
+qui rendait `None` ou un résultat à `success=False`, a disparu ; `strict_errors()` reste, sans
+effet. Une fonction rend son modèle ou lève : son type de retour n'a pas d'`Optional`.
+`signal_business_error()` centralise la levée, pour que chaque `_parse_*_response` reste court
+et uniforme, et oriente chaque code vers sa classe en tenant compte du service (`1545` ne veut
+pas dire la même chose pour les Documents 1 et 2).
 
-### Concurrent calls (#64)
-Every function of `pyetnic.eprom`, read or write, may be called from several threads at once
-(pyetnic-mcp reads a school year's documents eight at a time). What a call keeps to itself,
-and what the threads share:
+### Appels concurrents (#64)
+Toute fonction de `pyetnic.eprom`, en lecture comme en écriture, peut être appelée par
+plusieurs threads à la fois (pyetnic-mcp lit les documents d'une année scolaire huit à la
+fois). Ce qu'un appel garde pour lui, et ce que les threads partagent :
 
-- **Per call**: the request id, the request and its answer, and the conversion failures zeep
-  reports while parsing that answer (`_conversion_failures`, a `ContextVar` set for the
-  duration of the call; the log filter that collects them runs in the thread that logs).
-- **Shared**: the service singletons, which hold nothing but their client manager, and, per
-  service and cache key, one zeep client with its `requests.Session` and urllib3's connection
-  pool. zeep 4.3 builds a new envelope for every call, keeps its per-call settings in a
-  `threading.local`, and caches only pure computations on its XSD types
-  (`functools.cached_property`: computed twice at worst); `UsernameToken` without digest keeps
-  no state; urllib3's pool is thread-safe. Every HTTPS connection shares one `SSLContext`
-  (next section): OpenSSL lets threads open connections on one context at once, and urllib3
-  only writes to it the settings it already holds (`verify_mode`, ALPN).
-- **Built once**: `_initialize_client` checks the cache, takes `_cache_lock` on a miss and
-  checks again, so concurrent first calls of a service build one client (up to 0.3.0b5 each
-  built its own and all but one were dropped). The lock is only taken on a miss: a call on a
-  built client never waits. It is one lock for every service, because a build is CPU-bound
-  (WSDL parsing) and under the GIL two builds side by side would not be faster.
-  `reset_cache()` takes the same lock, so a client still being built when it is called does
-  not survive it; a call that already holds a client finishes with it.
+- **Par appel** : l'identifiant de requête, la requête et sa réponse, et les échecs de
+  conversion que zeep signale en analysant cette réponse (`_conversion_failures`, une
+  `ContextVar` posée pour la durée de l'appel ; le filtre de log qui les recueille s'exécute
+  dans le thread qui journalise).
+- **Partagé** : les singletons de service, qui ne contiennent que leur gestionnaire de
+  clients, et, par service et par clé de cache, un client zeep avec sa `requests.Session` et le
+  pool de connexions d'urllib3. zeep 4.3 construit une nouvelle enveloppe à chaque appel, garde
+  ses réglages propres à l'appel dans un `threading.local` et ne met en cache que des calculs
+  purs sur ses types XSD (`functools.cached_property` : calculés deux fois au pire) ;
+  `UsernameToken` sans condensé (digest) ne garde aucun état ; le pool d'urllib3 est sûr entre
+  threads. Toutes les connexions HTTPS partagent un seul `SSLContext` (section suivante) :
+  OpenSSL permet à plusieurs threads d'ouvrir en même temps des connexions sur un même
+  contexte, et urllib3 n'y écrit que des réglages qu'il contient déjà (`verify_mode`, ALPN).
+- **Construit une fois** : `_initialize_client` consulte le cache, prend `_cache_lock` si le
+  client manque et vérifie à nouveau, de sorte que des premiers appels concurrents d'un service
+  construisent un seul client (jusqu'à 0.3.0b5, chacun construisait le sien et tous sauf un
+  étaient jetés). Le verrou n'est pris que si le client manque : un appel sur un client déjà
+  construit n'attend jamais. C'est un seul verrou pour tous les services, car une construction
+  sollicite le processeur (analyse du WSDL) et, sous le GIL, deux constructions côte à côte
+  n'iraient pas plus vite. `reset_cache()` prend le même verrou : un client encore en
+  construction au moment de l'appel n'y survit pas ; un appel qui tient déjà un client va au
+  bout avec lui.
 
-Not covered:
+Non couvert :
 
-- Changing `Config` while calls are in flight. It is process-wide, read at every call (the
-  cache key) and when a client is built: configure before starting the threads.
-- Concurrent writes on one organisation: nothing serializes them, and
-  `ajouter_attributions_document_3` reads before it writes, so two concurrent calls on one
-  organisation can lose the attributions of one of them.
-- SEPS: the same path plus the X509 signature (xmlsec), which no test runs from several
-  threads.
+- Modifier `Config` pendant que des appels sont en cours. `Config` vaut pour tout le
+  processus, est lue à chaque appel (la clé du cache) et à la construction d'un client :
+  configurer avant de lancer les threads.
+- Des écritures concurrentes sur une même organisation : rien ne les sérialise, et
+  `ajouter_attributions_document_3` lit avant d'écrire, si bien que deux appels concurrents sur
+  une même organisation peuvent perdre les attributions de l'un d'eux.
+- SEPS : le même chemin, plus la signature X509 (xmlsec), qu'aucun test n'exécute depuis
+  plusieurs threads.
 
-`tests/regression/test_thread_safety.py` holds it: 8 threads read Document 3 through the
-public function, the real `SoapClientManager` and the real zeep client, with a fake transport
-that keeps every call of a round inside it until all are there; each call gets its own answer
-and request id and its own conversion failures. With the WSDL load slowed down, 8 simultaneous first calls build one
-client, before and after `reset_cache()`, and a build in progress does not survive a reset.
+`tests/regression/test_thread_safety.py` garantit ce comportement : 8 threads lisent le
+Document 3 par la fonction publique, le vrai `SoapClientManager` et le vrai client zeep, avec
+un faux transport qui retient chaque appel d'un tour jusqu'à ce que tous soient arrivés ;
+chaque appel reçoit sa propre réponse, son propre identifiant de requête et ses propres échecs
+de conversion. Avec un chargement du WSDL ralenti, 8 premiers appels simultanés construisent
+un seul client, avant et après `reset_cache()`, et une construction en cours ne survit pas à
+une réinitialisation.
 
-### One TLS context per process, one connection pool per client (#64)
-requests (2.32 to 2.34 at least) lets urllib3 build an `SSLContext` for each new connection
-and load requests' CA bundle (certifi's) into it: 0.3 s of CPU per connection with OpenSSL 3.0
-(290 ms measured on Windows, Python 3.13), whereas a TLS 1.3 handshake with `ws-tq.etnic.be`
-on a ready context takes 30 to 60 ms and next to no CPU. The context was the cost.
+### Un contexte TLS par processus, un pool de connexions par client (#64)
+requests (de 2.32 à 2.34 au moins) laisse urllib3 construire un `SSLContext` pour chaque
+nouvelle connexion et y charger le paquet de certificats d'autorité de requests (celui de
+certifi) : 0,3 s de CPU par connexion avec OpenSSL 3.0 (290 ms mesurées sous Windows,
+Python 3.13), alors qu'une poignée de main TLS 1.3 avec `ws-tq.etnic.be` sur un contexte prêt
+prend 30 à 60 ms et presque pas de CPU. Le coût, c'était le contexte.
 
-`_SharedTLSContextAdapter`, mounted on `https://` in each client's session, hands urllib3 one
-context, built with the first client by `_new_tls_context()` (urllib3's defaults, certificate
-and host name required, requests' bundle), through the hook requests documents for it
-(`build_connection_pool_key_attributes`). It also keeps the bundle off the pool
-(`cert_verify`): urllib3 loads a pool's `ca_certs` into whatever context it is given, for every
-connection, so `ssl_context=` in `init_poolmanager` alone would not help. It does so only when
-requests would verify with its default bundle (`verify` true, no client certificate); a bundle
-from `REQUESTS_CA_BUNDLE`, `verify=False` or a client certificate take requests' own path. The
-verification is the same: same bundle, same urllib3 settings. The context lives as long as the
-process: it depends on no `Config` attribute, and `reset_cache()` leaves it.
+`_SharedTLSContextAdapter`, monté sur `https://` dans la session de chaque client, remet à
+urllib3 un seul contexte, construit avec le premier client par `_new_tls_context()` (réglages
+par défaut d'urllib3, certificat et nom d'hôte exigés, paquet de requests), par le point
+d'extension que requests documente à cet effet (`build_connection_pool_key_attributes`). Il
+tient aussi le paquet hors du pool (`cert_verify`) : urllib3 charge les `ca_certs` d'un pool
+dans le contexte qu'on lui donne, quel qu'il soit, à chaque connexion ; `ssl_context=` dans
+`init_poolmanager` ne suffirait donc pas. Il ne le fait que lorsque requests vérifierait avec
+son paquet par défaut (`verify` vrai, pas de certificat client) ; un paquet venu de
+`REQUESTS_CA_BUNDLE`, `verify=False` ou un certificat client passent par le chemin propre à
+requests. La vérification est la même : même paquet, mêmes réglages d'urllib3. Le contexte vit
+aussi longtemps que le processus : il ne dépend d'aucun attribut de `Config`, et
+`reset_cache()` le laisse en place.
 
-The other option of #64, one `Session` per host shared by every service, would lower the number
-of connections (with a session per service, up to one per thread and service) but not their
-cost, which was the context's. It would also share cookies and session state between services,
-and zeep's `Transport` modifies the session it is given (it mounts `file://`, sets the
-User-Agent) whenever a client is built, possibly while other threads send through it. Each
-client keeps its own session, hence its own pool.
+L'autre option de #64, une seule `Session` par hôte partagée par tous les services, réduirait
+le nombre de connexions (avec une session par service, jusqu'à une par thread et par service)
+mais pas leur coût, qui était celui du contexte. Elle partagerait aussi les cookies et l'état
+de session entre services, et le `Transport` de zeep modifie la session qu'on lui donne (il
+monte `file://`, fixe le User-Agent) à chaque construction de client, peut-être pendant que
+d'autres threads envoient par elle. Chaque client garde sa propre session, donc son propre
+pool.
 
-`Config.POOL_MAXSIZE` (environment `PYETNIC_POOL_MAXSIZE`; unset, requests' 10) is the number of
-connections each client's pool keeps. More threads than that on one service still work, but
-urllib3 drops the extra connections after use ("Connection pool is full") and opens new ones:
-raise it above the number of threads calling one service at once. It is part of the cache key.
+`Config.POOL_MAXSIZE` (variable d'environnement `PYETNIC_POOL_MAXSIZE` ; non définie, les 10
+de requests) est le nombre de connexions que garde le pool de chaque client. Plus de threads
+que cela sur un même service fonctionnent encore, mais urllib3 jette les connexions en trop
+après usage (« Connection pool is full ») et en ouvre de nouvelles : le relever au-dessus du
+nombre de threads qui appellent un même service à la fois. Il fait partie de la clé du cache.
 
-Measured on TQ on 2026-12-01 (zeep 4.3.2, requests 2.32.5, urllib3 2.6.3, Python 3.13, OpenSSL
-3.0, Windows), reading Documents 2 and 3 of the 84 organisations of 2025-2026 from 8 threads,
-clients built beforehand: CPU from 6.5-7.5 s to 0.55-0.73 s, wall time from 2.4-3.6 s to
-1.6-1.9 s, 10 to 12 connections either way. Every read had the fingerprint of the sequential
-read.
+Mesuré sur TQ le 2026-12-01 (zeep 4.3.2, requests 2.32.5, urllib3 2.6.3, Python 3.13, OpenSSL
+3.0, Windows), en lisant les Documents 2 et 3 des 84 organisations de 2025-2026 depuis 8
+threads, clients construits au préalable : CPU de 6,5-7,5 s à 0,55-0,73 s, temps écoulé de
+2,4-3,6 s à 1,6-1,9 s, 10 à 12 connexions dans les deux cas. Chaque lecture donnait la même
+empreinte que la lecture séquentielle.
 
-### Private helpers module (Sprint 2)
-`services/_helpers.py` holds `to_soap_dict()` (recursive, `exclude_none=True` — strips `None`
-so partial updates don't send empty XML tags, audit D2) and `organisation_request_id()` (builds
-the 4-field request id without `implId`, audit D5). Free functions, not methods, and private
-(underscore) rather than public, so they stay free to change. `response_organisation_id()` (#51)
-reads the identifier an answer returns, `implId` included.
+### Module d'aides privé (Sprint 2)
+`services/_helpers.py` contient `to_soap_dict()` (récursif, `exclude_none=True` : retire les
+`None` pour qu'une mise à jour partielle n'envoie pas de balises XML vides, audit D2) et
+`organisation_request_id()` (construit l'identifiant de requête à 4 champs, sans `implId`,
+audit D5). Des fonctions libres plutôt que des méthodes, privées (préfixe `_`) plutôt que
+publiques, pour rester libres de changer. `response_organisation_id()` (#51) lit
+l'identifiant que rend une réponse, `implId` compris.
 
-### One `OrganisationId`, no key/identifier split (D6, settled for 1.0)
-The audit (D6) proposed a request key without `implId` (`OrganisationReqIdCT`) beside the
-response identifier (`OrganisationResIdCT`), so that the types would enforce "never send
-`implId`". Since #51 every reader returns the answer's identifier, `implId` included, and the
-usual call passes it back (`lire_document_3(lire_organisation(org_id).id)`): a request type
-that refused `implId` would break that, and one that accepted it would enforce nothing. The rule
-lives where it is cheap and certain: `organisation_request_id()` builds every request id
-without `implId`, and the regression suite asserts it for each reader and writer. A single
-`OrganisationId` (`implId` optional) stays both the key the caller builds and the identifier
-pyetnic returns; only `creer_organisation` sends `implId`, its contract requiring it.
+### Un seul `OrganisationId`, sans séparation clé/identifiant (D6, tranché pour 1.0)
+L'audit (D6) proposait une clé de requête sans `implId` (`OrganisationReqIdCT`) à côté de
+l'identifiant de réponse (`OrganisationResIdCT`), pour que les types imposent « ne jamais
+envoyer `implId` ». Depuis #51, chaque fonction de lecture rend l'identifiant de la réponse,
+`implId` compris, et l'appel habituel le repasse tel quel
+(`lire_document_3(lire_organisation(org_id).id)`) : un type de requête qui refuserait `implId`
+casserait cet usage, et un type qui l'accepterait n'imposerait rien. La règle vit là où elle
+est bon marché et sûre : `organisation_request_id()` construit chaque identifiant de requête
+sans `implId`, et la suite de régression le vérifie pour chaque fonction de lecture et
+d'écriture. Un seul `OrganisationId` (`implId` facultatif) reste à la fois la clé que construit
+l'appelant et l'identifiant que rend pyetnic ; seule `creer_organisation` envoie `implId`, son
+contrat l'exigeant.
 
-### Service singletons built at import, doing nothing until the first call (H7, settled for 1.0)
-`pyetnic.services` instantiates one service per ETNIC service at import, and the namespaces
-re-export their bound methods. The audit (H7) found this loaded the SEPS certificate at import;
-it no longer does: a service only stores its name, and `SoapClientManager` builds the zeep
-client, the WS-Security token and the X509 signature on the first call. Lazy module attributes
-(PEP 562) would add nothing at run time and would hide the functions' signatures from type
-checkers (pyetnic ships `py.typed`). `tests/regression/test_import_side_effects.py` pins that
-`import pyetnic` reads no `.env`, certificate or WSDL and builds no client.
+### Singletons de service construits à l'import, inactifs jusqu'au premier appel (H7, tranché pour 1.0)
+`pyetnic.services` instancie un service par service ETNIC à l'import, et les espaces de noms
+réexportent leurs méthodes liées. L'audit (H7) avait relevé que cela chargeait le certificat
+SEPS à l'import ; ce n'est plus le cas : un service ne retient que son nom, et
+`SoapClientManager` construit le client zeep, le jeton WS-Security et la signature X509 au
+premier appel. Des attributs de module paresseux (PEP 562) n'apporteraient rien à l'exécution
+et cacheraient la signature des fonctions aux vérificateurs de types (pyetnic livre
+`py.typed`). `tests/regression/test_import_side_effects.py` fige le fait que `import pyetnic`
+ne lit ni `.env`, ni certificat, ni WSDL, et ne construit aucun client.
 
-### Deprecated names removed in 1.0
-`SoapError` and `TYPES_INTERVENTION_EXTERIEURE` warned through a module `__getattr__` (PEP 562)
-from 0.3.0b3 and are gone since 1.0, with the permissive mode: the transport failures raise
-`EtnicTransportError` itself, and the enum `TypeInterventionExterieure` replaces the list. A
-name deprecated in 1.x will follow the same path: a warning that names the caller's line, then
-its removal in 2.0.
+### Noms dépréciés retirés en 1.0
+`SoapError` et `TYPES_INTERVENTION_EXTERIEURE` avertissaient par un `__getattr__` de module
+(PEP 562) depuis 0.3.0b3 ; ils ont disparu depuis 1.0, avec le mode permissif : les échecs de
+transport lèvent `EtnicTransportError` lui-même, et l'énumération `TypeInterventionExterieure`
+remplace la liste. Un nom déprécié en 1.x suivra le même chemin : un avertissement qui désigne
+la ligne de l'appelant, puis son retrait en 2.0.
 
-### Dataclasses over Pydantic (Sprint 0 decision, kept for 1.0)
-Models are stdlib dataclasses, and pyetnic has no runtime dependency on Pydantic. The field
-metadata gives tools that build schemas (pydantic, an MCP server) what they need without it:
-pydantic reads a stdlib dataclass as it is. Moving to Pydantic models would change every
-model's construction and equality, a 2.0 change at least.
+### Dataclasses plutôt que Pydantic (décision du Sprint 0, gardée pour 1.0)
+Les modèles sont des dataclasses de la bibliothèque standard, et pyetnic ne dépend pas de
+Pydantic à l'exécution. Les métadonnées de champ donnent aux outils qui construisent des
+schémas (pydantic, un serveur MCP) ce qu'il leur faut sans lui : pydantic lit une dataclass
+standard telle quelle. Passer à des modèles Pydantic changerait la construction et l'égalité
+de chaque modèle : un changement de 2.0 au moins.
 
-### Field metadata (2026-11-29 for EPROM, 2026-12-08 for SEPS, #63)
-The meaning of a field lives next to it, for tools that read models (an MCP server first):
-each field of the 41 models of `pyetnic.eprom` and the 30 of `pyetnic.seps` carries
-`dataclasses.field(metadata=...)` with
+### Métadonnées de champ (2026-11-29 pour EPROM, 2026-12-08 pour SEPS, #63)
+Le sens d'un champ vit à côté de lui, pour les outils qui lisent les modèles (un serveur MCP
+d'abord) : chaque champ des 41 modèles de `pyetnic.eprom` et des 30 de `pyetnic.seps` porte
+`dataclasses.field(metadata=...)` avec
 
-- `description`: one to three sentences in French (English up to 0.3.0b6, #66), the meaning,
-  the workflow phase that makes the field writable, the dated observations a reader of the
-  values needs; wire values quoted verbatim, details left to the spec; the school's words
-  (Doc A, Documents 1 to 3, approval by the administration, "la vérification");
-- `deprecated: True` for a field the manual says is no longer used;
-- `personal_data: True` for a field that identifies a person, directly or not (the teachers of
-  the Document 3, every `teUserMaj`; in SEPS, the NISS, the CFWB number, names, sex, birth,
-  death, address, nationality, the users of the audit). A field holding a nested model is
-  flagged only when every field of that model is (`EtudiantDetails.adresse`, not
-  `InscriptionResult.inscription`). A sensitive value that identifies nobody (a result, the
-  FSE data) is not flagged: the convention has no key for it.
+- `description` : une à trois phrases en français (en anglais jusqu'à 0.3.0b6, #66) : le sens,
+  la phase du workflow qui rend le champ modifiable, les observations datées dont a besoin un
+  lecteur des valeurs ; les valeurs ETNIC citées telles quelles, les détails laissés à la
+  spec ; les mots de l'école (Doc A, Documents 1 à 3, approbation par l'administration, « la
+  vérification ») ;
+- `deprecated: True` pour un champ que le manuel dit inutilisé ;
+- `personal_data: True` pour un champ qui identifie une personne, directement ou non (les
+  enseignants du Document 3, chaque `teUserMaj` ; dans SEPS, le NISS, le numéro CFWB, les noms,
+  le sexe, la naissance, le décès, l'adresse, la nationalité, les utilisateurs de l'audit). Un
+  champ qui contient un modèle imbriqué n'est marqué que si tous les champs de ce modèle le
+  sont (`EtudiantDetails.adresse`, pas `InscriptionResult.inscription`). Une valeur sensible
+  qui n'identifie personne (un résultat, les données FSE) n'est pas marquée : la convention
+  n'a pas de clé pour elle.
 
-`description` and `deprecated` are JSON Schema names: pydantic copies them into the schemas it
-builds from a stdlib dataclass, so the MCP SDK (2.3) publishes them for a dataclass nested in a
-tool result without any catalogue of its own (verified on 2026-11-29; the SDK drops them for a
-dataclass returned at top level). pydantic ignores other keys: a consumer maps `personal_data`
-itself. `dataclasses.field` is called by its own name, never through a helper: type checkers
-only recognise it there, and would otherwise show required fields as optional. Metadata does
-not change construction, equality or `to_soap_dict`, and `help()` or an editor does not show
-it, so the docstrings stay. A subclass redeclares an inherited field to give it another
-description (`Organisation`'s three document statuses, always `None`): the field keeps its
-position. `tests/unit/test_field_metadata.py` holds every dataclass exported by
-`pyetnic.eprom` and `pyetnic.seps` to the convention and pins the fields flagged `deprecated`
-and `personal_data`. The SEPS descriptions were written and then reviewed against specs 09 to
-13 and 15 by one reader per family (student, inscription read, writes and results).
+`description` et `deprecated` sont des noms de JSON Schema : pydantic les recopie dans les
+schémas qu'il construit à partir d'une dataclass standard, si bien que le SDK MCP (2.3) les
+publie pour une dataclass imbriquée dans un résultat d'outil, sans catalogue propre (vérifié le
+2026-11-29 ; le SDK les perd pour une dataclass rendue au premier niveau). pydantic ignore les
+autres clés : un consommateur prend `personal_data` en charge lui-même. `dataclasses.field` est
+appelé sous son propre nom, jamais par une fonction d'aide : les vérificateurs de types ne le
+reconnaissent que là, et montreraient sinon des champs requis comme facultatifs. Les
+métadonnées ne changent ni la construction, ni l'égalité, ni `to_soap_dict`, et ni `help()` ni
+un éditeur ne les montrent : les docstrings restent. Une sous-classe redéclare un champ hérité
+pour lui donner une autre description (les trois statuts de document d'`Organisation`,
+toujours `None`) : le champ garde sa position. `tests/unit/test_field_metadata.py` tient
+chaque dataclass exportée par `pyetnic.eprom` et `pyetnic.seps` à la convention et fige les
+champs marqués `deprecated` et `personal_data`. Les descriptions SEPS ont été rédigées, puis
+relues contre les specs 09 à 13 et 15 par un lecteur par famille (étudiant, lecture des
+inscriptions, écritures et résultats).
 
-## Known Limitations
+## Limites connues
 
-- Concurrent use is guaranteed for `pyetnic.eprom` only, within the limits of "Concurrent calls"
-  above; SEPS is not covered.
-- Each client has its own connection pool: `n` threads reading `k` services may open up to
-  `n × k` connections, each a TLS handshake (cheap since #64, the context being shared).
-- `Organisation.statutDocument*` fields are always `None` when the object comes from
-  `lire_organisation()` — they are only populated on the `lister_formations()` aperçu.
-- `ENV=dev` reaches TQ, the ETNIC test environment: never deploy with it.
-- A value that does not match its simple type in a response (a decimal in an `xs:int`)
-  raises `EtnicResponseError` (#52): zeep logs the conversion error and would hand `None` on,
-  so `call_service` collects these log records during the call (a filter on zeep's two
-  conversion loggers) and raises after parsing, with the failed values and the whole
-  response. Detection depends on zeep's log: a zeep logger disabled or set above `ERROR`
-  turns it off, and pyetnic then logs a warning once. A request that breaks the contract is
-  refused before sending, as `EtnicValidationError`.
-- An empty element is not such a failure: zeep reads it as `None` whatever its type, and
-  pyetnic checks no type at run time, so a `None` lands silently in a field the model
-  declares `str` (the Document 2 fields fixed in 0.3.0b4). The models follow the XSD
-  (`tests/unit/test_models_contract.py`) and, where ETNIC sends a required element empty,
-  admit `None`. `tests/integration/eprom/test_declared_types_integration.py` checks every
-  EPROM read of TQ against the declared types (`tests/declared_types.py`). On 2026-11-29
-  every EPROM read of production 2024-2025 to 2026-2027 (1,140 documents) matched them.
+- L'usage concurrent n'est garanti que pour `pyetnic.eprom`, dans les limites d'« Appels
+  concurrents » ci-dessus ; SEPS n'est pas couvert.
+- Chaque client a son propre pool de connexions : `n` threads qui lisent `k` services peuvent
+  ouvrir jusqu'à `n × k` connexions, chacune avec sa poignée de main TLS (peu coûteuse depuis
+  #64, le contexte étant partagé).
+- Les champs `Organisation.statutDocument*` valent toujours `None` quand l'objet vient de
+  `lire_organisation()` : ils ne sont remplis que dans l'aperçu de `lister_formations()`.
+- `ENV=dev` mène à TQ, l'environnement de test d'ETNIC : ne jamais déployer avec.
+- Une valeur de réponse qui ne correspond pas à son type simple (un décimal dans un `xs:int`)
+  lève `EtnicResponseError` (#52) : zeep journalise l'erreur de conversion et transmettrait
+  `None` ; `call_service` recueille donc ces enregistrements de log pendant l'appel (un filtre
+  sur les deux loggers de conversion de zeep) et lève après l'analyse, avec les valeurs en
+  échec et toute la réponse. La détection dépend du log de zeep : un logger de zeep désactivé
+  ou réglé au-dessus d'`ERROR` la coupe, et pyetnic journalise alors un avertissement, une
+  fois. Une requête qui enfreint le contrat est refusée avant l'envoi, en
+  `EtnicValidationError`.
+- Un élément vide n'est pas un tel échec : zeep le lit `None` quel que soit son type, et
+  pyetnic ne vérifie aucun type à l'exécution ; un `None` atterrit donc sans bruit dans un
+  champ que le modèle déclare `str` (les champs du Document 2 corrigés en 0.3.0b4). Les modèles
+  suivent le XSD (`tests/unit/test_models_contract.py`) et admettent `None` là où ETNIC envoie
+  vide un élément requis. `tests/integration/eprom/test_declared_types_integration.py` confronte
+  chaque lecture EPROM de TQ aux types déclarés (`tests/declared_types.py`). Le 2026-11-29,
+  toutes les lectures EPROM de la production, de 2024-2025 à 2026-2027 (1 140 documents), leur
+  correspondaient.
 
-## Not Yet Decided
+## Questions ouvertes
 
-Nothing open at 1.0: the backlog lives in the GitHub issues.
+Rien d'ouvert à la 1.0 : le backlog vit dans les issues GitHub.

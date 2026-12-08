@@ -1,9 +1,9 @@
-"""SEPS writers that keep the fields left out: read, merge, write (#47).
+"""Écritures SEPS qui gardent les champs omis : lire, fusionner, écrire (#47).
 
-``modifierEtudiant`` and ``modifierInscription`` erase every optional field
-left out (manuals 2.3 and 2.4, §3.3.2.1). The conversions send back the record
-as read; the merge writers apply only the changes given. Identifiers are
-fictitious; the NISS is not a valid one.
+``modifierEtudiant`` et ``modifierInscription`` effacent chaque champ facultatif
+omis (manuels 2.3 et 2.4, §3.3.2.1). Les conversions renvoient la fiche telle
+qu'elle a été lue ; les écritures par fusion n'appliquent que les changements
+donnés. Les identifiants sont fictifs ; le NISS n'est pas valide.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Unit tests for SoapClientManager internals (Q5, Q6)."""
+"""Tests unitaires des mécanismes internes de SoapClientManager (Q5, Q6)."""
 
 import logging
 from unittest.mock import patch, MagicMock
@@ -22,37 +22,37 @@ def clean():
 
 
 class TestSslWarningSuppression:
-    """Q5: SSL warning flag should be resettable."""
+    """Q5 : l'indicateur d'avertissement SSL doit pouvoir être remis à zéro."""
 
     def test_ssl_warning_flag_resets_with_cache(self):
-        """reset_cache() must also reset the SSL warning flag."""
+        """reset_cache() doit aussi remettre à zéro l'indicateur d'avertissement SSL."""
         SoapClientManager._ssl_warnings_suppressed = True
         SoapClientManager.reset_cache()
         assert SoapClientManager._ssl_warnings_suppressed is False
 
     def test_no_module_level_ssl_global(self):
-        """The old module-level _ssl_warnings_suppressed must not exist."""
+        """L'ancien _ssl_warnings_suppressed au niveau du module ne doit plus exister."""
         import pyetnic.soap_client as mod
-        # The flag should be on the class, not the module.
+        # L'indicateur doit se trouver sur la classe, pas sur le module.
         assert not hasattr(mod, '_ssl_warnings_suppressed') or \
             mod._ssl_warnings_suppressed is SoapClientManager._ssl_warnings_suppressed
 
     def test_flag_lives_on_the_class(self):
-        """The SSL warning flag is a class attribute on SoapClientManager."""
+        """L'indicateur d'avertissement SSL est un attribut de classe de SoapClientManager."""
         assert hasattr(SoapClientManager, '_ssl_warnings_suppressed')
         assert SoapClientManager._ssl_warnings_suppressed is False
 
 
 class TestRequestIdLogging:
-    """Q6: request_id should be logged on success."""
+    """Q6 : le request_id doit être journalisé en cas de succès."""
 
     def test_request_id_logged_on_success(self, caplog):
-        """A successful SOAP call should log the request_id at DEBUG level."""
+        """Un appel SOAP réussi doit journaliser le request_id au niveau DEBUG."""
         mgr = SoapClientManager("ORGANISATION")
 
         fake_service = MagicMock()
         fake_method = MagicMock()
-        fake_method.return_value = MagicMock()  # any return value
+        fake_method.return_value = MagicMock()  # n'importe quelle valeur de retour
         fake_service.LireOrganisation = fake_method
 
         with patch.object(mgr, '_initialize_client', return_value=fake_service):
@@ -60,18 +60,18 @@ class TestRequestIdLogging:
                 with caplog.at_level(logging.DEBUG, logger="pyetnic.soap_client"):
                     mgr.call_service("LireOrganisation", id={})
 
-        # A success log carrying the request_id must have been emitted.
+        # Un message de succès portant le request_id doit avoir été journalisé.
         assert any(
-            "request_id" in record.message and "succeeded" in record.message
+            "request_id" in record.message and "réussi" in record.message
             for record in caplog.records
         ), f"Expected a success log with request_id. Got: {[r.message for r in caplog.records]}"
 
 
 def test_request_breaking_the_contract_raises_an_etnic_validation_error(monkeypatch):
-    """zeep refuses a request that breaks the contract before sending it: pyetnic types it.
+    """zeep refuse avant l'envoi une requête qui viole le contrat : pyetnic type ce refus.
 
-    ``except EtnicError`` must catch everything pyetnic raises; a Doc 3 write with an
-    empty ``activite`` list breaks the contract's ``[1..*]``.
+    ``except EtnicError`` doit attraper tout ce que lève pyetnic ; une écriture du Document 3
+    avec une liste ``activite`` vide viole le ``[1..*]`` du contrat.
     """
     from zeep import Client
 
@@ -96,7 +96,7 @@ def test_request_breaking_the_contract_raises_an_etnic_validation_error(monkeypa
 
 
 def test_enum_members_go_on_the_wire_as_their_value(monkeypatch):
-    """zeep writes ``str(member)``, ``"ModeEnregistrement.NISS"``: call_service sends the code (#50)."""
+    """zeep écrit ``str(member)``, soit ``"ModeEnregistrement.NISS"`` : call_service envoie le code (#50)."""
     import re
 
     from lxml import etree

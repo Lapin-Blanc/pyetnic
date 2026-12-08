@@ -1,4 +1,4 @@
-"""Service SEPS — Recherche d'étudiants."""
+"""Service SEPS - Recherche d'étudiants."""
 
 import logging
 from typing import List, Optional
@@ -6,7 +6,7 @@ from typing import List, Optional
 from ..soap_client import SoapClientManager
 from ._helpers import _as_list
 from .models import Etudiant, EtudiantDetails, SepsAdresse, SepsLocalite, SepsNaissance, SepsDeces
-# The SEPS exceptions moved to seps_errors; they stay importable from here.
+# Les exceptions SEPS ont déménagé dans seps_errors ; elles restent importables d'ici.
 from .seps_errors import (  # noqa: F401
     NissMutationError,
     SepsAuthError,

@@ -1,13 +1,14 @@
-"""Private helpers for EPROM/SEPS service implementations.
+"""Aides privées des implémentations de services EPROM/SEPS.
 
-These are internal utilities, NOT part of the public API.
-Do not import from outside pyetnic.services.
+Ce sont des utilitaires internes, HORS de l'API publique.
+Ne pas les importer depuis l'extérieur de pyetnic.services.
 
-Contents:
-- to_soap_dict: None-stripping serialization for SOAP payloads (D2)
-- organisation_request_id: OrganisationReqIdCT dict builder (D5)
-- response_organisation_id: the OrganisationResIdCT an answer returns (#51)
-- _as_list: normalize zeep's single-dict | list collection results (Q8)
+Contenu :
+- to_soap_dict : sérialisation qui retire les None des charges utiles SOAP (D2)
+- merge_given : fusionne les changements donnés dans une fiche lue (#47)
+- organisation_request_id : construit le dict OrganisationReqIdCT (D5)
+- response_organisation_id : l'OrganisationResIdCT que rend une réponse (#51)
+- _as_list : normalise les collections de zeep, dict seul ou liste (Q8)
 """
 
 from __future__ import annotations
@@ -19,12 +20,12 @@ from .models import OrganisationId
 
 
 def _strip_none_recursive(d: dict) -> dict:
-    """Recursively remove keys with None values from a nested dict.
+    """Retire récursivement les clés de valeur None d'un dict imbriqué.
 
-    Also processes lists of dicts (common in SOAP payloads like
-    population lists, activité lists, etc.).
+    Traite aussi les listes de dicts (courantes dans les charges utiles SOAP :
+    listes de population, listes d'activités, etc.).
 
-    Returns a new dict — the input is not modified.
+    Rend un nouveau dict : l'entrée n'est pas modifiée.
     """
     result = {}
     for key, value in d.items():
@@ -46,28 +47,29 @@ def _strip_none_recursive(d: dict) -> dict:
 
 
 def to_soap_dict(obj: Any, *, exclude_none: bool = True) -> dict:
-    """Convert a dataclass instance to a dict suitable for zeep SOAP calls.
+    """Convertit une instance de dataclass en dict adapté aux appels SOAP de zeep.
 
-    This replaces direct use of ``dataclasses.asdict()`` in service methods.
-    The key difference: when ``exclude_none=True`` (default), fields with
-    ``None`` values are recursively stripped from the output. This prevents
-    zeep from injecting empty XML elements for absent optional fields,
-    which can cause ETNIC to reject the request or misinterpret "empty tag"
-    as "erase this value".
+    Remplace l'usage direct de ``dataclasses.asdict()`` dans les méthodes de
+    service. La différence : avec ``exclude_none=True`` (par défaut), les champs à
+    ``None`` sont retirés récursivement du résultat. zeep n'injecte ainsi pas
+    d'élément XML vide pour un champ facultatif absent, ce qui pourrait faire
+    refuser la requête par ETNIC ou lui faire lire une « balise vide » comme
+    « effacer cette valeur ».
 
     Args:
-        obj: A dataclass instance to serialize.
-        exclude_none: If True (default), recursively remove None-valued keys.
-            Set to False to get the same behavior as ``dataclasses.asdict()``.
+        obj: L'instance de dataclass à sérialiser.
+        exclude_none: Si True (par défaut), retire récursivement les clés de
+            valeur None. False donne le même comportement que
+            ``dataclasses.asdict()``.
 
     Returns:
-        A plain dict suitable for passing as ``**kwargs`` to zeep service calls.
+        Un dict simple, à passer en ``**kwargs`` aux appels de service zeep.
 
     Examples:
-        # Before (D2 defect — sends None fields as empty XML):
+        # Avant (défaut D2 : les champs None partent en XML vide) :
         request_data['populationListe'] = asdict(population_liste)
 
-        # After:
+        # Après :
         request_data['populationListe'] = to_soap_dict(population_liste)
     """
     if not is_dataclass(obj) or isinstance(obj, type):
@@ -85,35 +87,35 @@ _D = TypeVar("_D")
 
 
 def merge_given(base: _D, changes: Any) -> _D:
-    """``base`` with every field of ``changes`` that is not ``None``.
+    """``base`` avec chaque champ de ``changes`` qui n'est pas ``None``.
 
-    The read-merge-write of the SEPS modifiers: a field left at ``None`` in
-    ``changes`` keeps the value read. A nested object given replaces the one
-    read as a whole.
+    La séquence lire-fusionner-écrire des modificateurs SEPS : un champ laissé à
+    ``None`` dans ``changes`` garde la valeur lue. Un objet imbriqué fourni
+    remplace en entier celui qui a été lu.
     """
     given = {f.name: getattr(changes, f.name) for f in fields(changes) if getattr(changes, f.name) is not None}
     return replace(base, **given)
 
 
 def organisation_request_id(org_id: OrganisationId) -> dict:
-    """Build the request ID dict for Lire/Modifier/Supprimer operations.
+    """Construit le dict d'identifiant de requête des opérations Lire/Modifier/Supprimer.
 
-    These WSDL operations use the ``OrganisationReqIdCT`` contract type,
-    which contains exactly 4 fields. Critically, ``implId`` is NOT included
-    — it exists on the response type but must NOT be sent in requests
-    (except for CreerOrganisation, which uses a different contract type
-    that includes implId).
+    Ces opérations du WSDL emploient le type de contrat ``OrganisationReqIdCT``,
+    qui contient exactement 4 champs. Point essentiel : ``implId`` n'en fait PAS
+    partie. Il existe dans le type de réponse mais ne doit PAS être envoyé dans
+    une requête (sauf pour CreerOrganisation, qui emploie un autre type de
+    contrat, avec implId).
 
-    This function replaces the ``_organisation_id_dict`` static method that
-    was copy-pasted across 4 service modules (D5).
+    Cette fonction remplace la méthode statique ``_organisation_id_dict``, qui
+    était copiée-collée dans 4 modules de service (D5).
 
     Args:
-        org_id: An OrganisationId instance. The ``implId`` field, if present,
-            is deliberately excluded from the output.
+        org_id: Une instance d'OrganisationId. Le champ ``implId``, s'il est
+            présent, est exclu à dessein du résultat.
 
     Returns:
-        A dict with exactly {anneeScolaire, etabId, numAdmFormation,
-        numOrganisation} — suitable for the ``id=`` kwarg in SOAP calls.
+        Un dict avec exactement {anneeScolaire, etabId, numAdmFormation,
+        numOrganisation}, à passer dans l'argument nommé ``id=`` des appels SOAP.
     """
     return {
         'anneeScolaire': org_id.anneeScolaire,
@@ -124,13 +126,14 @@ def organisation_request_id(org_id: OrganisationId) -> dict:
 
 
 def response_organisation_id(id_data: Any, fallback: OrganisationId) -> OrganisationId:
-    """The identifier an answer returns (``OrganisationResIdCT``), else ``fallback``.
+    """L'identifiant que rend une réponse (``OrganisationResIdCT``), sinon ``fallback``.
 
-    Organisation and document answers carry the full identifier, ``implId``
-    included (observed on TQ and in production, 2026-11-25, every reader of the
-    Organisation and Document 1, 1D, 2 and 3 services), while a request never
-    sends ``implId`` (``organisation_request_id``). A part the answer lacks,
-    or a missing ``id``, is taken from ``fallback``, the caller's identifier.
+    Les réponses des services Organisation et documents portent l'identifiant
+    complet, ``implId`` compris (observé sur TQ et en production le 2026-11-25,
+    pour toutes les lectures des services Organisation et Document 1, 1D, 2 et 3),
+    alors qu'une requête n'envoie jamais ``implId`` (``organisation_request_id``).
+    Une partie absente de la réponse, ou un ``id`` manquant, se prend dans
+    ``fallback``, l'identifiant de l'appelant.
     """
     if not isinstance(id_data, dict):
         return fallback
@@ -149,42 +152,43 @@ def response_organisation_id(id_data: Any, fallback: OrganisationId) -> Organisa
 
 
 def _as_list(value: Any) -> list:
-    """Normalize a zeep collection result to always be a list.
+    """Ramène une collection rendue par zeep à une liste, toujours.
 
-    zeep deserializes unbounded XML elements (``maxOccurs="unbounded"``) as a
-    list when there are multiple results, but as a single dict when there is
-    exactly one. Iterating such a result with ``for item in value`` then walks
-    the dict's *keys* instead of its single element. This helper normalizes
-    both cases (and the empty case) to a list (Q8).
+    zeep désérialise un élément XML non borné (``maxOccurs="unbounded"``) en liste
+    quand il y a plusieurs résultats, mais en dict seul quand il y en a exactement
+    un. Parcourir un tel résultat avec ``for item in value`` parcourt alors les
+    *clés* du dict au lieu de son unique élément. Cette aide ramène les deux cas
+    (et le cas vide) à une liste (Q8).
 
     Args:
-        value: The raw value from zeep's serialized output. Can be:
-            - None → returns []
-            - a dict (single complex element) → returns [dict]
-            - a str/bytes (single simple-typed element) → returns [str]
-            - a list → returns as-is
+        value: La valeur brute de la sortie sérialisée de zeep. Peut être :
+            - None → rend []
+            - un dict (élément complexe unique) → rend [dict]
+            - un str/bytes (élément unique de type simple) → rend [str]
+            - une liste → rendue telle quelle
 
     Returns:
-        A list, always.
+        Une liste, toujours.
 
     Note:
-        ``str``/``bytes`` are treated as a single scalar element, never as an
-        iterable to walk. zeep returns a bare ``str`` (not a one-element list)
-        when a repeated *simple-typed* element occurs once — e.g. a single
-        ``autrePrenom``. Without this guard, ``list("Karim")`` would explode
-        into ``['K', 'a', 'r', 'i', 'm']``.
+        ``str``/``bytes`` sont traités comme un élément scalaire unique, jamais
+        comme un itérable à parcourir. zeep rend un ``str`` nu (pas une liste à un
+        élément) quand un élément répété *de type simple* n'apparaît qu'une fois,
+        par exemple un seul ``autrePrenom``. Sans cette garde, ``list("Karim")``
+        éclaterait en ``['K', 'a', 'r', 'i', 'm']``.
 
     Examples:
-        # Multiple results → already a list, returned as-is
+        # Plusieurs résultats → déjà une liste, rendue telle quelle
         _as_list([{'name': 'A'}, {'name': 'B'}])  # → [{'name': 'A'}, {'name': 'B'}]
 
-        # Single complex result → zeep returned a dict, wrapped in a list
+        # Un seul résultat complexe → zeep a rendu un dict, mis dans une liste
         _as_list({'name': 'A'})  # → [{'name': 'A'}]
 
-        # Single simple-typed result → zeep returned a bare str, wrapped (not split)
+        # Un seul résultat de type simple → zeep a rendu un str nu, mis dans une
+        # liste (pas découpé)
         _as_list('Karim')  # → ['Karim']
 
-        # No results → empty list
+        # Aucun résultat → liste vide
         _as_list(None)  # → []
     """
     if value is None:

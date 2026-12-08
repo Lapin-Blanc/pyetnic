@@ -1,7 +1,8 @@
-"""Regression tests for the EPROM exception hierarchy.
+"""Tests de régression de la hiérarchie des exceptions EPROM.
 
-These tests verify the type hierarchy and the construction signatures.
-They do NOT test that any service actually raises these — that's phase 1.3.
+Ces tests vérifient la hiérarchie des types et les signatures de construction.
+Ils ne vérifient PAS qu'un service lève réellement ces exceptions : c'est l'objet
+de la phase 1.3.
 """
 
 import pytest
@@ -19,7 +20,7 @@ from pyetnic import (
 
 
 # ---------------------------------------------------------------------------
-# Hierarchy
+# Hiérarchie
 # ---------------------------------------------------------------------------
 
 
@@ -56,7 +57,7 @@ def test_concurrency_inherits_from_business_error():
 
 
 # ---------------------------------------------------------------------------
-# Construction signatures
+# Signatures de construction
 # ---------------------------------------------------------------------------
 
 
@@ -94,7 +95,7 @@ def test_business_error_minimal_construction():
 
 
 def test_specialized_business_errors_inherit_constructor():
-    """Subclasses of EtnicBusinessError accept the same kwargs."""
+    """Les sous-classes d'EtnicBusinessError acceptent les mêmes arguments nommés."""
     err = EtnicDocumentNotAccessibleError(
         "Doc 3 not accessible",
         code="20102",
@@ -110,11 +111,11 @@ def test_specialized_business_errors_inherit_constructor():
 
 
 # ---------------------------------------------------------------------------
-# extract_error_info — requestId resolution (latent bug #4)
+# extract_error_info : résolution du requestId (bogue latent #4)
 # ---------------------------------------------------------------------------
 
 def test_extract_error_info_reads_header_request_id():
-    """v1/v3 services carry requestId in a SOAP header."""
+    """Les services v1/v3 portent le requestId dans un en-tête SOAP."""
     from pyetnic.exceptions import extract_error_info
 
     result = {
@@ -130,8 +131,8 @@ def test_extract_error_info_reads_header_request_id():
 
 
 def test_extract_error_info_falls_back_to_body_request_id():
-    """Common_v2 (Organisation v7) carries requestId as a body attribute, not a
-    SOAP header — extract_error_info must still surface it."""
+    """Common_v2 (Organisation v7) porte le requestId en attribut du corps, pas dans
+    un en-tête SOAP : extract_error_info doit quand même le faire remonter."""
     from pyetnic.exceptions import extract_error_info
 
     result = {
@@ -147,7 +148,7 @@ def test_extract_error_info_falls_back_to_body_request_id():
 
 
 def test_extract_error_info_header_request_id_takes_precedence():
-    """When both are present, the header value wins (non-regressive)."""
+    """Quand les deux sont présents, la valeur de l'en-tête l'emporte (sans régression)."""
     from pyetnic.exceptions import extract_error_info
 
     result = {

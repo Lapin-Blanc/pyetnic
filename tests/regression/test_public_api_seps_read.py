@@ -1,12 +1,12 @@
-"""Regression tests for the stable SEPS read API.
+"""Tests de régression de l'API de lecture SEPS stable.
 
-Covers the symbols listed as **stable** under ``pyetnic.seps`` in
-``docs/PUBLIC_API_SURFACE.md``: read functions (``lire_etudiant``,
-``rechercher_etudiants``), exceptions (``SepsEtnicError``,
-``SepsAuthError``, ``NissMutationError``, ``TropDeResultatsError``),
-and the read-side dataclasses.
+Couvre les symboles marqués **stables** sous ``pyetnic.seps`` dans
+``docs/PUBLIC_API_SURFACE.md`` : les fonctions de lecture (``lire_etudiant``,
+``rechercher_etudiants``), les exceptions (``SepsEtnicError``,
+``SepsAuthError``, ``NissMutationError``, ``TropDeResultatsError``)
+et les dataclasses de lecture.
 
-Mock-based, no network. SEPS construction APIs are out of scope here.
+Par mocks, sans réseau. Les API SEPS en construction sont hors de portée ici.
 """
 
 import inspect
@@ -74,7 +74,7 @@ class TestLireEtudiant:
         assert lire_etudiant("1234567-89") is None
 
     def test_auth_error_raises_not_swallowed(self, mock_soap_call):
-        """A business error (here 30550) must raise, not return None silently."""
+        """Une erreur métier (ici 30550) doit lever, pas rendre None en silence."""
         mock_soap_call.return_value = SEPS_AUTH_ERROR_RESPONSE
         with pytest.raises(SepsAuthError) as exc_info:
             lire_etudiant("1234567-89")
@@ -87,12 +87,12 @@ class TestLireEtudiant:
         assert exc_info.value.code == "30999"
 
     def test_not_found_code_returns_none(self, mock_soap_call):
-        """A NOT_FOUND code (30115) is 'no result', not an error → None."""
+        """Un code NOT_FOUND (30115) veut dire « aucun résultat », pas une erreur → None."""
         mock_soap_call.return_value = NOT_FOUND_SEPS_RESPONSE
         assert lire_etudiant("1234567-89") is None
 
     def test_single_autre_prenom_not_char_split(self, mock_soap_call):
-        """A single autrePrenom returned as a bare str must stay ['Karim']."""
+        """Un autrePrenom unique, rendu comme une simple str, doit rester ['Karim']."""
         mock_soap_call.return_value = LIRE_ETUDIANT_SINGLE_AUTRE_PRENOM_RESPONSE
         et = lire_etudiant("1234567-89")
         assert et.rnDetails.autrePrenom == ["Karim"]
@@ -168,7 +168,7 @@ class TestRechercherEtudiants:
         }
 
     def test_zeep_returns_single_dict_not_list(self, mock_soap_call):
-        """zeep returns a dict (not list) when there's exactly one match."""
+        """zeep rend un dict (pas une liste) quand il y a exactement une correspondance."""
         mock_soap_call.return_value = CANONICAL_RECHERCHER_ETUDIANTS_SINGLE_RESPONSE
         result = rechercher_etudiants(niss="85010112345")
         assert isinstance(result, list)
@@ -179,17 +179,17 @@ class TestRechercherEtudiants:
         assert rechercher_etudiants(niss="00000000000") == []
 
     def test_not_found_code_returns_empty(self, mock_soap_call):
-        """A NOT_FOUND code (30115) yields [] rather than raising."""
+        """Un code NOT_FOUND (30115) donne [] au lieu de lever."""
         mock_soap_call.return_value = NOT_FOUND_SEPS_RESPONSE
         assert rechercher_etudiants(niss="00000000000") == []
 
     def test_no_args_raises_value_error(self, mock_soap_call):
         with pytest.raises(ValueError):
             rechercher_etudiants()
-        # The SOAP layer must not be reached when validation fails
+        # La couche SOAP ne doit pas être atteinte quand la validation échoue
         assert mock_soap_call.call_count == 0
 
-    # -- Typed exceptions -----------------------------------------------------
+    # -- Exceptions typées ----------------------------------------------------
 
     def test_niss_mutation_raises(self, mock_soap_call):
         mock_soap_call.return_value = NISS_MUTATION_ERROR_RESPONSE
@@ -198,7 +198,7 @@ class TestRechercherEtudiants:
         assert exc_info.value.ancien_niss == "11111111111"
         assert exc_info.value.nouveau_niss == "99887766554"
         assert exc_info.value.code == "30401"
-        # Subclass relationship preserved
+        # Le lien de sous-classe est préservé
         assert isinstance(exc_info.value, SepsEtnicError)
 
     def test_trop_de_resultats_raises(self, mock_soap_call):
@@ -220,19 +220,19 @@ class TestRechercherEtudiants:
         with pytest.raises(SepsEtnicError) as exc_info:
             rechercher_etudiants(nom="Dupont")
         assert exc_info.value.code == "30999"
-        # Must NOT be one of the specialized subclasses
+        # Ne doit PAS être une des sous-classes spécialisées
         assert not isinstance(exc_info.value, (NissMutationError, TropDeResultatsError, SepsAuthError))
 
 
 # ===========================================================================
-# Stable dataclasses and exceptions — smoke import test
+# Dataclasses et exceptions stables : test d'import rapide
 # ===========================================================================
 
 
 def test_stable_seps_symbols_importable():
-    """Each stable SEPS symbol must be reachable via ``pyetnic.seps.X``."""
+    """Chaque symbole SEPS stable doit être accessible par ``pyetnic.seps.X``."""
     stable_names = [
-        # Functions
+        # Fonctions
         "lire_etudiant",
         "rechercher_etudiants",
         # Exceptions
@@ -240,7 +240,7 @@ def test_stable_seps_symbols_importable():
         "SepsAuthError",
         "NissMutationError",
         "TropDeResultatsError",
-        # Read dataclasses
+        # Dataclasses de lecture
         "Etudiant",
         "EtudiantDetails",
         "SepsAdresse",
@@ -253,11 +253,11 @@ def test_stable_seps_symbols_importable():
 
 
 def test_seps_exception_hierarchy():
-    """The SEPS exception hierarchy must remain stable for callers using ``except``."""
+    """La hiérarchie des exceptions SEPS doit rester stable pour les appelants qui utilisent ``except``."""
     assert issubclass(SepsAuthError, SepsEtnicError)
     assert issubclass(NissMutationError, SepsEtnicError)
     assert issubclass(TropDeResultatsError, SepsEtnicError)
     assert issubclass(SepsEtnicError, Exception)
-    # Joined with the EPROM hierarchy (#20)
+    # Rattachée à la hiérarchie EPROM (#20)
     from pyetnic.exceptions import EtnicBusinessError
     assert issubclass(SepsEtnicError, EtnicBusinessError)

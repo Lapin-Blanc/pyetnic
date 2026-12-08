@@ -1,4 +1,4 @@
-# test_formations_liste_unit.py — mock-only unit tests for FormationsListeService.
+# test_formations_liste_unit.py - tests unitaires de FormationsListeService, sur réponses simulées uniquement.
 
 import pytest
 
@@ -7,7 +7,7 @@ from pyetnic.exceptions import EtnicTransportError
 
 
 def test_lister_formations_does_not_swallow_unexpected_exceptions(monkeypatch):
-    """Unexpected exceptions must propagate, not be wrapped (phase 1.5)."""
+    """Une exception inattendue se propage telle quelle, sans être enveloppée (phase 1.5)."""
     svc = FormationsListeService()
 
     def mock_call_service(*args, **kwargs):
@@ -58,7 +58,7 @@ def test_lister_formations_mock_response(monkeypatch):
 
 
 def test_lister_formations_raises_by_default_on_transport_error(monkeypatch):
-    """A transport failure propagates as EtnicTransportError."""
+    """Un échec de transport se propage en EtnicTransportError."""
     svc = FormationsListeService()
 
     def mock_call_service(*args, **kwargs):
@@ -81,7 +81,7 @@ def test_lister_formations_raises_typed_by_default_on_refusal(monkeypatch):
 
 @pytest.mark.parametrize("method", ["lister_formations", "lister_formations_organisables"])
 def test_success_without_response_is_an_empty_list(monkeypatch, method):
-    """The contract makes `response` optional: a success without it lists nothing."""
+    """Le contrat rend ``response`` facultatif : un succès qui n'en a pas ne liste rien."""
     svc = FormationsListeService()
     monkeypatch.setattr(svc.client_manager, "call_service",
                         lambda *a, **kw: {"body": {"success": True, "response": None}})
@@ -108,8 +108,8 @@ def _liste_with(*organisations: dict) -> dict:
 @pytest.mark.parametrize(
     "impl_id, returned, expected",
     [
-        (5678, None, 5678),   # filtered on the implantation: the answer omits it (#51)
-        (None, 5678, 5678),   # not filtered: the answer names it on every organisation
+        (5678, None, 5678),   # filtré sur l'implantation : la réponse l'omet (#51)
+        (None, 5678, 5678),   # sans filtre : la réponse l'indique sur chaque organisation
         (None, None, None),
     ],
 )
@@ -124,7 +124,7 @@ def test_lister_formations_fills_impl_id(monkeypatch, impl_id, returned, expecte
         return _liste_with({"numOrganisation": 1, "implId": returned})
 
     monkeypatch.setattr(svc.client_manager, "call_service", fake_call)
-    Config.IMPL_ID = None  # no default implantation from a developer's .env
+    Config.IMPL_ID = None  # pas d'implantation par défaut venue du .env d'un développeur
     try:
         result = svc.lister_formations(annee_scolaire="2025-2026", etab_id=1234, impl_id=impl_id)
     finally:

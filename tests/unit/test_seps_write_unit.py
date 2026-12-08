@@ -1,12 +1,11 @@
-"""Unit tests for SEPS write services — construction API.
+"""Tests unitaires des services d'écriture SEPS, API en construction.
 
-These are basic sanity checks. The SEPS write API is classified
-'construction' per ``docs/PUBLIC_API_SURFACE.md`` and may change freely,
-so the coverage here is intentionally light compared to the EPROM
-regression suite.
+Ce sont des contrôles de base. L'API d'écriture SEPS est classée « en construction »
+selon ``docs/PUBLIC_API_SURFACE.md`` et peut changer librement : la couverture est donc
+volontairement légère par rapport à la suite de régression EPROM.
 
-Focus: verify that None-valued optional fields are stripped from the
-SOAP payload (D2 fix via ``to_soap_dict``).
+Objet : vérifier que les champs facultatifs à None sont retirés de la charge utile
+SOAP (correctif D2, par ``to_soap_dict``).
 """
 
 import inspect
@@ -40,7 +39,7 @@ def isolate():
 
 class TestEnregistrerEtudiantPayload:
     def test_enregistrer_etudiant_payload_excludes_none(self, monkeypatch):
-        """None-valued fields should be stripped from etudiantDetails."""
+        """Les champs à None sont retirés d'etudiantDetails."""
         service = EnregistrerEtudiantService()
 
         captured: dict = {}
@@ -107,7 +106,7 @@ class TestEnregistrerEtudiantPayload:
 
 
 class TestEnregistrerEtudiantErrors:
-    """A success=False response must raise a typed error, never return None silently."""
+    """Une réponse success=False lève une erreur typée, jamais un None silencieux."""
 
     def test_enregistrer_raises_on_business_error(self, monkeypatch):
         service = EnregistrerEtudiantService()
@@ -202,8 +201,8 @@ class TestInscriptionsPayload:
             assert absent not in inscription, f"expected {absent!r} to be stripped"
 
     def test_specificite_regulier_fields_serialized(self, monkeypatch):
-        """regulier1/regulier5 belong to the input contract (SpecificiteDataType)
-        and must be serialized when set, stripped when None."""
+        """regulier1/regulier5 appartiennent au contrat d'entrée (SpecificiteDataType) :
+        sérialisés quand ils sont renseignés, retirés quand ils valent None."""
         service = InscriptionsService()
         captured: dict = {}
 

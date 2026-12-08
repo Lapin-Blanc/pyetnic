@@ -42,25 +42,25 @@ try:
     from zeep.wsse.signature import MemorySignature as _MemorySignature
 
     class _EtnicBinarySignature(_MemorySignature):
-        """X509 signature for ETNIC SEPS services.
+        """Signature X509 des services SEPS d'ETNIC.
 
-        Signs outgoing requests with the PFX certificate. Deliberately
-        skips verification of incoming response signatures.
+        Signe les requêtes sortantes avec le certificat PFX. Ne vérifie pas, à
+        dessein, la signature des réponses reçues.
         """
 
         def verify(self, envelope):
-            """Skip response signature verification.
+            """Saute la vérification de la signature des réponses.
 
-            ETNIC's SEPS servers sign their responses with a certificate
-            that is not in the standard CA chain and whose verification
-            fails with zeep's default xmlsec-based verifier. Since we
-            communicate over TLS (server identity already verified at the
-            transport layer), skipping the WS-Security signature check on
-            responses is an acceptable trade-off.
+            Les serveurs SEPS d'ETNIC signent leurs réponses avec un certificat
+            absent de la chaîne de CA standard, dont la vérification échoue avec
+            le vérificateur par défaut de zeep, basé sur xmlsec. Comme l'échange
+            passe par TLS (l'identité du serveur est déjà vérifiée par la couche
+            de transport), sauter le contrôle de la signature WS-Security des
+            réponses est un compromis acceptable.
 
-            If ETNIC changes their response signing in the future, this
-            method should be revisited. For now it returns the envelope
-            unmodified, which tells zeep to accept the response as-is.
+            Si ETNIC change un jour la signature de ses réponses, cette méthode
+            sera à revoir. Pour l'instant, elle rend l'enveloppe telle quelle, ce
+            qui fait accepter la réponse par zeep sans modification.
             """
             return envelope
 
@@ -72,23 +72,24 @@ except ImportError:
 # Configuration du logging
 logger = logging.getLogger(__name__)
 
-# zeep swallows a value it cannot convert to its simple type: it logs
-# "Error during xml -> python translation" with the exception and returns None.
-# These are the two loggers that do it (zeep 4.3).
+# zeep avale une valeur qu'il ne sait pas convertir dans son type simple : il
+# journalise « Error during xml -> python translation » avec l'exception et rend
+# None. Ce sont les deux loggers qui le font (zeep 4.3).
 _ZEEP_CONVERSION_LOGGERS = ("zeep.xsd.types.simple", "zeep.xsd.elements.attribute")
 
-# The conversion failures of the response being parsed, None outside a call.
+# Les échecs de conversion de la réponse en cours d'analyse, None hors d'un appel.
 _conversion_failures: ContextVar[Optional[List[Tuple[Optional[str], Optional[str]]]]] = ContextVar(
     "pyetnic_conversion_failures", default=None
 )
 
 
 def _failed_value(record: logging.LogRecord) -> Tuple[Optional[str], Optional[str]]:
-    """``(element, raw text)`` of the value a zeep conversion record is about.
+    """``(élément, texte brut)`` de la valeur visée par un enregistrement de conversion de zeep.
 
-    zeep's message names neither: they are read from the frame that caught the
-    error (``parse_xmlelement(xmlelement)`` for an element,
-    ``Attribute.parse(value)`` for an attribute). Unknown parts stay ``None``.
+    Le message de zeep ne nomme ni l'un ni l'autre : ils se lisent dans le cadre de
+    pile qui a intercepté l'erreur (``parse_xmlelement(xmlelement)`` pour un
+    élément, ``Attribute.parse(value)`` pour un attribut). Une partie inconnue
+    reste ``None``.
     """
     tb = record.exc_info[2] if record.exc_info else None
     if tb is None:
@@ -103,9 +104,9 @@ def _failed_value(record: logging.LogRecord) -> Tuple[Optional[str], Optional[st
 
 
 class _ConversionFailureFilter(logging.Filter):
-    """Collects zeep's conversion failures while pyetnic parses a response.
+    """Recueille les échecs de conversion de zeep pendant que pyetnic analyse une réponse.
 
-    Never drops a record: zeep's log stays as it was.
+    Ne retire jamais un enregistrement : le journal de zeep reste tel quel.
     """
 
     def filter(self, record: logging.LogRecord) -> bool:
@@ -122,7 +123,7 @@ del _logger_name
 
 
 def _conversion_detection_enabled() -> bool:
-    """Whether zeep will log, hence report, a conversion failure."""
+    """Indique si zeep journalisera, donc signalera, un échec de conversion."""
     return all(logging.getLogger(name).isEnabledFor(logging.ERROR) for name in _ZEEP_CONVERSION_LOGGERS)
 
 
@@ -138,11 +139,12 @@ def get_wsdl_path(package, resource):
         return str(wsdl_path)
 
 def _wire_value(value: Any) -> Any:
-    """``value`` with every Enum member replaced by its value, at any depth.
+    """``value`` où chaque membre d'Enum est remplacé par sa valeur, à toute profondeur.
 
-    zeep writes a simple value with ``str()``, and ``str()`` of a ``(str, Enum)``
-    member is ``"Sexe.FEMININ"``, not ``"F"``: without this, a nomenclature
-    member given in place of its code would go on the wire under its name.
+    zeep écrit une valeur simple avec ``str()``, et ``str()`` d'un membre
+    ``(str, Enum)`` donne ``"Sexe.FEMININ"``, pas ``"F"`` : sans cette conversion,
+    un membre de nomenclature donné à la place de son code partirait dans la
+    requête sous son nom.
     """
     if isinstance(value, Enum):
         return value.value
@@ -159,12 +161,12 @@ def generate_request_id():
 
 
 def _build_x509_wsse():
-    """The zeep WS-Security plugin that signs SEPS requests with the configured PFX.
+    """Le plugin WS-Security de zeep qui signe les requêtes SEPS avec le PFX configuré.
 
-    Key and certificate are extracted in memory (nothing written to disk). The
-    signature is the message's (WS-Security), not a TLS client certificate: the
-    session of a SEPS client has no ``cert``, and its connections verify the
-    server like any other. The plugin lives in the client, cached by
+    La clé et le certificat s'extraient en mémoire (rien n'est écrit sur disque).
+    La signature est celle du message (WS-Security), pas un certificat client TLS :
+    la session d'un client SEPS n'a pas de ``cert``, et ses connexions vérifient le
+    serveur comme les autres. Le plugin vit dans le client, mis en cache par
     ``SoapClientManager``.
     """
     if not _x509_available:
@@ -200,11 +202,11 @@ def _build_x509_wsse():
 
 
 def _new_tls_context() -> ssl.SSLContext:
-    """An SSLContext like the one urllib3 builds for each connection requests verifies.
+    """Un SSLContext pareil à celui qu'urllib3 construit pour chaque connexion vérifiée par requests.
 
-    urllib3's defaults, the certificate and the host name required, and requests'
-    default CA bundle (certifi's) loaded: what urllib3 does for every new connection
-    when requests verifies with that bundle, done once.
+    Les réglages par défaut d'urllib3 (certificat et nom d'hôte exigés), avec le jeu
+    de CA par défaut de requests (celui de certifi) chargé : ce qu'urllib3 fait à
+    chaque nouvelle connexion quand requests vérifie avec ce jeu, fait une seule fois.
     """
     bundle = extract_zipped_paths(requests_adapters.DEFAULT_CA_BUNDLE_PATH)
     context = create_urllib3_context(cert_reqs=ssl.CERT_REQUIRED)
@@ -216,17 +218,17 @@ def _new_tls_context() -> ssl.SSLContext:
 
 
 class _SharedTLSContextAdapter(HTTPAdapter):
-    """An HTTPS adapter whose connections share one SSLContext, its CA bundle loaded once.
+    """Un adaptateur HTTPS dont les connexions partagent un seul SSLContext, son jeu de CA chargé une fois.
 
-    requests (2.32 to 2.34 at least) leaves it to urllib3 to build an SSLContext for
-    every new connection and to load requests' CA bundle into it: about 0.3 s of CPU
-    per connection with OpenSSL 3.0. When requests verifies with that default bundle
-    (``verify`` true, no client certificate), this adapter hands urllib3 the shared
-    context through the hook requests documents for it
-    (``build_connection_pool_key_attributes``), and keeps the bundle off the pool,
-    since urllib3 would load it again into the shared context for each connection.
-    Any other TLS setting (a bundle from ``REQUESTS_CA_BUNDLE``, ``verify=False``, a
-    client certificate) takes requests' own path, unchanged.
+    requests (de 2.32 à 2.34 au moins) laisse urllib3 construire un SSLContext pour
+    chaque nouvelle connexion et y charger le jeu de CA de requests : environ 0,3 s
+    de CPU par connexion avec OpenSSL 3.0. Quand requests vérifie avec ce jeu par
+    défaut (``verify`` vrai, pas de certificat client), cet adaptateur passe le
+    contexte partagé à urllib3 par le point d'extension que requests documente à cet
+    effet (``build_connection_pool_key_attributes``), et tient le jeu de CA hors du
+    pool, puisqu'urllib3 le rechargerait dans le contexte partagé à chaque
+    connexion. Tout autre réglage TLS (un jeu de CA tiré de ``REQUESTS_CA_BUNDLE``,
+    ``verify=False``, un certificat client) suit le chemin propre à requests, inchangé.
     """
 
     def __init__(self, ssl_context: ssl.SSLContext, pool_maxsize: int = DEFAULT_POOLSIZE) -> None:
@@ -248,7 +250,7 @@ class _SharedTLSContextAdapter(HTTPAdapter):
         if self._uses_shared_context(verify, cert) and (
             getattr(conn, "conn_kw", {}).get("ssl_context") is self._ssl_context
         ):
-            # What requests sets, minus the bundle: the shared context holds it.
+            # Ce que requests règle, sans le jeu de CA : le contexte partagé le porte.
             conn.cert_reqs = "CERT_REQUIRED"
             conn.ca_certs = None
             conn.ca_cert_dir = None
@@ -275,7 +277,7 @@ def _secrets_fingerprint() -> bytes:
 
 
 def _pool_maxsize() -> int:
-    """``Config.POOL_MAXSIZE``, requests' default (10) when unset or unreadable."""
+    """``Config.POOL_MAXSIZE``, ou la valeur par défaut de requests (10) s'il est absent ou illisible."""
     size = Config.POOL_MAXSIZE
     if size is None:
         return DEFAULT_POOLSIZE
@@ -285,38 +287,42 @@ def _pool_maxsize() -> int:
 
 
 class SoapClientManager:
-    """Builds, caches and calls the zeep client of one ETNIC service.
+    """Construit, met en cache et appelle le client zeep d'un service ETNIC.
 
-    One zeep client per cache key (:meth:`_cache_key`: service, environment,
-    credentials, pool size), shared by every instance and every thread: :meth:`call_service` may run in several
-    threads at once, each call keeping its own request id, answer and
-    conversion failures (see "Concurrent calls" in ``docs/ARCHITECTURE.md``).
-    Concurrent first calls of a service build its client once. Each client has
-    its own HTTP session and connection pool (``Config.POOL_MAXSIZE``
-    connections kept); the HTTPS connections of every client share one
-    SSLContext.
+    Un client zeep par clé de cache (:meth:`_cache_key` : service, environnement,
+    identifiants, taille du pool), partagé par toutes les instances et tous les
+    threads : :meth:`call_service` peut tourner dans plusieurs threads à la fois,
+    chaque appel gardant son identifiant de requête, sa réponse et ses échecs de
+    conversion (voir « Appels concurrents » dans ``docs/ARCHITECTURE.md``). Des
+    premiers appels concurrents d'un service ne construisent son client qu'une fois.
+    Chaque client a sa propre session HTTP et son pool de connexions
+    (``Config.POOL_MAXSIZE`` connexions gardées) ; les connexions HTTPS de tous les
+    clients partagent un seul SSLContext.
     """
 
-    # NOTE: cache may accumulate entries if the environment or the credentials
-    # change frequently in long-running processes (one client per value). Acceptable
-    # for typical usage; reset_cache() (pyetnic.reset_clients()) drops them all.
+    # NOTE : le cache peut accumuler des entrées si l'environnement ou les identifiants
+    # changent souvent dans un processus de longue durée (un client par valeur).
+    # Acceptable pour un usage courant ; reset_cache() (pyetnic.reset_clients()) les
+    # retire toutes.
     _client_cache: dict = {}
 
-    # Held while a client is built and while reset_cache() clears: concurrent
-    # first calls of a service build one client, and a build in progress does
-    # not outlive a reset_cache() called after it began. One lock for every
-    # service: a build is CPU-bound (WSDL parsing), so under the GIL building
-    # two services side by side would not be faster.
+    # Tenu pendant la construction d'un client et pendant le vidage par reset_cache() :
+    # des premiers appels concurrents d'un service construisent un seul client, et une
+    # construction en cours ne survit pas à un reset_cache() appelé après son début.
+    # Un seul verrou pour tous les services : une construction est limitée par le CPU
+    # (analyse du WSDL), et sous le GIL, construire deux services côte à côte ne
+    # serait pas plus rapide.
     _cache_lock = threading.Lock()
 
-    # The SSLContext of every HTTPS connection verified with requests' default
-    # bundle, built with the first client (under _cache_lock) and kept for the
-    # life of the process: it holds the CA bundle and depends on no Config
-    # attribute, so reset_cache() leaves it.
+    # Le SSLContext de toute connexion HTTPS vérifiée avec le jeu de CA par défaut de
+    # requests, construit avec le premier client (sous _cache_lock) et gardé pour toute
+    # la durée du processus : il porte le jeu de CA et ne dépend d'aucun attribut de
+    # Config, reset_cache() le laisse donc en place.
     _tls_context: Optional[ssl.SSLContext] = None
 
-    # Process-wide flag: urllib3 warning filters are global, so per-thread
-    # isolation (ContextVar) would be wrong here. Reset via reset_cache().
+    # Drapeau commun à tout le processus : les filtres d'avertissement d'urllib3 sont
+    # globaux, une isolation par thread (ContextVar) serait donc fausse ici. Remis à
+    # zéro par reset_cache().
     _ssl_warnings_suppressed: bool = False
     _conversion_warning_logged: bool = False
 
@@ -325,13 +331,13 @@ class SoapClientManager:
         Initialise un gestionnaire de client SOAP pour un service spécifique.
 
         Args:
-            service_name (str): Nom du service (LISTE_FORMATIONS, ORGANISATION, DOCUMENT1, DOCUMENT2)
+            service_name (str): Nom du service dans ``Config.SERVICES`` (LISTE_FORMATIONS, ORGANISATION, DOCUMENT1...)
         """
         self.service_name = service_name
 
     @property
     def service_config(self):
-        """Resolve service config lazily from Config.SERVICES."""
+        """Résout à la demande la configuration du service depuis Config.SERVICES."""
         config = Config.SERVICES.get(self.service_name)
         if not config:
             raise ValueError(f"Configuration manquante pour le service: {self.service_name}")
@@ -358,15 +364,15 @@ class SoapClientManager:
 
     @classmethod
     def reset_cache(cls) -> None:
-        """Clear the SOAP client cache and reset the one-time warning flags.
+        """Vide le cache des clients SOAP et rétablit les drapeaux d'avertissement unique.
 
-        Public as ``pyetnic.reset_clients()``. Useful for tests, a SEPS certificate
-        renewed at the same path, or when integration code needs to force
-        re-initialization of all clients (a changed password needs no reset: it is
-        part of the cache key): their HTTP sessions and
-        connection pools go with them. Waits for a client being built in
-        another thread, then drops it with the others; a call already holding a
-        client finishes with it. The shared TLS context stays.
+        Public sous le nom ``pyetnic.reset_clients()``. Utile pour les tests, pour un
+        certificat SEPS renouvelé au même chemin, ou quand le code d'intégration doit
+        forcer la réinitialisation de tous les clients (un mot de passe changé n'exige
+        pas de remise à zéro : il fait partie de la clé du cache) : leurs sessions HTTP
+        et leurs pools de connexions partent avec eux. Attend la fin d'un client en
+        construction dans un autre thread, puis le retire avec les autres ; un appel
+        qui tient déjà un client finit avec lui. Le contexte TLS partagé reste.
         """
         with SoapClientManager._cache_lock:
             cls._client_cache.clear()
@@ -374,10 +380,11 @@ class SoapClientManager:
             cls._conversion_warning_logged = False
 
     def _initialize_client(self):
-        """The cached zeep service proxy for the current key, built on first use.
+        """Le proxy de service zeep en cache pour la clé courante, construit au premier usage.
 
-        Check, lock, check again: the lock is only taken on a cache miss, so a
-        call on a service whose client exists never waits.
+        Vérifier, verrouiller, vérifier encore : le verrou n'est pris que si le cache
+        n'a pas le client, et un appel à un service dont le client existe n'attend
+        jamais.
         """
         key = self._cache_key()
         service = self._client_cache.get(key)
@@ -391,7 +398,7 @@ class SoapClientManager:
         return service
 
     def _build_client(self):
-        """Build the zeep service proxy of this service (under ``_cache_lock``)."""
+        """Construit le proxy de service zeep de ce service (sous ``_cache_lock``)."""
         if not SoapClientManager._ssl_warnings_suppressed and not Config.get_verify_ssl():
             urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
             logger.warning("Vérification SSL désactivée (mode développement). Ne pas utiliser en production.")
@@ -415,10 +422,11 @@ class SoapClientManager:
         transport = Transport(session=session)
 
         wsdl_path = get_wsdl_path('pyetnic.resources', self.service_config.wsdl_path)
-        # Non-strict parsing: ETNIC production responses may carry elements absent
-        # from the embedded WSDL/XSD (the services evolve between refreshes of
-        # `pyetnic/resources`), which zeep's default strict mode rejects. Tolerate
-        # unknown elements instead: they land in `_raw_elements`.
+        # Analyse non stricte : les réponses de production d'ETNIC peuvent porter des
+        # éléments absents du WSDL/XSD embarqué (les services évoluent entre deux
+        # rafraîchissements de `pyetnic/resources`), que le mode strict par défaut de
+        # zeep refuse. Ces éléments inconnus sont tolérés : ils aboutissent dans
+        # `_raw_elements`.
         settings = Settings(strict=False)
         client = Client(wsdl_path, wsse=wsse, transport=transport, settings=settings)
         return client.create_service(self.service_config.binding_name, self.service_config.endpoint)
@@ -454,16 +462,16 @@ class SoapClientManager:
                 _conversion_failures.reset(token)
 
             logger.debug(
-                "SOAP call succeeded: service=%s method=%s request_id=%s",
+                "Appel SOAP réussi : service=%s method=%s request_id=%s",
                 self.service_name, method_name, request_id,
             )
             response = serialize_object(result, dict)
 
         except ZeepValidationError as e:
-            # The request does not match the embedded contract (a required element
-            # missing, a [1..*] list empty...): zeep refuses it before sending.
+            # La requête ne respecte pas le contrat embarqué (un élément obligatoire
+            # manquant, une liste [1..*] vide...) : zeep la refuse avant l'envoi.
             logger.error(
-                "SOAP request rejected by the contract: service=%s method=%s error=%s",
+                "Requête SOAP refusée par le contrat : service=%s method=%s error=%s",
                 self.service_name, method_name, str(e),
             )
             raise EtnicValidationError(
@@ -474,7 +482,7 @@ class SoapClientManager:
         except (Fault, TransportError, RequestException) as e:
             error_msg = f"Erreur lors de l'appel à {method_name} sur {self.service_name}: {str(e)}"
             logger.error(
-                "SOAP call failed: service=%s method=%s request_id=%s error=%s",
+                "Échec de l'appel SOAP : service=%s method=%s request_id=%s error=%s",
                 self.service_name, method_name, request_id, str(e),
             )
             raise EtnicTransportError(error_msg, soap_fault=e, request_id=request_id)
@@ -482,7 +490,7 @@ class SoapClientManager:
         if failures:
             shown = ", ".join(f"{name or '?'}={text!r}" for name, text in failures)
             logger.error(
-                "SOAP response breaks its contract: service=%s method=%s request_id=%s values=%s",
+                "La réponse SOAP enfreint son contrat : service=%s method=%s request_id=%s values=%s",
                 self.service_name, method_name, request_id, shown,
             )
             raise EtnicResponseError(
@@ -494,8 +502,9 @@ class SoapClientManager:
             )
         if not SoapClientManager._conversion_warning_logged and not _conversion_detection_enabled():
             logger.warning(
-                "zeep's conversion errors are silenced (a zeep logger is disabled or above ERROR): "
-                "a response value that breaks its type will reach the models as None"
+                "Les erreurs de conversion de zeep sont réduites au silence (un logger de zeep "
+                "est désactivé ou au-dessus de ERROR) : une valeur de la réponse qui ne respecte "
+                "pas son type arrivera None dans les modèles"
             )
             SoapClientManager._conversion_warning_logged = True
         return response

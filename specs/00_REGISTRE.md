@@ -1,11 +1,11 @@
-# Registre des types XSD partagés — Services ETNIC EPROM + SEPS
+# Registre des types XSD partagés - Services ETNIC EPROM + SEPS
 
 > Ce fichier centralise tous les types XSD réutilisés par plusieurs services ETNIC.
 > Il est enrichi à chaque session d'analyse d'un nouveau service.
 > Dernière mise à jour : 2026-11-24 (#36 : sections 1 à 6, famille EPROM, relues sur les contrats en direct, les derniers manuels du catalogue et les essais sur TQ ; #24 : section 7, **famille SEPS**, refondue sur les manuels de juin 2026, les contrats de production et les observations de production)
 >
 > **Deux familles distinctes** : **EPROM** (sections 1-6, organisation des formations) et **SEPS**
-> (section 7, étudiants & inscriptions — Enseignement pour Adultes). Patterns techniques différents
+> (section 7, étudiants & inscriptions - Enseignement pour Adultes). Patterns techniques différents
 > (auth, namespaces, bloc retour). Voir section 7 pour SEPS.
 
 ---
@@ -53,7 +53,7 @@
 - **Type de base** : `xsd:string`
 - **Pattern** : `[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}`
 - **Utilisation** : header SOAP optionnel en requête, obligatoire en réponse (endpoint EPROM)
-- **Note** : si non fourni, l'ETNIC en génère un — toujours le joindre aux demandes de support
+- **Note** : si non fourni, l'ETNIC en génère un - toujours le joindre aux demandes de support
 - **Utilisé par** : tous les services EPROM
 
 ---
@@ -148,12 +148,12 @@
 - **Mapping des 4 statuts ↔ services (confirmé session 5)** :
   - `statutDocumentOrganisation` → Formation Organisation v8 (statut `StatutCT`)
   - `statutDocumentPopulationPeriodes` → Document 1 (Population) **+** Document 2 (Périodes)
-  - `statutDocumentDroitsInscription` → **Document 1D (Droits d'Inscription)** — switches `swAppPopD1D` + `swAppD1D`
+  - `statutDocumentDroitsInscription` → **Document 1D (Droits d'Inscription)** - switches `swAppPopD1D` + `swAppD1D`
   - `statutDocumentAttributions` → Document 3 (Attributions)
   - → le Doc 1D a **son propre statut**, distinct de Population+Périodes ; les valeurs de `StatutCT.statut`
     (« Encodé école »/« Encodé PO »/« Approuvé ») projettent l'état des switches dans la vue Liste
 
-### OrganisationReqIdCT (NOUVEAU — session 3)
+### OrganisationReqIdCT (NOUVEAU - session 3)
 - **Fichier XSD** : `Organisation_v1.xsd`
 - **Namespace** : `http://enseignement.cfwb.be/types/organisation/v1`
 - **Structure** :
@@ -167,7 +167,7 @@
 - **Différence avec OrganisationIdCT** (namespace `/v2` ou `/v7`) : pas de `implId`
 - **Utilisé par** : Document 1 (Population), Document 2 (Périodes), Document 3 (Attributions), Document 1D (Droits d'inscription) - en requête (Lire/Modifier/Approuver)
 
-### OrganisationResIdCT (NOUVEAU — session 3)
+### OrganisationResIdCT (NOUVEAU - session 3)
 - **Fichier XSD** : `Organisation_v1.xsd`
 - **Namespace** : `http://enseignement.cfwb.be/types/organisation/v1`
 - **Structure** :
@@ -180,7 +180,7 @@
   └── numOrganisation : int             [obligatoire]
   ```
 - **⚠️ Divergence** : le PDF dit `implId` « obligatoire » (Document 1 page 8 pour le texte, `ImplIdST` page 9, Document 2, **et Document 3 page 8**),
-  mais le XSD déclare `minOccurs="0"` — divergence **confirmée sur les 3 documents** (le diagramme UML affiche `[0..1]`)
+  mais le XSD déclare `minOccurs="0"` - divergence **confirmée sur les 3 documents** (le diagramme UML affiche `[0..1]`)
 - **Utilisé par** : Document 1 (Population), Document 2 (Périodes), Document 3 (Attributions), Document 1D (Droits d'inscription) - en réponse uniquement
 
 ### OrganisationIdCT
@@ -239,7 +239,7 @@
   ```
 - **Utilisé par** : Formation Organisation v8 (réponses Créer, Lire, Modifier)
 
-### FormationDocument3CT (NOUVEAU — session 4)
+### FormationDocument3CT (NOUVEAU - session 4)
 - **Fichier XSD** : `FormationDocument3_v1.xsd` (version 1.1)
 - **Namespace** : `http://enseignement.cfwb.be/types/formation/document3/v1`
 - **Structure** :
@@ -250,18 +250,18 @@
       └── activite  : Doc3ActiviteDetailCT [0..*]
   ```
 - **Particularité** : **aucun switch d'approbation** (contrairement à Doc 1 `swAppPopD1`/`swAppD1` et Doc 2 `swAppD2`)
-- **Utilisé par** : Document 3 (Attributions) — réponses Lire et Modifier (type partagé `Document3ReponseCT`)
+- **Utilisé par** : Document 3 (Attributions) - réponses Lire et Modifier (type partagé `Document3ReponseCT`)
 
-### Doc3ActiviteDetailCT (NOUVEAU — session 4)
+### Doc3ActiviteDetailCT (NOUVEAU - session 4)
 - **Fichier XSD** : `FormationDocument3_v1.xsd`
 - **Structure** (réponse, tous `[0..1]` au XSD) :
   ```
   Doc3ActiviteDetailCT
-  ├── coNumBranche          : int     — numéro de l'activité d'enseignement
-  ├── coCategorie           : string  — code catégorie (table identique au Doc 2, 30 codes)
-  ├── teNomBranche          : string  — nom de l'activité
-  ├── noAnneeEtude          : string  — numéro de l'année d'étude
-  ├── nbPeriodesDoc8        : int     — périodes au Doc 8bis ("24.0" seulement dans l'exemple du manuel)
+  ├── coNumBranche          : int     - numéro de l'activité d'enseignement
+  ├── coCategorie           : string  - code catégorie (table identique au Doc 2, 30 codes)
+  ├── teNomBranche          : string  - nom de l'activité
+  ├── noAnneeEtude          : string  - numéro de l'année d'étude
+  ├── nbPeriodesDoc8        : int     - périodes au Doc 8bis ("24.0" seulement dans l'exemple du manuel)
   ├── nbPeriodesPrevuesDoc2 : int     - ⚠️ texte du manuel : float ; diagramme et XSD : int
   ├── nbPeriodesReellesDoc2 : int     - ⚠️ texte du manuel : float ; diagramme et XSD : int
   └── enseignantListe       : Doc3EnseignantLstCT [0..1] → enseignant [0..*]
@@ -269,28 +269,28 @@
 - **Type Save (requête)** `Doc3ActiviteDetailSaveCT` : `coNumBranche` + `noAnneeEtude` + `enseignantListe`
   (obligatoires au XSD et dans les diagrammes du manuel ; facultatifs selon son texte)
 
-### Doc3EnseignantDetailCT (NOUVEAU — session 4)
+### Doc3EnseignantDetailCT (NOUVEAU - session 4)
 - **Fichier XSD** : `FormationDocument3_v1.xsd`
 - **Structure** (réponse, 11 champs, tous `[0..1]`) :
   ```
   Doc3EnseignantDetailCT
-  ├── coNumAttribution     : int     — numéro de l'attribution
-  ├── noMatEns             : string  — matricule enseignant
-  ├── teNomEns             : string  — nom
-  ├── tePrenomEns          : string  — prénom
-  ├── teAbrEns             : string  — abréviation
-  ├── teEnseignant         : string  — "NOM PRENOM MATRICULE"
+  ├── coNumAttribution     : int     - numéro de l'attribution
+  ├── noMatEns             : string  - matricule enseignant
+  ├── teNomEns             : string  - nom
+  ├── tePrenomEns          : string  - prénom
+  ├── teAbrEns             : string  - abréviation
+  ├── teEnseignant         : string  - "NOM PRENOM MATRICULE"
   ├── coDispo              : string  - code disponibilité (60 codes au manuel rév 1.3, hors contrat XML)
-  ├── teStatut             : string  — code statut (C/P/A/D/E/X/T, hors contrat XML)
-  ├── nbPeriodesAttribuees : float   — périodes attribuées
-  ├── tsMaj                : string  — timestamp dernière MAJ
-  └── teUserMaj            : string  — userid dernière MAJ
+  ├── teStatut             : string  - code statut (C/P/A/D/E/X/T, hors contrat XML)
+  ├── nbPeriodesAttribuees : float   - périodes attribuées
+  ├── tsMaj                : string  - timestamp dernière MAJ
+  └── teUserMaj            : string  - userid dernière MAJ
   ```
 - **Type Save (requête)** `Doc3EnseignantDetailSaveCT` : `coNumAttribution` (⚠️ absent du texte du manuel, présent dans son diagramme p. 15),
-  `noMatEns`, `coDispo`, `teStatut`, `nbPeriodesAttribuees` — tous `[0..1]`
+  `noMatEns`, `coDispo`, `teStatut`, `nbPeriodesAttribuees` - tous `[0..1]`
 - **Note** : `coCategorie` (table) **partagé avec Document 2** ; `coDispo` et `teStatut` sont **propres au Document 3**
 
-### FormationDocument1DCT (NOUVEAU — session 5)
+### FormationDocument1DCT (NOUVEAU - session 5)
 - **Fichier XSD** : `FormationDocument1D_v1.xsd` (version 1.0)
 - **Namespace** : `http://enseignement.cfwb.be/types/formation/document1D/v1`
 - **Structure** :
@@ -302,26 +302,26 @@
   ```
 - **Particularité** : **deux switches d'approbation** dans la ligne (cf. ci-dessous), structure parallèle
   au Document 1 (Population). Service « Droits d'Inscription », nom interne **Document 1D**.
-- **Utilisé par** : Document 1D — réponses Lire / Modifier / Approuver (type partagé `Document1DReponseCT`)
+- **Utilisé par** : Document 1D - réponses Lire / Modifier / Approuver (type partagé `Document1DReponseCT`)
 
-### Doc1DDroitInscriptionLineCT (NOUVEAU — session 5)
+### Doc1DDroitInscriptionLineCT (NOUVEAU - session 5)
 - **Fichier XSD** : `FormationDocument1D_v1.xsd`
 - **Structure** (réponse, 8 champs, tous obligatoires au XSD) :
   ```
   Doc1DDroitInscriptionLineCT
-  ├── coAnnEtude                       : string   — code année d'études (clé de ligne) ⚠️ PDF dit « int »
-  ├── nbEleves5ieme                    : int      — population scolaire au 5/10ᵉ de la formation
-  ├── mtDroitsInscription              : float    — montant des droits d'inscription
-  ├── mtDroitsInscriptionOccupationnel : float    — ⚠️ « n'est plus utilisé »
-  ├── swAppPopD1D                      : boolean  — approuvé école / PO
-  ├── swAppD1D                         : boolean  — approuvé administration
-  ├── tsMaj                            : string   — timestamp MAJ ⚠️ PDF dit « boolean »
-  └── teUserMaj                        : string   — userid MAJ ⚠️ PDF dit « boolean »
+  ├── coAnnEtude                       : string   - code année d'études (clé de ligne) ⚠️ PDF dit « int »
+  ├── nbEleves5ieme                    : int      - population scolaire au 5/10ᵉ de la formation
+  ├── mtDroitsInscription              : float    - montant des droits d'inscription
+  ├── mtDroitsInscriptionOccupationnel : float    - ⚠️ « n'est plus utilisé »
+  ├── swAppPopD1D                      : boolean  - approuvé école / PO
+  ├── swAppD1D                         : boolean  - approuvé administration
+  ├── tsMaj                            : string   - timestamp MAJ ⚠️ PDF dit « boolean »
+  └── teUserMaj                        : string   - userid MAJ ⚠️ PDF dit « boolean »
   ```
 - **Type Save (requête Modifier)** `Doc1DDroitInscriptionSaveLineCT` : `coAnnEtude` (oblig.) +
   `nbEleves5ieme` `[0..1]` + `mtDroitsInscription` `[0..1]`.
 - **Type Appr (requête Approuver)** `Doc1DDroitInscriptionApprLineCT` : `coAnnEtude` (oblig.) +
-  `nbEleves5ieme` (**obligatoire** au XSD+UML, « facultatif » au texte PDF — contrôle de concurrence).
+  `nbEleves5ieme` (**obligatoire** au XSD+UML, « facultatif » au texte PDF - contrôle de concurrence).
 - **Règle métier** : `nbEleves5ieme` modifiable *jusqu'à* approbation population (`swAppPopD1D`),
   `mtDroitsInscription` modifiable *après* (erreurs `20112`/`1545`/`1530` ; `1546` au manuel).
 
@@ -356,7 +356,7 @@
 |---|---|---|---|
 | *(pas de code)* | `true` | Exécution sans erreur | tous |
 | `00009` | `false` | Aucun enregistrement correspondant aux critères | Formations Liste, Organisation, Documents |
-| `00025` | `false` | Problème de sécurité — contacter l'administrateur | tous |
+| `00025` | `false` | Problème de sécurité - contacter l'administrateur | tous |
 | `00999` | `false` | Erreur SQL interne | tous |
 | `20005` | `false` | Numéro d'organisation incorrect | Organisation |
 | `20006` | `false` | Date début doit être < date fin d'organisation | Organisation |
@@ -485,20 +485,20 @@ mode permissif, qui rendait `None`, est retiré).
 |---|---|---|---|---|---|---|
 | AnneeScolaire_v1.xsd | ✓ | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
 | Etablissement_v1.xsd | ✓ | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
-| Organisation_v1.xsd | — | — | ✓ (NOUVEAU) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
-| Formation_v2.xsd | ✓ | — | — | — | — | — |
-| FormationOrganisation_v2.xsd | ✓ | — (remplacé par v8) | — | — | — | — |
-| FormationOrganisation_v8.xsd | — | ✓ | — | — | — | — |
-| FormationDocument1_v1.xsd | — | — | ✓ (spécifique) | — | — | — |
-| FormationDocument2_v1.xsd | — | — | — | ✓ (spécifique) | — | — |
-| FormationDocument3_v1.xsd | — | — | — | — | ✓ (spécifique, v1.1) | — |
-| FormationDocument1D_v1.xsd | — | — | — | — | — | ✓ (spécifique, v1.0) |
+| Organisation_v1.xsd | - | - | ✓ (NOUVEAU) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
+| Formation_v2.xsd | ✓ | - | - | - | - | - |
+| FormationOrganisation_v2.xsd | ✓ | - (remplacé par v8) | - | - | - | - |
+| FormationOrganisation_v8.xsd | - | ✓ | - | - | - | - |
+| FormationDocument1_v1.xsd | - | - | ✓ (spécifique) | - | - | - |
+| FormationDocument2_v1.xsd | - | - | - | ✓ (spécifique) | - | - |
+| FormationDocument3_v1.xsd | - | - | - | - | ✓ (spécifique, v1.1) | - |
+| FormationDocument1D_v1.xsd | - | - | - | - | - | ✓ (spécifique, v1.0) |
 | ResponseStatus_v3.xsd | ✓ | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
-| Common_v1.xsd | ✓ | — (remplacé par v2) | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
-| Common_v2.xsd | — | ✓ | — | — | — | — |
+| Common_v1.xsd | ✓ | - (remplacé par v2) | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
+| Common_v2.xsd | - | ✓ | - | - | - | - |
 | requestId_v1.xsd | ✓ | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
-| Addressing_v2.xsd | ✓ | — | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
-| Authorisation_v2.xsd | ✓ | — | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
+| Addressing_v2.xsd | ✓ | - | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
+| Authorisation_v2.xsd | ✓ | - | ✓ (identique) | ✓ (identique) | ✓ (identique) | ✓ (identique) |
 
 ---
 

@@ -35,7 +35,7 @@ class Document1Service:
             and result['body'].get('response')
             and 'document1' in result['body']['response']
         ):
-            # Let signal_business_error surface the real ETNIC code + description.
+            # signal_business_error fait remonter le vrai code ETNIC et sa description.
             signal_business_error(result, service=self.client_manager.service_name)
 
         doc_data = result['body']['response']['document1']
@@ -82,15 +82,15 @@ class Document1Service:
     # ------------------------------------------------------------------
 
     def lire_document_1(self, organisation_id: OrganisationId) -> FormationDocument1:
-        """Read Doc 1 (population per year of study).
+        """Lit le Doc 1 (population par année d'études).
 
-        Before anything is encoded, the server already returns a population
-        line at zero (``swAppPopD1`` false; observed in production,
-        2026-09-16, confirmed on TQ, 2026-11-10): its presence does not mean
-        the Doc 1 was encoded.
+        Avant tout encodage, le serveur rend déjà une ligne de population à zéro
+        (``swAppPopD1`` faux ; observé en production le 2026-09-16, confirmé sur
+        TQ le 2026-11-10) : sa présence ne veut pas dire que le Doc 1 a été
+        encodé.
 
-        Before the Doc A is approved the server refuses with error 20101
-        (tested on TQ, 2026-11-10): ``EtnicDocumentNotAccessibleError``.
+        Avant l'approbation du Doc A, le serveur refuse avec l'erreur 20101 (testé
+        sur TQ le 2026-11-10) : ``EtnicDocumentNotAccessibleError``.
         """
         logger.info("Lecture du document 1 pour l'organisation : %s", organisation_id)
         result = self.client_manager.call_service(
@@ -104,11 +104,11 @@ class Document1Service:
         organisation_id: OrganisationId,
         population_liste: Optional[Doc1PopulationListSave] = None,
     ) -> FormationDocument1:
-        """Write the Doc 1 population (per year of study).
+        """Écrit la population du Doc 1 (par année d'études).
 
-        Only the lines given are sent, and in each line only the fields that
-        are not ``None``. What the server does with the lines and fields left
-        out is not established (spec 03).
+        Seules les lignes fournies sont envoyées, et dans chaque ligne, seuls les
+        champs qui ne sont pas ``None``. Ce que le serveur fait des lignes et des
+        champs omis n'est pas établi (spec 03).
         """
         logger.info("Modification du document 1 pour l'organisation : %s", organisation_id)
         request_data: dict = {'id': organisation_request_id(organisation_id)}
@@ -122,18 +122,19 @@ class Document1Service:
         organisation_id: OrganisationId,
         population_liste: Doc1PopulationListSave,
     ) -> FormationDocument1:
-        """Validate the Doc 1 population (``swAppPopD1``, the "Validé" box).
+        """Valide la population du Doc 1 (``swAppPopD1``, la case « Validé »).
 
-        ``population_liste`` is required, although the XSD makes it optional:
-        the server compares it with what it stores and refuses with error
-        20104 (``EtnicConcurrencyError``) when it differs or is missing
-        (observed in production, 2026-09-18). Send back the lines just read::
+        ``population_liste`` est obligatoire, bien que le XSD la rende
+        facultative : le serveur la compare à ce qu'il a enregistré et refuse avec
+        l'erreur 20104 (``EtnicConcurrencyError``) quand elle diffère ou manque
+        (observé en production le 2026-09-18). Renvoyer les lignes qui viennent
+        d'être lues::
 
             doc = lire_document_1(org_id)
             approuver_document_1(org_id, Doc1PopulationListSave.from_document(doc))
 
-        The administration's own approval (``swAppD1``) is out of the
-        school's reach.
+        L'approbation par l'administration (``swAppD1``) est hors de portée de
+        l'établissement.
         """
         if population_liste is None:
             raise TypeError(

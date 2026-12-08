@@ -1,4 +1,4 @@
-"""Regression tests for SoapClientManager.call_service error handling."""
+"""Tests de régression de la gestion des erreurs de SoapClientManager.call_service."""
 
 from unittest.mock import MagicMock, patch
 
@@ -10,11 +10,12 @@ from pyetnic.soap_client import SoapClientManager
 
 
 def test_attribute_error_is_not_swallowed_as_transport_error():
-    """AttributeError must propagate, not be wrapped in EtnicTransportError.
+    """Une AttributeError doit se propager, pas être enveloppée dans une EtnicTransportError.
 
-    Before phase 1.4, call_service caught AttributeError and wrapped it
-    in SoapError (removed in 1.0). This masked real bugs like typos in method names. Now,
-    AttributeError propagates as-is so the developer sees the actual error.
+    Avant la phase 1.4, call_service attrapait AttributeError et l'enveloppait
+    dans SoapError (retiré en 1.0), ce qui masquait de vrais bogues comme une faute
+    de frappe dans un nom de méthode. Désormais, AttributeError se propage telle
+    quelle et le développeur voit l'erreur réelle.
     """
     mgr = SoapClientManager("ORGANISATION")
 
@@ -28,7 +29,7 @@ def test_attribute_error_is_not_swallowed_as_transport_error():
 
 
 def test_fault_is_still_wrapped_as_transport_error():
-    """zeep Fault is still caught and wrapped (regression baseline)."""
+    """Une Fault de zeep est toujours attrapée et enveloppée (référence de régression)."""
     mgr = SoapClientManager("ORGANISATION")
 
     fake_service = MagicMock()

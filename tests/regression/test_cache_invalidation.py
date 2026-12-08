@@ -1,8 +1,8 @@
-"""Regression tests for D1 — SOAP client cache invalidation on Config changes.
+"""Tests de régression de D1 : le cache des clients SOAP s'invalide quand Config change.
 
-These tests exercise the real WSDL parsing path (no network required — the
-WSDL files are bundled under ``pyetnic.resources``) to prove that a change to
-``Config.ENV`` or ``Config.USERNAME`` produces a different cached client.
+Ces tests passent par la vraie lecture des WSDL (sans réseau : les fichiers WSDL
+sont embarqués sous ``pyetnic.resources``) pour prouver qu'un changement de
+``Config.ENV`` ou de ``Config.USERNAME`` produit un autre client en cache.
 """
 
 import hashlib
@@ -16,14 +16,14 @@ from pyetnic.soap_client import SoapClientManager
 
 @pytest.fixture
 def reset_soap_cache():
-    """Each test starts and ends with an empty SOAP client cache."""
+    """Chaque test commence et finit avec un cache de clients SOAP vide."""
     SoapClientManager.reset_cache()
     yield
     SoapClientManager.reset_cache()
 
 
 def test_cache_returns_same_client_when_config_unchanged(reset_soap_cache):
-    """Calling _initialize_client twice with the same Config returns the same object."""
+    """Deux appels à _initialize_client avec la même Config rendent le même objet."""
     Config.ENV = "dev"
     Config.USERNAME = "user_a"
     Config.PASSWORD = "pass_a"
@@ -36,7 +36,7 @@ def test_cache_returns_same_client_when_config_unchanged(reset_soap_cache):
 
 
 def test_cache_invalidates_on_env_change(reset_soap_cache):
-    """Changing Config.ENV produces a new client object."""
+    """Changer Config.ENV produit un nouvel objet client."""
     Config.ENV = "dev"
     Config.USERNAME = "user_a"
     Config.PASSWORD = "pass_a"
@@ -51,7 +51,7 @@ def test_cache_invalidates_on_env_change(reset_soap_cache):
 
 
 def test_cache_invalidates_on_username_change(reset_soap_cache):
-    """Changing Config.USERNAME produces a new client object."""
+    """Changer Config.USERNAME produit un nouvel objet client."""
     Config.ENV = "dev"
     Config.USERNAME = "user_a"
     Config.PASSWORD = "pass_a"
@@ -66,7 +66,7 @@ def test_cache_invalidates_on_username_change(reset_soap_cache):
 
 
 def test_cache_invalidation_uses_correct_endpoint(reset_soap_cache):
-    """After env change, the new client targets the new environment's endpoint."""
+    """Après un changement d'environnement, le nouveau client vise le point d'accès de cet environnement."""
     Config.ENV = "dev"
     Config.USERNAME = "user"
     Config.PASSWORD = "pass"
@@ -83,7 +83,7 @@ def test_cache_invalidation_uses_correct_endpoint(reset_soap_cache):
 
 
 def test_reset_cache_clears_entries(reset_soap_cache):
-    """reset_cache() removes every cached client across all keys."""
+    """reset_cache() retire tous les clients en cache, quelle que soit leur clé."""
     Config.ENV = "dev"
     Config.USERNAME = "user_a"
     Config.PASSWORD = "pass_a"

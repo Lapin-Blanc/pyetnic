@@ -1,6 +1,6 @@
-"""Document 1D (droits d'inscription): mock-only unit tests.
+"""Document 1D (droits d'inscription) : tests unitaires sur réponses simulées.
 
-The responses mirror what TQ answered on 2026-11-24 (see spec 06).
+Les réponses reproduisent celles de TQ le 2026-11-24 (voir spec 06).
 """
 
 from __future__ import annotations
@@ -104,7 +104,7 @@ def test_lire_parses_every_field(service):
     doc = service.lire_document_1d(ORG_ID)
 
     assert isinstance(doc, FormationDocument1D)
-    assert doc.id == replace(ORG_ID, implId=5678)  # the answer's id, implId included (#51)
+    assert doc.id == replace(ORG_ID, implId=5678)  # l'id de la réponse, implId compris (#51)
     [line] = doc.droitInscriptionListe.droitInscription
     assert (line.coAnnEtude, line.nbEleves5ieme, line.mtDroitsInscription) == ("1", 3, 12.5)
     assert (line.swAppPopD1D, line.swAppD1D) == (True, False)
@@ -116,7 +116,7 @@ def test_lire_parses_every_field(service):
 
 
 def test_lire_before_any_write_returns_the_skeleton_line(service):
-    """The line the server returns for a Document 1D never written (TQ and production, 2026-11-24)."""
+    """La ligne que le serveur renvoie pour un Document 1D jamais écrit (TQ et production, 2026-11-24)."""
     skeleton = _line(co="1", nb=0, mt=0.0, pop=False, admin=False)
     service.answer(_response([skeleton]))
 
@@ -127,7 +127,7 @@ def test_lire_before_any_write_returns_the_skeleton_line(service):
 
 
 def test_lire_single_line_returned_as_dict(service):
-    """zeep returns a lone repeated element as a dict, not a one-element list."""
+    """zeep renvoie un élément répétable présent une seule fois en dict, pas en liste d'un élément."""
     service.answer(_response(_line()))
     assert len(service.lire_document_1d(ORG_ID).droitInscriptionListe.droitInscription) == 1
 
@@ -179,7 +179,7 @@ def test_from_document_without_lines_is_empty():
      EtnicDocumentNotAccessibleError),
 ])
 def test_refusals_raise_typed_errors(service, code, description, expected):
-    """The codes TQ and production answered on 2026-11-24, and 1530 from the manual."""
+    """Les codes renvoyés par TQ et la production le 2026-11-24, plus 1530, tiré du manuel."""
     service.answer(_refusal(code, description))
     with strict_errors(), pytest.raises(expected) as raised:
         service.modifier_document_1d(ORG_ID, Doc1DDroitInscriptionListSave([]))

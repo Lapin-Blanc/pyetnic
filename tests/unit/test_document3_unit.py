@@ -1,4 +1,4 @@
-# test_document3_unit.py — mock-only unit tests for Document3Service.
+# test_document3_unit.py - tests unitaires de Document3Service, sur réponses simulées uniquement.
 
 from dataclasses import replace
 import logging
@@ -89,7 +89,7 @@ def test_lire_document3_mock(service, monkeypatch):
     doc = service.lire_document_3(org_id)
 
     assert isinstance(doc, FormationDocument3)
-    assert doc.id == replace(org_id, implId=5678)  # the answer's id, implId included (#51)
+    assert doc.id == replace(org_id, implId=5678)  # l'id de la réponse, implId compris (#51)
     assert doc.activiteListe is not None
     activites = doc.activiteListe.activite
     assert len(activites) == 1
@@ -195,14 +195,14 @@ def test_modifier_document3_mock(service, monkeypatch):
     doc = service.modifier_document_3(org_id, liste_save)
 
     assert isinstance(doc, FormationDocument3)
-    assert doc.id == replace(org_id, implId=5678)  # the answer's id, implId included (#51)
+    assert doc.id == replace(org_id, implId=5678)  # l'id de la réponse, implId compris (#51)
     ens = doc.activiteListe.activite[0].enseignantListe.enseignant[0]
     assert ens.nbPeriodesAttribuees == 6.0
     assert ens.coNumAttribution == 1
 
 
 # ---------------------------------------------------------------------------
-# ajouter_attributions_document_3: read, merge, write the touched branches
+# ajouter_attributions_document_3 : lire, fusionner, écrire les branches touchées
 # ---------------------------------------------------------------------------
 
 def _branche(num, annee, enseignants):
@@ -228,7 +228,7 @@ ORG = OrganisationId(anneeScolaire="2025-2026", etabId=1234, numAdmFormation=328
 
 @pytest.fixture
 def recorded(service, monkeypatch):
-    """Read answers the document given to it; the write is recorded and echoed."""
+    """La lecture renvoie le document qu'on lui donne ; l'écriture est enregistrée et reçoit ce même document en réponse."""
     calls = []
 
     def setup(activites):
@@ -262,7 +262,7 @@ def test_ajouter_keeps_the_existing_attributions_of_the_branch(service, recorded
 
 
 def test_ajouter_drops_the_placeholder_of_a_never_written_branch(service, recorded):
-    """A Doc 3 never written reads with one empty line per branch: it is not sent back."""
+    """Un Document 3 jamais écrit se lit avec une ligne vide par branche : elle n'est pas renvoyée."""
     calls = recorded([_branche(10, "1", [_enseignant(1, None, 0.0, statut=None)])])
 
     service.ajouter_attributions_document_3(ORG, Doc3ActiviteListeSave([
@@ -298,7 +298,7 @@ def test_ajouter_matches_the_year_of_study_too(service, recorded):
 
 
 def test_doc3_period_counters_follow_the_contract_types():
-    """Audit D7: the XSD declares the three counters xs:int, the attribution xs:float."""
+    """Audit D7 : le XSD déclare les trois compteurs en xs:int, l'attribution en xs:float."""
     import typing
 
     from zeep import Client

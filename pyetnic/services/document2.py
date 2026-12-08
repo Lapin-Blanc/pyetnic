@@ -38,7 +38,7 @@ class Document2Service:
             and result['body'].get('response')
             and 'document2' in result['body']['response']
         ):
-            # Let signal_business_error surface the real ETNIC code + description.
+            # signal_business_error fait remonter le vrai code ETNIC et sa description.
             signal_business_error(result, service=self.client_manager.service_name)
 
         doc_data = result['body']['response']['document2']
@@ -119,17 +119,17 @@ class Document2Service:
     # ------------------------------------------------------------------
 
     def lire_document_2(self, organisation_id: OrganisationId) -> FormationDocument2:
-        """Read Doc 2 (teaching periods).
+        """Lit le Doc 2 (périodes d'enseignement).
 
-        Refused until the Doc 1 population has been validated: the Doc 2 does
-        not exist before that, and the server answers error 20103 (tested on
-        TQ, 2026-11-10), raised as ``EtnicDocumentNotAccessibleError``.
+        Refusé tant que la population du Doc 1 n'a pas été validée : le Doc 2
+        n'existe pas avant, et le serveur répond par l'erreur 20103 (testé sur TQ
+        le 2026-11-10), levée en ``EtnicDocumentNotAccessibleError``.
 
-        At validation it appears as a skeleton: every branch of the dossier
-        with its volume (``nbPeriodeBranche``), lines 91 to 99 included, every
-        figure at 0 (observed in production, 2026-09-18, tested on TQ,
-        2026-11-10). ``nbEleveC1`` is 0 too: the Doc 1 head count is not
-        carried over (tested on TQ, 2026-11-10).
+        À la validation, il apparaît sous forme de squelette : chaque branche du
+        dossier avec son volume (``nbPeriodeBranche``), lignes 91 à 99 comprises,
+        tous les chiffres à 0 (observé en production le 2026-09-18, testé sur TQ
+        le 2026-11-10). ``nbEleveC1`` vaut 0 aussi : l'effectif du Doc 1 n'est pas
+        reporté (testé sur TQ le 2026-11-10).
         """
         logger.info("Lecture du document 2 pour l'organisation : %s", organisation_id)
         result = self.client_manager.call_service(
@@ -144,18 +144,19 @@ class Document2Service:
         activite_enseignement_liste: Optional[Doc2ActiviteEnseignementListSave] = None,
         intervention_exterieure_liste: Optional[Doc2InterventionExtListSave] = None,
     ) -> FormationDocument2:
-        """Write Doc 2 (teaching periods).
+        """Écrit le Doc 2 (périodes d'enseignement).
 
-        Only the fields provided are sent. The server updates the activity
-        lines sent, line by line; lines left out are not modified (tested on
-        TQ, 2026-11-10: two branches written at 10 and 20, then only the first
-        sent at 11, the second stayed at 20). This is unlike Doc 3, where
-        :func:`modifier_document_3` replaces the teacher list of each branch
-        sent. The first write sets ``statutDocumentPopulationPeriodes`` to
-        "Encodé école" (tested on TQ, 2026-11-10). There is no school-side
-        approval of Doc 2: the administration sets ``swAppD2``, after which
-        writes are presumably refused (error 1530, the manual's label; its
-        link to ``swAppD2`` is not confirmed, spec 04).
+        Seuls les champs fournis sont envoyés. Le serveur met à jour les lignes
+        d'activité envoyées, ligne par ligne ; les lignes omises ne sont pas
+        modifiées (testé sur TQ le 2026-11-10 : deux branches écrites à 10 et 20,
+        puis seule la première envoyée à 11, la seconde est restée à 20). À la
+        différence du Doc 3, où :func:`modifier_document_3` remplace la liste des
+        enseignants de chaque branche envoyée. La première écriture fait passer
+        ``statutDocumentPopulationPeriodes`` à « Encodé école » (testé sur TQ le
+        2026-11-10). Le Doc 2 n'a pas d'approbation côté établissement :
+        l'administration fixe ``swAppD2``, après quoi les écritures sont
+        vraisemblablement refusées (erreur 1530, d'après le libellé du manuel ;
+        son lien avec ``swAppD2`` n'est pas confirmé, spec 04).
         """
         logger.info("Modification du document 2 pour l'organisation : %s", organisation_id)
         request_data: dict = {'id': organisation_request_id(organisation_id)}

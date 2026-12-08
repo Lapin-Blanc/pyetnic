@@ -1,13 +1,14 @@
-"""Public namespace of the EPROM services (adult education: formations, organisations, documents).
+"""Espace de noms public des services EPROM (enseignement pour adultes : formations, organisations, documents).
 
-Every function here may be called from several threads at once: each call keeps its own
-request, answer and conversion failures. Configure :class:`~pyetnic.config.Config` before starting the
-threads, and do not write the same organisation from two threads at once. Details in
-``docs/ARCHITECTURE.md``, "Concurrent calls".
+Chaque fonction de ce module peut s'appeler depuis plusieurs threads à la fois : chaque
+appel garde sa requête, sa réponse et ses échecs de conversion. Configurer
+:class:`~pyetnic.config.Config` avant de lancer les threads, et ne pas écrire la même
+organisation depuis deux threads à la fois. Détails dans ``docs/ARCHITECTURE.md``,
+« Appels concurrents ».
 """
 
 
-# Exceptions — hiérarchie typée (voir pyetnic.exceptions)
+# Exceptions : hiérarchie typée (voir pyetnic.exceptions)
 from ..exceptions import (
     EtnicError,
     EtnicTransportError,
@@ -21,7 +22,7 @@ from ..exceptions import (
 )
 from ..error_mode import strict_errors
 
-# Fonctions de service — singletons gérés dans services/
+# Fonctions de service : singletons gérés dans services/
 from ..services import (
     lister_formations,
     lister_formations_organisables,
@@ -42,7 +43,7 @@ from ..services import (
     ajouter_attributions_document_3,
 )
 
-# Nomenclatures — typed Enums (H9)
+# Nomenclatures : énumérations typées (H9)
 from ..nomenclatures import (
     TypeInterventionExterieure,
     CodeAdmission,
@@ -52,7 +53,7 @@ from ..nomenclatures import (
     SituationMenage,
 )
 
-# Modèles — types communs
+# Modèles : types communs
 from ..services.models import (
     StatutDocument,
     OrganisationId,
@@ -62,7 +63,7 @@ from ..services.models import (
     FormationsListeResult,
 )
 
-# Modèles — Document 1
+# Modèles : Document 1
 from ..services.models import (
     Doc1PopulationLine,
     Doc1PopulationList,
@@ -71,7 +72,7 @@ from ..services.models import (
     FormationDocument1,
 )
 
-# Modèles - Document 1D (droits d'inscription)
+# Modèles : Document 1D (droits d'inscription)
 from ..services.models import (
     Doc1DDroitInscriptionLine,
     Doc1DDroitInscriptionList,
@@ -82,7 +83,7 @@ from ..services.models import (
     FormationDocument1D,
 )
 
-# Modèles — Document 2
+# Modèles : Document 2
 from ..services.models import (
     Doc2ActiviteEnseignementLine,
     Doc2ActiviteEnseignementList,
@@ -100,7 +101,7 @@ from ..services.models import (
     FormationDocument2,
 )
 
-# Modèles — Document 3
+# Modèles : Document 3
 from ..services.models import (
     Doc3EnseignantDetail,
     Doc3EnseignantList,

@@ -1,150 +1,155 @@
-# Backwards Compatibility Policy
+# Politique de compatibilité
 
-> **Status**: Active policy from 1.0.0 (applied to the stable API since 0.1.0)
-> **Scope**: the stable API is frozen until 2.0.0
+> **Statut** : politique en vigueur depuis 1.0.0 (appliquée à l'API stable depuis 0.1.0)
+> **Portée** : l'API stable est gelée jusqu'à 2.0.0
 
-This document defines which parts of pyetnic are considered stable and cannot be broken without a major version bump, and which parts are "in construction" and may evolve freely.
-
----
-
-## Principle
-
-Since 1.0.0 every symbol listed in `PUBLIC_API_SURFACE.md` is stable. Before 1.0 we distinguished between:
-
-- **Stable API**: used in production (by the author or known dependents), preserved across minor versions;
-- **Construction API**: exported but not in production use, free to change.
-
-1.0.0 promoted every construction API and removed the deprecated names. The construction
-category stays for what a 1.x release adds: such a symbol is marked so in
-`PUBLIC_API_SURFACE.md` and changes freely until a later minor release promotes it.
-
-The authoritative list lives in [`PUBLIC_API_SURFACE.md`](./PUBLIC_API_SURFACE.md). This document describes the rules that apply to each category.
+Ce document définit quelles parties de pyetnic sont stables, et ne peuvent pas être cassées sans changement de version majeure, et quelles parties sont « en construction » et peuvent évoluer librement.
 
 ---
 
-## Stable API rules
+## Principe
 
-For any symbol listed as **stable** in `PUBLIC_API_SURFACE.md`:
+Depuis 1.0.0, chaque symbole listé dans `PUBLIC_API_SURFACE.md` est stable. Avant 1.0, on distinguait :
 
-### Functions
+- **l'API stable** : utilisée en production (par l'auteur ou par des dépendants connus), préservée d'une version mineure à l'autre ;
+- **l'API en construction** : exportée mais pas utilisée en production, libre de changer.
 
-- **Names** are frozen. Renaming requires a deprecation alias and a major version bump.
-- **Parameter names** are frozen. Renaming a parameter is a breaking change.
-- **Parameter order** for positional args is frozen.
-- **Adding new parameters** is allowed only if they have default values.
-- **Return types** are frozen. The concrete dataclass returned may gain new optional fields but cannot remove or rename existing ones.
-- **Exception types raised** may be refined (a function may start raising a more specific subclass), but the base type expected by callers must remain compatible.
+1.0.0 a promu toutes les API en construction et retiré les noms dépréciés. La catégorie « en
+construction » reste pour ce qu'ajoute une version 1.x : un tel symbole est marqué comme tel
+dans `PUBLIC_API_SURFACE.md` et change librement jusqu'à ce qu'une version mineure ultérieure
+le promeuve.
+
+La liste qui fait foi se trouve dans [`PUBLIC_API_SURFACE.md`](./PUBLIC_API_SURFACE.md). Ce document décrit les règles qui s'appliquent à chaque catégorie.
+
+---
+
+## Règles de l'API stable
+
+Pour tout symbole listé comme **stable** dans `PUBLIC_API_SURFACE.md` :
+
+### Fonctions
+
+- Les **noms** sont gelés. Un renommage exige un alias de dépréciation et un changement de version majeure.
+- Les **noms de paramètres** sont gelés. Renommer un paramètre est un changement cassant.
+- L'**ordre des paramètres** positionnels est gelé.
+- L'**ajout de paramètres** n'est permis que s'ils ont une valeur par défaut.
+- Les **types de retour** sont gelés. La dataclass concrète rendue peut gagner de nouveaux champs facultatifs, mais ne peut ni retirer ni renommer ceux qui existent.
+- Les **types d'exception levés** peuvent être affinés (une fonction peut se mettre à lever une sous-classe plus précise), mais le type de base qu'attendent les appelants doit rester compatible.
 
 ### Dataclasses
 
-- **Existing fields** cannot be removed or renamed.
-- **New fields** must have defaults (so existing constructor calls still work).
-- **Field types** may be widened (e.g. `int` → `int | None`) but not narrowed.
+- Les **champs existants** ne peuvent être ni retirés ni renommés.
+- Les **nouveaux champs** doivent avoir une valeur par défaut (pour que les appels existants au constructeur fonctionnent encore).
+- Les **types de champ** peuvent être élargis (par exemple `int` → `int | None`), pas restreints.
 
 ### Configuration
 
-- `Config` attribute names are frozen.
-- Environment variable names (`DEV_USERNAME`, `PROD_PASSWORD`, `DEFAULT_ETABID`, etc.) are frozen.
-- `.env` file format is frozen.
+- Les noms d'attributs de `Config` sont gelés.
+- Les noms des variables d'environnement (`DEV_USERNAME`, `PROD_PASSWORD`, `DEFAULT_ETABID`, etc.) sont gelés.
+- Le format du fichier `.env` est gelé.
 
-### Error handling contract
+### Contrat de gestion des erreurs
 
-When a stable function changes its error handling behavior (e.g. starts raising instead of returning `None`), the new behavior must be:
+Quand une fonction stable change sa gestion des erreurs (par exemple se met à lever au lieu de rendre `None`), le nouveau comportement doit être :
 
-1. **Opt-in** via a parameter defaulting to the old behavior, OR
-2. **Backward compatible** in the sense that old callers' error paths still work (e.g. the raised exception subclasses a type they were already handling)
+1. **Sur option**, par un paramètre dont la valeur par défaut garde l'ancien comportement, OU
+2. **Rétrocompatible**, au sens où les chemins d'erreur des anciens appelants fonctionnent encore (par exemple l'exception levée hérite d'un type qu'ils traitaient déjà)
 
-### Message texts
+### Textes des messages
 
-The text pyetnic writes is not part of the API, stable or not: exception messages (`str(exc)`,
-`exc.message`), warning messages, and the field descriptions in the models' metadata may change
-at any version (they went from English to French in #66). Callers test the exception type and
-its attributes (`code`, `description`, `request_id`, and those of a subclass such as `values`,
-`cf_num`, `niss`), never the message. On a refusal by ETNIC, `description` is ETNIC's own text,
-passed on verbatim.
+Le texte qu'écrit pyetnic ne fait pas partie de l'API, stable ou non : les messages d'exception
+(`str(exc)`, `exc.message`), les messages d'avertissement et les descriptions de champ des
+métadonnées des modèles peuvent changer à toute version (ils sont passés de l'anglais au
+français dans #66). Un appelant teste le type de l'exception et ses attributs (`code`,
+`description`, `request_id`, et ceux d'une sous-classe comme `values`, `cf_num`, `niss`),
+jamais le message. Sur un refus d'ETNIC, `description` est le texte d'ETNIC lui-même, transmis
+tel quel.
 
-## Construction API rules
+## Règles de l'API en construction
 
-For any symbol listed as **construction** in `PUBLIC_API_SURFACE.md`:
+Pour tout symbole listé comme **en construction** dans `PUBLIC_API_SURFACE.md` :
 
-- No rétrocompatibility guarantee.
-- May be renamed, refactored, rewritten, or removed at any minor version.
-- Should still be tested (unit tests at minimum), but not via regression tests of the public API.
-- Documentation should make clear the API is unstable (docstrings, README warnings).
-
----
-
-## Deprecation process
-
-When we want to change a stable symbol, the process is:
-
-1. **Introduce the new behavior** alongside the old one, typically via a new parameter or a new function.
-2. **Mark the old behavior as deprecated** using `warnings.warn(DeprecationWarning, ...)` with a clear message including the target removal version.
-3. **Update documentation** (README, docstrings, CHANGELOG) to point to the new way.
-4. **Wait at least one minor version** before removing the old behavior.
-5. **Remove in the next major version** (e.g. deprecated in 0.2.0, removed in 1.0.0).
-
-Example: typed errors. Until 0.2, readers and writers returned `None` when the server refused
-a call, and callers opted in to typed exceptions with `strict_errors()`. In 0.3.0 the default
-switched to raising (#35), a breaking change announced in the CHANGELOG with its migration
-path; the old behaviour stayed available, deprecated and warning, as `permissive_errors()`
-or `Config.RAISE_ON_ERROR = False`. 1.0.0 removed it, once every known consumer ran on 0.3
-without a deprecation warning. `strict_errors()` stays, without effect.
+- Aucune garantie de rétrocompatibilité.
+- Il peut être renommé, remanié, réécrit ou retiré à toute version mineure.
+- Il doit quand même être testé (tests unitaires au minimum), mais pas par les tests de régression de l'API publique.
+- La documentation doit dire clairement que l'API est instable (docstrings, avertissements du README).
 
 ---
 
-## Version bumping rules
+## Procédure de dépréciation
 
-This project follows [Semantic Versioning](https://semver.org/):
+Pour changer un symbole stable, la procédure est la suivante :
 
-| Version | Meaning |
+1. **Introduire le nouveau comportement** à côté de l'ancien, en général par un nouveau paramètre ou une nouvelle fonction.
+2. **Marquer l'ancien comportement comme déprécié** avec `warnings.warn(DeprecationWarning, ...)` et un message clair qui donne la version du retrait prévu.
+3. **Mettre à jour la documentation** (README, docstrings, CHANGELOG) pour renvoyer à la nouvelle façon de faire.
+4. **Attendre au moins une version mineure** avant de retirer l'ancien comportement.
+5. **Retirer à la version majeure suivante** (par exemple déprécié en 0.2.0, retiré en 1.0.0).
+
+Exemple : les erreurs typées. Jusqu'à 0.2, les fonctions de lecture et d'écriture rendaient
+`None` quand le serveur refusait un appel, et les appelants optaient pour les exceptions typées
+avec `strict_errors()`. En 0.3.0, le comportement par défaut est passé à la levée (#35), un
+changement cassant annoncé dans le CHANGELOG avec sa voie de migration ; l'ancien comportement
+restait disponible, déprécié et avec avertissement, par `permissive_errors()` ou
+`Config.RAISE_ON_ERROR = False`. 1.0.0 l'a retiré, une fois que tous les consommateurs connus
+tournaient sur 0.3 sans avertissement de dépréciation. `strict_errors()` reste, sans effet.
+
+---
+
+## Numérotation des versions
+
+Ce projet suit le [Semantic Versioning](https://semver.org/) :
+
+| Version | Sens |
 |---|---|
-| `0.x.y` | Pre-1.0. Minor bumps could contain breaking changes to construction APIs but not to stable APIs. |
-| `1.0.0` | First stable release (2026-12). Stable API frozen; every construction API promoted. |
-| `1.x.y` | Minor bumps add features (new symbols, optional parameters, new optional fields) and may deprecate; patch bumps fix bugs. Neither breaks the stable API. |
-| `2.0.0` | The next breaking change: it removes what 1.x deprecated. |
+| `0.x.y` | Avant 1.0. Une version mineure pouvait contenir des changements cassants pour les API en construction, pas pour les API stables. |
+| `1.0.0` | Première version stable (2026-12). API stable gelée ; toutes les API en construction promues. |
+| `1.x.y` | Les versions mineures ajoutent des fonctionnalités (nouveaux symboles, paramètres facultatifs, nouveaux champs facultatifs) et peuvent déprécier ; les versions correctives corrigent des défauts. Aucune ne casse l'API stable. |
+| `2.0.0` | Le prochain changement cassant : il retire ce que 1.x a déprécié. |
 
-A new ETNIC contract version that changes a stable model or function follows the same rules:
-an added optional field is a minor change, a removed or renamed one waits for 2.0 behind a
-deprecation.
+Une nouvelle version d'un contrat ETNIC qui change un modèle ou une fonction stable suit les
+mêmes règles : un champ facultatif ajouté est un changement mineur, un champ retiré ou renommé
+attend 2.0, derrière une dépréciation.
 
-Trajectory:
-- **0.0.12** -> **0.1.0b1**: end of Sprint 4, stable beta.
-- **0.2.0b1**: SEPS follows the live contracts (construction APIs changed).
-- **0.3.0b1**: EPROM catches up (Organisation v8, Document 1D); two announced breaking changes
-  to stable functions, each with its migration path in the CHANGELOG: refusals raise by
-  default (the old mode stays, deprecated, until 1.0) and `approuver_document_1` requires
-  the population (a call without it never succeeded).
-- **Before 1.0.0**: every deprecated name warns (`SoapError` and
-  `TYPES_INTERVENTION_EXTERIEURE` through their namespace's `__getattr__`, the permissive mode
-  since 0.3.0); D6 (one `OrganisationId`) and H7 (no I/O at import) are settled without a
-  breaking change (`docs/ARCHITECTURE.md`, Key Decisions).
-- **1.0.0** (#53): the deprecated behaviours go (permissive mode, `SoapError`,
-  `TYPES_INTERVENTION_EXTERIEURE`), every construction API is promoted, and the stable API
-  freezes. Every known consumer ran on 0.3.0b7 without a deprecation warning before it
-  (the horaires application in production, 2026-12-07). 1.0 deprecates three misleading enum
-  member names (`CodeSanction.EN_HORAIRE`, `MotifAbandon.MEMOIRE`,
-  `MotifAbandon.FORMATION_JEUNES`), aliases of their new names until 2.0.
-
----
-
-## Testing rétrocompatibility
-
-Stable API symbols are covered by regression tests in `tests/regression/`:
-
-- `test_public_api_eprom.py` — all EPROM stable symbols
-- `test_public_api_seps_read.py` — SEPS lecture stable symbols
-
-These tests are mock-based (no network), run in CI on every push, and serve as the automated enforcement mechanism for this policy. If a refactoring breaks a regression test, either the refactoring is wrong, or the regression test captures outdated behavior and needs explicit review before being updated.
-
-A construction symbol added in 1.x is covered by unit tests; its promotion adds it to the regression tests.
+Trajectoire :
+- **0.0.12** -> **0.1.0b1** : fin du Sprint 4, bêta stable.
+- **0.2.0b1** : SEPS suit les contrats de production (API en construction modifiées).
+- **0.3.0b1** : EPROM rattrape son retard (Organisation v8, Document 1D) ; deux changements
+  cassants annoncés pour des fonctions stables, chacun avec sa voie de migration dans le
+  CHANGELOG : les refus lèvent par défaut (l'ancien mode reste, déprécié, jusqu'à 1.0) et
+  `approuver_document_1` exige la population (un appel sans elle n'a jamais abouti).
+- **Avant 1.0.0** : chaque nom déprécié avertit (`SoapError` et
+  `TYPES_INTERVENTION_EXTERIEURE` par le `__getattr__` de leur espace de noms, le mode
+  permissif depuis 0.3.0) ; D6 (un seul `OrganisationId`) et H7 (aucune E/S à l'import) sont
+  tranchés sans changement cassant (`docs/ARCHITECTURE.md`, « Décisions clés »).
+- **1.0.0** (#53) : les comportements dépréciés s'en vont (mode permissif, `SoapError`,
+  `TYPES_INTERVENTION_EXTERIEURE`), toutes les API en construction sont promues et l'API
+  stable se fige. Avant elle, tous les consommateurs connus tournaient sur 0.3.0b7 sans
+  avertissement de dépréciation (l'application horaires en production, 2026-12-07). 1.0
+  déprécie trois noms trompeurs de membres d'énumération (`CodeSanction.EN_HORAIRE`,
+  `MotifAbandon.MEMOIRE`, `MotifAbandon.FORMATION_JEUNES`), alias de leurs nouveaux noms
+  jusqu'à 2.0.
 
 ---
 
-## What to do when you want to break something stable
+## Tests de rétrocompatibilité
 
-1. **Double-check** it's actually on the stable list. If not, go ahead.
-2. If it is, document the proposed change (rationale + migration path) in a GitHub issue or a design note.
-3. Introduce the change via the deprecation process above.
-4. Update `PUBLIC_API_SURFACE.md` if the symbol's classification changes.
-5. Add a CHANGELOG entry.
+Les symboles de l'API stable sont couverts par des tests de régression dans `tests/regression/` :
+
+- `test_public_api_eprom.py` - tous les symboles stables d'EPROM
+- `test_public_api_seps_read.py` - les symboles stables de lecture SEPS
+- `test_public_api_seps_inscriptions_read.py` - la lecture des inscriptions SEPS
+
+Ces tests reposent sur des mocks (pas de réseau), tournent en CI à chaque push et sont le mécanisme automatique qui fait respecter cette politique. Si un remaniement casse un test de régression, soit le remaniement est faux, soit le test de régression capture un comportement périmé et demande une relecture explicite avant d'être mis à jour.
+
+Un symbole en construction ajouté en 1.x est couvert par des tests unitaires ; sa promotion l'ajoute aux tests de régression.
+
+---
+
+## Pour changer un symbole stable
+
+1. **Vérifier** qu'il figure bien sur la liste stable. Sinon, la voie est libre.
+2. S'il y figure, documenter le changement proposé (motivation + voie de migration) dans une issue GitHub ou une note de conception.
+3. Introduire le changement par la procédure de dépréciation ci-dessus.
+4. Mettre à jour `PUBLIC_API_SURFACE.md` si la classification du symbole change.
+5. Ajouter une entrée au CHANGELOG.

@@ -1,4 +1,4 @@
-"""Pyetnic — client Python pour les services web SOAP d'ETNIC.
+"""Pyetnic : client Python pour les services web SOAP d'ETNIC.
 
 Usage :
     import pyetnic

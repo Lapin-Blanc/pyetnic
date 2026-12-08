@@ -1,8 +1,8 @@
-"""The contract watch (``tools/refresh_contracts.py``), without network.
+"""La veille des contrats (``tools/refresh_contracts.py``), sans réseau.
 
-The canonical form must ignore what the gateway, the catalogue and the
-repository write differently without changing the contract, and catch the rest;
-the catalogue parser must read the pages as the catalogue serves them.
+La forme canonique doit ignorer ce que la passerelle, le catalogue et le dépôt
+écrivent différemment sans changer le contrat, et repérer le reste ; l'analyseur
+du catalogue doit lire les pages telles que le catalogue les sert.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import pytest
 TOOL = Path(__file__).resolve().parents[2] / "tools" / "refresh_contracts.py"
 spec = importlib.util.spec_from_file_location("refresh_contracts", TOOL)
 rc = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = rc  # dataclasses resolve their annotations through sys.modules
+sys.modules[spec.name] = rc  # les dataclasses résolvent leurs annotations par sys.modules
 spec.loader.exec_module(rc)
 
 WSDL = b"""<?xml version="1.0" encoding="UTF-8"?>
@@ -38,8 +38,9 @@ WSDL = b"""<?xml version="1.0" encoding="UTF-8"?>
 </wsdl:definitions>
 """
 
-# Same contract as the live gateway writes it: other prefix order, explicit end
-# tags, messages in another order, relative import path, documentation, address.
+# Le même contrat, tel que l'écrit la passerelle en ligne : autre ordre des préfixes,
+# balises de fin explicites, messages dans un autre ordre, chemin d'import relatif,
+# documentation, adresse.
 WSDL_LIVE = b"""<!-- Project: be.etnic.esb.resources:eprom:4.5.3 --><wsdl:definitions name="S"
  targetNamespace="urn:service" xmlns:m="urn:messages"
  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
@@ -77,7 +78,7 @@ class TestCanonical:
     def test_an_added_element_is_drift(self):
         grown = XSD.replace(b'minOccurs="0"/>', b'minOccurs="0"/><xs:element name="c" type="xs:boolean" minOccurs="0"/>')
         assert rc.canonical(XSD) != rc.canonical(grown)
-        assert rc.describe_change(XSD, grown) == "added element:c"
+        assert rc.describe_change(XSD, grown) == "ajout : element:c"
 
     def test_the_order_of_a_sequence_is_drift(self):
         swapped = XSD.replace(b'<xs:element name="a" type="xs:string"/>', b"").replace(

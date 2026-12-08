@@ -1,4 +1,4 @@
-# test_formations_liste_integration.py — integration tests against ws-tq.etnic.be.
+# test_formations_liste_integration.py : tests d'intégration sur ws-tq.etnic.be.
 
 import time
 from datetime import date
@@ -79,7 +79,7 @@ def test_validation_donnees_formations(formations_liste_service):
 
 
 def test_lister_formations_cas_limites(formations_liste_service):
-    # A school year the server does not know: 30007 "Paramètre anneeScolaire incorrect" (TQ, 2026-11-24)
+    # Une année scolaire que le serveur ne connaît pas : 30007 « Paramètre anneeScolaire incorrect » (TQ, 2026-11-24)
     with pytest.raises(EtnicValidationError):
         formations_liste_service.lister_formations(annee_scolaire="2030-2031")
 

@@ -1,49 +1,50 @@
-"""Watch, and refresh, the ETNIC contracts embedded in pyetnic.
+"""Veille et mise à jour des contrats ETNIC embarqués dans pyetnic.
 
-Three sources are compared with the repository, for every service of
-``Config.SERVICES``:
+Trois sources sont comparées au dépôt, pour chaque service de
+``Config.SERVICES`` :
 
-1. **The live service.** Its WSDL is fetched from the ETNIC gateway. Where it
-   imports its schemas by absolute URL (SEPS, Formation Organisation), the
-   gateway serves them too and the whole contract is compared. Where it imports
-   them by relative path (Formations Liste, Documents 1, 2 and 3), the gateway
-   refuses them ("Policy Falsified"): the WSDL alone is compared live, and the
-   schemas come from the catalogue archive.
-2. **The SOA catalogue** (extra.etnic.be, "Tableau services web"): the version
-   and the endpoints it announces, its contract archive, and the user manuals
-   with their revision. Every manual file the catalogue publishes for a service
-   must be named by the spec of that service, so that a new revision is noticed.
-   A catalogue service of a watched product that pyetnic does not embed is
-   reported too.
-3. **The next major version** of each service (``/v8`` while ``/v7`` is
-   embedded): the gateway answers 404 for a version that does not exist.
+1. **Le service en ligne.** Son WSDL est lu sur la passerelle ETNIC. Quand il
+   importe ses schémas par URL absolue (SEPS, Formation Organisation), la
+   passerelle les sert aussi et tout le contrat est comparé. Quand il les
+   importe par chemin relatif (Formations Liste, Documents 1, 2 et 3), la
+   passerelle les refuse (« Policy Falsified ») : seul le WSDL est comparé en
+   ligne, et les schémas viennent de l'archive du catalogue.
+2. **Le catalogue SOA** (extra.etnic.be, « Tableau services web ») : la version
+   et les points d'accès qu'il annonce, son archive du contrat, et les manuels
+   d'utilisation avec leur révision. Chaque fichier de manuel que le catalogue
+   publie pour un service doit être nommé par la spec de ce service, pour
+   qu'une nouvelle révision soit remarquée. Un service du catalogue qui relève
+   d'un produit surveillé et que pyetnic n'embarque pas est signalé aussi.
+3. **La version majeure suivante** de chaque service (``/v8`` quand ``/v7`` est
+   embarquée) : la passerelle répond 404 pour une version qui n'existe pas.
 
-Documents are compared in canonical form (C14N 2.0, comments and surrounding
-whitespace dropped, ``schemaLocation`` reduced to its file name, endpoint
-address ignored): formatting differences between the gateway, the catalogue and
-the repository are not drift.
+Les documents sont comparés sous forme canonique (C14N 2.0, sans commentaires
+ni blancs autour du texte, ``schemaLocation`` réduit au nom de fichier, adresse
+du point d'accès ignorée) : une différence de mise en forme entre la passerelle,
+le catalogue et le dépôt n'est pas un écart.
 
-Without ``--check``, the embedded contracts are rewritten from the live service
-(and from the catalogue archive for the schemas the gateway does not serve).
-A service folder that does not exist yet is first created from the catalogue
-archive, which gives the file names, then refreshed from the live service. The
-versions, endpoints and manuals are only reported: they call for a change of
-code or of spec, not for a file refresh.
+Sans ``--check``, les contrats embarqués sont réécrits depuis le service en
+ligne (et depuis l'archive du catalogue pour les schémas que la passerelle ne
+sert pas). Un dossier de service qui n'existe pas encore est d'abord créé depuis
+l'archive du catalogue, qui donne les noms de fichiers, puis mis à jour depuis
+le service en ligne. Les versions, les points d'accès et les manuels sont
+seulement signalés : ils appellent un changement de code ou de spec, pas une
+mise à jour de fichier.
 
-Usage:
-    python tools/refresh_contracts.py --check               # report, exit 1 on drift
+Utilisation :
+    python tools/refresh_contracts.py --check               # rapport, sortie 1 si écart
     python tools/refresh_contracts.py --check --report drift.md
-    python tools/refresh_contracts.py                       # refresh the contracts
-    python tools/refresh_contracts.py --env tq --check      # TQ (lags production)
+    python tools/refresh_contracts.py                       # met à jour les contrats
+    python tools/refresh_contracts.py --env tq --check      # TQ (en retard sur la production)
     python tools/refresh_contracts.py --service ORGANISATION
-    python tools/refresh_contracts.py --check --no-catalogue  # gateway only
+    python tools/refresh_contracts.py --check --no-catalogue  # passerelle seule
 
-The catalogue closes the connection of cloud hosts such as the GitHub Actions
-runners, while the gateway answers them: the weekly workflow therefore runs with
-``--no-catalogue`` (live contracts and next versions), and the catalogue part is
-run from a workstation.
+Le catalogue ferme la connexion des hôtes cloud comme les runners de GitHub
+Actions, alors que la passerelle leur répond : le workflow hebdomadaire tourne
+donc avec ``--no-catalogue`` (contrats en ligne et versions suivantes), et la
+partie catalogue se lance depuis un poste de travail.
 
-Exit codes: 0 nothing differs, 1 drift, 2 a source could not be read.
+Codes de sortie : 0 rien ne diffère, 1 écart, 2 une source n'a pas pu être lue.
 """
 
 from __future__ import annotations
@@ -78,7 +79,7 @@ TIMEOUT = 60
 
 @dataclass(frozen=True)
 class Watched:
-    """A service of ``Config.SERVICES`` and where the catalogue and the specs describe it."""
+    """Un service de ``Config.SERVICES``, et où le catalogue et les specs le décrivent."""
 
     key: str
     product: str
@@ -86,8 +87,8 @@ class Watched:
     specs: tuple[str, ...]
 
 
-# The country and municipality code lists the catalogue files with the SEPS
-# student services are described by the referentials spec.
+# Les listes de codes des pays et des communes, que le catalogue range avec les
+# services étudiants de SEPS, sont décrites par la spec des référentiels.
 REFERENTIELS = "15_referentiels_seps.md"
 
 WATCHED = [
@@ -106,12 +107,12 @@ WATCHED = [
 
 
 # ---------------------------------------------------------------------------
-# Network
+# Réseau
 # ---------------------------------------------------------------------------
 
 
 class SourceError(Exception):
-    """A source (gateway, catalogue) could not be read."""
+    """Une source (passerelle, catalogue) n'a pas pu être lue."""
 
 
 def fetch(url: str) -> bytes:
@@ -120,13 +121,13 @@ def fetch(url: str) -> bytes:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
             return response.read()
     except urllib.error.HTTPError as exc:
-        raise SourceError(f"HTTP {exc.code} for {url}") from exc
+        raise SourceError(f"HTTP {exc.code} pour {url}") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise SourceError(f"{exc} for {url}") from exc
+        raise SourceError(f"{exc} pour {url}") from exc
 
 
 def status(url: str) -> int:
-    """HTTP status of a GET, without raising on 4xx/5xx."""
+    """Statut HTTP d'un GET, sans lever d'exception sur 4xx/5xx."""
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
@@ -134,11 +135,11 @@ def status(url: str) -> int:
     except urllib.error.HTTPError as exc:
         return exc.code
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise SourceError(f"{exc} for {url}") from exc
+        raise SourceError(f"{exc} pour {url}") from exc
 
 
 # ---------------------------------------------------------------------------
-# XML documents
+# Documents XML
 # ---------------------------------------------------------------------------
 
 SCHEMA_LOCATION = re.compile(rb'schemaLocation="([^"]+)"')
@@ -147,7 +148,7 @@ SCHEMA_LOCATION = re.compile(rb'schemaLocation="([^"]+)"')
 def target_namespace(data: bytes) -> str:
     namespace = ET.fromstring(data).get("targetNamespace")
     if not namespace:
-        raise SourceError("document without targetNamespace")
+        raise SourceError("document sans targetNamespace")
     return namespace
 
 
@@ -162,22 +163,22 @@ def is_absolute(location: str) -> bool:
 XSD = "{http://www.w3.org/2001/XMLSchema}"
 WSDL = "{http://schemas.xmlsoap.org/wsdl/}"
 NOT_CONTRACT = {XSD + "annotation", WSDL + "documentation"}
-# Children whose order carries no meaning: top-level declarations of a WSDL or a
-# schema, and the operations of a port type or a binding.
+# Enfants dont l'ordre n'a pas de sens : déclarations de premier niveau d'un WSDL
+# ou d'un schéma, et opérations d'un port type ou d'un binding.
 UNORDERED = {WSDL + "definitions", XSD + "schema", WSDL + "types", WSDL + "portType", WSDL + "binding"}
 
 
 def file_name(location: str) -> str:
-    """Last segment of a path or URL; the catalogue sometimes writes Windows separators."""
+    """Dernier segment d'un chemin ou d'une URL ; le catalogue écrit parfois des séparateurs Windows."""
     return posixpath.basename(html.unescape(location).replace("\\", "/"))
 
 
 def canonical(data: bytes) -> str:
-    """Canonical form of a WSDL or XSD, blind to what does not change the contract.
+    """Forme canonique d'un WSDL ou d'un XSD, aveugle à ce qui ne change pas le contrat.
 
-    Formatting, comments, annotations, the order of top-level declarations and of
-    operations, the path of each import (reduced to its file name) and the
-    endpoint address are ignored.
+    Sont ignorés : la mise en forme, les commentaires, les annotations, l'ordre
+    des déclarations de premier niveau et des opérations, le chemin de chaque
+    import (réduit à son nom de fichier) et l'adresse du point d'accès.
     """
     root = ET.fromstring(data)
 
@@ -218,10 +219,10 @@ def describe_change(old: bytes, new: bytes) -> str:
     removed = sorted(element_names(old) - element_names(new))
     parts = []
     if added:
-        parts.append("added " + ", ".join(added))
+        parts.append("ajout : " + ", ".join(added))
     if removed:
-        parts.append("removed " + ", ".join(removed))
-    return "; ".join(parts) or "same names, other content"
+        parts.append("retrait : " + ", ".join(removed))
+    return " ; ".join(parts) or "mêmes noms, autre contenu"
 
 
 def normalise(data: bytes) -> bytes:
@@ -237,7 +238,7 @@ class LiveDocument:
 
 
 def crawl(wsdl_url: str) -> dict[str, LiveDocument]:
-    """The live WSDL and every schema it imports by absolute URL, keyed by URL."""
+    """Le WSDL en ligne et chaque schéma qu'il importe par URL absolue, indexés par URL."""
     documents: dict[str, LiveDocument] = {}
     queue = [wsdl_url]
     while queue:
@@ -251,17 +252,17 @@ def crawl(wsdl_url: str) -> dict[str, LiveDocument]:
 
 
 def local_files(folder: Path) -> dict[str, Path]:
-    """Contract files of one service folder, keyed by target namespace."""
+    """Fichiers de contrat d'un dossier de service, indexés par espace de noms cible."""
     files = list(folder.glob("*.wsdl")) + list((folder / "xsd").glob("*.xsd"))
     return {target_namespace(path.read_bytes()): path for path in files}
 
 
 def localise(document: LiveDocument, by_url: dict[str, LiveDocument],
              by_namespace: dict[str, Path], folder: Path, own_path: Path) -> bytes:
-    """Point every absolute schemaLocation of a live document at the local file.
+    """Fait pointer chaque schemaLocation absolu d'un document en ligne vers le fichier local.
 
-    The WSDL sits at the folder root and imports ``xsd/<file>``; a schema sits in
-    ``xsd/`` and imports its siblings by bare file name.
+    Le WSDL est à la racine du dossier et importe ``xsd/<fichier>`` ; un schéma
+    est dans ``xsd/`` et importe ses voisins par leur seul nom de fichier.
     """
     in_xsd = own_path.parent.name == "xsd"
 
@@ -276,7 +277,7 @@ def localise(document: LiveDocument, by_url: dict[str, LiveDocument],
 
 
 def localise_relative(data: bytes) -> bytes:
-    """Point the relative imports of a live WSDL (``../xsd/eprom/X.xsd``) at ``xsd/X.xsd``."""
+    """Fait pointer les imports relatifs d'un WSDL en ligne (``../xsd/eprom/X.xsd``) vers ``xsd/X.xsd``."""
 
     def replace(match: re.Match[bytes]) -> bytes:
         return b'schemaLocation="xsd/' + file_name(match.group(1).decode()).encode() + b'"'
@@ -285,7 +286,7 @@ def localise_relative(data: bytes) -> bytes:
 
 
 # ---------------------------------------------------------------------------
-# SOA catalogue
+# Catalogue SOA
 # ---------------------------------------------------------------------------
 
 ANCHOR = re.compile(r'<a\b[^>]*?href="([^"]+)"[^>]*>(.*?)</a>', re.DOTALL)
@@ -320,7 +321,7 @@ class CatalogueEntry:
 
 
 def decode(data: bytes) -> str:
-    """The catalogue declares UTF-8 but serves some pages in Windows-1252."""
+    """Le catalogue déclare UTF-8 mais sert certaines pages en Windows-1252."""
     try:
         return data.decode("utf-8")
     except UnicodeDecodeError:
@@ -332,7 +333,7 @@ def text(fragment: str) -> str:
 
 
 def fold(value: str) -> str:
-    """Case- and accent-insensitive key, for names the catalogue may re-encode."""
+    """Clé insensible à la casse et aux accents, pour les noms que le catalogue peut réencoder."""
     stripped = unicodedata.normalize("NFKD", value)
     return "".join(c for c in stripped if not unicodedata.combining(c)).casefold().strip()
 
@@ -344,7 +345,7 @@ def plugin_query(href: str) -> dict[str, str]:
 
 
 def parse_table(page: str) -> list[CatalogueEntry]:
-    """Services of the catalogue table: each row links every cell to the service page."""
+    """Services du tableau du catalogue : chaque ligne lie toutes ses cellules à la page du service."""
     cells: dict[str, list[str]] = {}
     hrefs: dict[str, str] = {}
     for href, inner in ANCHOR.findall(page):
@@ -386,12 +387,12 @@ def parse_service_page(entry: CatalogueEntry, page: str) -> CatalogueEntry:
 def read_catalogue() -> list[CatalogueEntry]:
     entries = [e for e in parse_table(decode(fetch(CATALOGUE))) if e.product in WATCHED_PRODUCTS]
     if not entries:
-        raise SourceError(f"no {'/'.join(WATCHED_PRODUCTS)} service in {CATALOGUE}")
+        raise SourceError(f"aucun service {'/'.join(WATCHED_PRODUCTS)} dans {CATALOGUE}")
     return [parse_service_page(e, decode(fetch(e.page))) for e in entries]
 
 
 def read_archive(url: str) -> dict[str, bytes]:
-    """Files of a catalogue contract archive, by path (``X.wsdl``, ``xsd/Y.xsd``)."""
+    """Fichiers d'une archive de contrat du catalogue, par chemin (``X.wsdl``, ``xsd/Y.xsd``)."""
     with zipfile.ZipFile(io.BytesIO(fetch(url))) as archive:
         return {
             info.filename.replace("\\", "/"): archive.read(info)
@@ -401,13 +402,13 @@ def read_archive(url: str) -> dict[str, bytes]:
 
 
 # ---------------------------------------------------------------------------
-# Comparison
+# Comparaison
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class Service:
-    """A service as pyetnic configures it, in one environment."""
+    """Un service tel que pyetnic le configure, dans un environnement."""
 
     key: str
     endpoint: str
@@ -439,34 +440,34 @@ class Report:
 
     def add(self, service: str, message: str) -> None:
         self.drift.append((service, message))
-        print(f"  DRIFT  {service}: {message}")
+        print(f"  ÉCART   {service} : {message}")
 
     def error(self, service: str, message: str) -> None:
         self.errors.append((service, message))
-        print(f"  ERROR  {service}: {message}")
+        print(f"  ERREUR  {service} : {message}")
 
     def wrote(self, path: Path) -> None:
         self.written.append(path.relative_to(ROOT).as_posix())
-        print(f"  wrote  {path.relative_to(ROOT).as_posix()}")
+        print(f"  écrit   {path.relative_to(ROOT).as_posix()}")
 
     def markdown(self, env: str, use_catalogue: bool = True) -> str:
         scope = "" if use_catalogue else " --no-catalogue"
-        lines = [f"Contract watch ({env}, `tools/refresh_contracts.py --check{scope}`).", ""]
+        lines = [f"Veille des contrats ({env}, `tools/refresh_contracts.py --check{scope}`).", ""]
         if self.drift:
-            lines += ["### Drift", ""]
-            lines += [f"- **{service}**: {message}" for service, message in self.drift]
+            lines += ["### Écarts", ""]
+            lines += [f"- **{service}** : {message}" for service, message in self.drift]
             lines.append("")
         if self.errors:
-            lines += ["### Sources that could not be read", ""]
-            lines += [f"- **{service}**: {message}" for service, message in self.errors]
+            lines += ["### Sources qui n'ont pas pu être lues", ""]
+            lines += [f"- **{service}** : {message}" for service, message in self.errors]
             lines.append("")
         if not self.drift and not self.errors:
-            lines.append("Nothing differs.")
+            lines.append("Rien ne diffère.")
         return "\n".join(lines) + "\n"
 
 
 def bootstrap(service: Service, archive: dict[str, bytes], report: Report) -> None:
-    """Create a missing service folder from the catalogue archive."""
+    """Crée un dossier de service manquant depuis l'archive du catalogue."""
     for name, data in archive.items():
         target = service.folder / name
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -475,13 +476,14 @@ def bootstrap(service: Service, archive: dict[str, bytes], report: Report) -> No
 
 
 def compare_served(service: Service, url: str, report: Report, write: bool) -> None:
-    """Whole contract served by the gateway: compare (and refresh) every document."""
+    """Contrat entier servi par la passerelle : compare (et met à jour) chaque document."""
     live = crawl(url)
     by_namespace = local_files(service.folder)
     live_namespaces = {doc.namespace for doc in live.values()}
     if live_namespaces != set(by_namespace):
-        report.add(service.key, f"namespaces differ: live only {sorted(live_namespaces - set(by_namespace))}, "
-                                f"local only {sorted(set(by_namespace) - live_namespaces)}")
+        report.add(service.key, f"les espaces de noms diffèrent : en ligne seulement "
+                                f"{sorted(live_namespaces - set(by_namespace))}, "
+                                f"en local seulement {sorted(set(by_namespace) - live_namespaces)}")
         return
     for document in live.values():
         path = by_namespace[document.namespace]
@@ -494,25 +496,25 @@ def compare_served(service: Service, url: str, report: Report, write: bool) -> N
             path.write_bytes(new)
             report.wrote(path)
         else:
-            report.add(service.key, f"live `{name}` differs ({describe_change(old, new)})")
+            report.add(service.key, f"la version en ligne de `{name}` diffère ({describe_change(old, new)})")
 
 
 def compare_wsdl_only(service: Service, live_wsdl: bytes, archive: dict[str, bytes] | None,
                       report: Report, write: bool) -> None:
-    """Schemas not served: compare the WSDL live, the schemas with the catalogue archive."""
+    """Schémas non servis : compare le WSDL en ligne, et les schémas avec l'archive du catalogue."""
     old = service.wsdl.read_bytes()
     if canonical(live_wsdl) != canonical(old):
         if write:
             service.wsdl.write_bytes(localise_relative(live_wsdl))
             report.wrote(service.wsdl)
         else:
-            report.add(service.key, f"live WSDL differs ({describe_change(old, live_wsdl)})")
+            report.add(service.key, f"le WSDL en ligne diffère ({describe_change(old, live_wsdl)})")
     if archive is None:
         return
     archive_wsdls = [data for name, data in archive.items() if name.endswith(".wsdl")]
     if archive_wsdls and canonical(archive_wsdls[0]) != canonical(live_wsdl):
-        report.add(service.key, "the catalogue archive's WSDL differs from the live one: "
-                                "its schemas may lag behind the service")
+        report.add(service.key, "le WSDL de l'archive du catalogue diffère du WSDL en ligne : "
+                                "ses schémas peuvent être en retard sur le service")
         if write:
             return
     local = {p.name: p for p in (service.folder / "xsd").glob("*.xsd")}
@@ -523,9 +525,9 @@ def compare_wsdl_only(service: Service, live_wsdl: bytes, archive: dict[str, byt
             target.write_bytes(normalise(remote[name]))
             report.wrote(target)
         else:
-            report.add(service.key, f"schema `{name}` is in the catalogue archive, not in the repository")
+            report.add(service.key, f"le schéma `{name}` est dans l'archive du catalogue, pas dans le dépôt")
     for name in sorted(set(local) - set(remote)):
-        report.add(service.key, f"schema `{name}` is in the repository, not in the catalogue archive")
+        report.add(service.key, f"le schéma `{name}` est dans le dépôt, pas dans l'archive du catalogue")
     for name in sorted(set(local) & set(remote)):
         old_xsd = local[name].read_bytes()
         if canonical(old_xsd) == canonical(remote[name]):
@@ -534,18 +536,18 @@ def compare_wsdl_only(service: Service, live_wsdl: bytes, archive: dict[str, byt
             local[name].write_bytes(normalise(remote[name]))
             report.wrote(local[name])
         else:
-            report.add(service.key, f"catalogue schema `{name}` differs ({describe_change(old_xsd, remote[name])})")
+            report.add(service.key, f"le schéma `{name}` du catalogue diffère ({describe_change(old_xsd, remote[name])})")
 
 
 def watch_live(service: Service, url: str, host: str, archive: dict[str, bytes] | None,
                report: Report, write: bool) -> None:
-    """Compare (or refresh) one service with its live contract, then probe its next version."""
+    """Compare (ou met à jour) un service avec son contrat en ligne, puis sonde sa version suivante."""
     if not service.folder.exists():
         if not write:
-            report.add(service.key, f"`{service.folder.relative_to(ROOT).as_posix()}` does not exist")
+            report.add(service.key, f"`{service.folder.relative_to(ROOT).as_posix()}` n'existe pas")
             return
         if archive is None:
-            report.error(service.key, "no catalogue archive to create the service folder from")
+            report.error(service.key, "pas d'archive du catalogue pour créer le dossier du service")
             return
         bootstrap(service, archive, report)
     live_wsdl = fetch(url)
@@ -555,7 +557,7 @@ def watch_live(service: Service, url: str, host: str, archive: dict[str, bytes] 
         compare_wsdl_only(service, live_wsdl, archive, report, write)
     following = next_version(service.path)
     if following and status(f"https://{host}/{following}?wsdl") == 200:
-        report.add(service.key, f"a next version is live: https://{host}/{following}")
+        report.add(service.key, f"une version suivante est en ligne : https://{host}/{following}")
 
 
 def next_version(path: str) -> str | None:
@@ -566,35 +568,35 @@ def next_version(path: str) -> str | None:
 def check_catalogue(watched: Watched, prod: Service, tq: Service,
                     entry: CatalogueEntry | None, report: Report) -> None:
     if entry is None:
-        report.add(watched.key, f"no catalogue entry named {watched.product} / {watched.catalogue_name}")
+        report.add(watched.key, f"aucune entrée du catalogue nommée {watched.product} / {watched.catalogue_name}")
         return
     if prod.folder_version and entry.version != prod.folder_version:
-        report.add(watched.key, f"the catalogue announces version {entry.version}, "
-                                f"the repository embeds `{prod.folder.name}`")
+        report.add(watched.key, f"le catalogue annonce la version {entry.version}, "
+                                f"le dépôt embarque `{prod.folder.name}`")
     for label, announced, configured in (("PROD", entry.endpoint_prod, prod.endpoint),
                                          ("TQ", entry.endpoint_tq, tq.endpoint)):
         if announced and announced.rstrip("/") != configured.rstrip("/"):
-            report.add(watched.key, f"the catalogue announces the {label} endpoint {announced}, "
-                                    f"pyetnic calls {configured}")
+            report.add(watched.key, f"le catalogue annonce le point d'accès {label} {announced}, "
+                                    f"pyetnic appelle {configured}")
     specs = ""
     for name in watched.specs:
         if (SPECS / name).exists():
             specs += (SPECS / name).read_text(encoding="utf-8")
         else:
-            report.add(watched.key, f"`specs/{name}` does not exist")
+            report.add(watched.key, f"`specs/{name}` n'existe pas")
     named_by = ", ".join(f"`specs/{name}`" for name in watched.specs)
     for manual in entry.manuals:
         if manual.file not in specs:
-            report.add(watched.key, f"manual \"{manual.name}\" rev. {manual.revision} ({manual.date}) "
-                                    f"is not named by {named_by}: {manual.url}")
+            report.add(watched.key, f"le manuel « {manual.name} » rév. {manual.revision} ({manual.date}) "
+                                    f"n'est pas nommé par {named_by} : {manual.url}")
 
 
 def load_services(env: str) -> dict[str, Service]:
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    from pyetnic.config import Config, _ConfigMeta  # the tool runs from a checkout
+    from pyetnic.config import Config, _ConfigMeta  # l'outil tourne depuis un clone du dépôt
 
-    # Leave the caller's configuration as it was, override included or not.
+    # Laisser la configuration de l'appelant telle qu'elle était, avec ou sans surcharge.
     overrides = _ConfigMeta._overrides
     had_override, previous = "ENV" in overrides, overrides.get("ENV")
     Config.ENV = env
@@ -628,7 +630,7 @@ def run(env: str, write: bool, only: set[str] | None, use_catalogue: bool = True
             continue
         service = services.get(watched.key)
         if service is None:
-            report.error(watched.key, "not in Config.SERVICES")
+            report.error(watched.key, "absent de Config.SERVICES")
             continue
         url = f"https://{host}/{service.path}?wsdl"
         print(f"{watched.key} <- {url}")
@@ -638,7 +640,7 @@ def run(env: str, write: bool, only: set[str] | None, use_catalogue: bool = True
             try:
                 archive = read_archive(entry.contract)
             except (SourceError, zipfile.BadZipFile) as exc:
-                report.error(watched.key, f"catalogue archive: {exc}")
+                report.error(watched.key, f"archive du catalogue : {exc}")
         try:
             watch_live(service, url, host, archive, report, write)
         except (SourceError, ET.ParseError) as exc:
@@ -651,24 +653,25 @@ def run(env: str, write: bool, only: set[str] | None, use_catalogue: bool = True
         for entry in catalogue:
             if (entry.product, fold(entry.name)) not in known:
                 report.add(f"{entry.product} / {entry.name}",
-                           f"version {entry.version} is in the catalogue, not in pyetnic: {entry.page}")
+                           f"la version {entry.version} est dans le catalogue, pas dans pyetnic : {entry.page}")
     return report
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--env", choices=sorted(HOSTS), default="prod")
-    parser.add_argument("--check", action="store_true", help="report only, exit 1 on drift")
-    parser.add_argument("--report", type=Path, help="write the report as Markdown to this file")
-    parser.add_argument("--service", action="append", help="limit to these Config.SERVICES keys")
+    parser.add_argument("--check", action="store_true",
+                        help="signaler sans rien écrire, code de sortie 1 en cas d'écart")
+    parser.add_argument("--report", type=Path, help="écrire le rapport en Markdown dans ce fichier")
+    parser.add_argument("--service", action="append", help="se limiter à ces clés de Config.SERVICES")
     parser.add_argument("--no-catalogue", action="store_true",
-                        help="skip the SOA catalogue (versions, endpoints, archives, manuals)")
+                        help="ignorer le catalogue SOA (versions, points d'accès, archives, manuels)")
     args = parser.parse_args()
     report = run(args.env, write=not args.check, only=set(args.service) if args.service else None,
                  use_catalogue=not args.no_catalogue)
     if args.report:
         args.report.write_text(report.markdown(args.env, not args.no_catalogue), encoding="utf-8")
-    print(f"{len(report.drift)} drift, {len(report.errors)} error(s), {len(report.written)} file(s) written")
+    print(f"{len(report.drift)} écart(s), {len(report.errors)} erreur(s), {len(report.written)} fichier(s) écrit(s)")
     if report.errors:
         sys.exit(2)
     sys.exit(1 if (args.check and report.drift) else 0)

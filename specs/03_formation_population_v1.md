@@ -1,4 +1,4 @@
-# EPROM — Formation Population (Document 1) v1.0
+# EPROM - Formation Population (Document 1) v1.0
 
 > Spécification technique et fonctionnelle complète
 > Sources : contrat embarqué dans `pyetnic/resources/EPROM_Formation_Population_1.0/` (WSDL `EpromFormationDocument1Service_external_v1.wsdl` + 10 XSD), identique au WSDL servi par la passerelle et à l'archive du catalogue SOA (relevé du 2026-11-24 ; la passerelle ne sert pas les XSD, importés en relatif) + PDF Manuel d'utilisation rev1.1 (01-05-2023, édité le 10-05-2023, 23 pages, `ETNIC_EpromFormationPopulation_v1.0.0_Manuel_d_utilisation_rev1.1.pdf`) + observations datées en production et sur TQ.
@@ -73,7 +73,7 @@ le Doc 1 (à confirmer) ; au Doc 1D, c'est celle de l'école (testé sur TQ, 202
 
 ---
 
-## Bloc Retour — AbstractExternalResponseType (Common_v1.xsd)
+## Bloc Retour - AbstractExternalResponseType (Common_v1.xsd)
 
 > **Pattern identique à Formations Liste v2** : ce service utilise `Common_v1.xsd`, et non
 > `Common_v2.xsd` comme Formation Organisation v8 (contrat : `EpromFormationDocument1Messages_external_v1.xsd`).
@@ -526,8 +526,8 @@ ApprouverDocument1RequeteCT
 ## Vérification croisée UML / XSD / PDF
 
 ### Diagramme page 7 (requête LireDocument1)
-- ✅ `FormationDocument1LireReqCT` → `id : OrganisationReqIdCT` — conforme au XSD
-- ✅ `OrganisationReqIdCT` : 4 champs (anneeScolaire, etabId, numAdmFormation, numOrganisation) — conforme
+- ✅ `FormationDocument1LireReqCT` → `id : OrganisationReqIdCT` - conforme au XSD
+- ✅ `OrganisationReqIdCT` : 4 champs (anneeScolaire, etabId, numAdmFormation, numOrganisation) - conforme
 
 ### Diagramme page 8 (réponse LireDocument1)
 - ✅ Structure d'héritage `AbstractExternalResponseType` → `Document1ReponseCT` - conforme
@@ -555,7 +555,7 @@ ApprouverDocument1RequeteCT
 - ⚠️ Texte (§3.1.4.4) : `ModifierDocument1ReponseCT`, `response` « obligatoire » - divergence
 
 ### Diagramme page 18 (requête ApprouverDocument1)
-- ✅ Structure identique à ModifierDocument1 — conforme au XSD (`FormationDocument1ApprReqCT` = même structure)
+- ✅ Structure identique à ModifierDocument1 - conforme au XSD (`FormationDocument1ApprReqCT` = même structure)
 
 ### Diagramme page 19 (réponse ApprouverDocument1)
 - ⚠️ Le diagramme nomme le type `ApprouverDocument1ReponseCT` avec sous-élément `(responseType)`.
@@ -574,7 +574,7 @@ ApprouverDocument1RequeteCT
 
 > **Métadonnées de champ** : chaque champ des modèles pyetnic de ce service porte une `description`
 > en français qui résume cette spec (sens, phase d'écriture, observations datées), et `deprecated` ou
-> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Field metadata »
+> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Métadonnées de champ »
 > dans `docs/ARCHITECTURE.md`, 2026-11-29). La spec reste la référence : une description qui la
 > contredit est un défaut de la description.
 

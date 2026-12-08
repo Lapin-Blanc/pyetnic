@@ -1,11 +1,10 @@
 # Changelog
 
-All notable changes to this project are documented in this file.
+Tous les changements notables de ce projet sont consignés dans ce fichier.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project follows [PEP 440](https://peps.python.org/pep-0440/) version
-identifiers (a Python-flavoured variant of [Semantic Versioning](https://semver.org/)
-that supports `bN` pre-releases).
+Le format suit [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), et les numéros de
+version suivent la [PEP 440](https://peps.python.org/pep-0440/) (une variante pour Python du
+[Semantic Versioning](https://semver.org/), qui admet les préversions `bN`).
 
 ## [Unreleased]
 

@@ -1,7 +1,7 @@
-"""Regression tests for ``pyetnic.seps.rechercher_inscriptions``, stable since #24.
+"""Tests de régression de ``pyetnic.seps.rechercher_inscriptions``, stable depuis #24.
 
-Mock-based: the SOAP layer is patched (see ``conftest.mock_soap_call``).
-Identifiers are fictitious.
+Par mocks : la couche SOAP est remplacée (voir ``conftest.mock_soap_call``).
+Les identifiants sont fictifs.
 """
 
 from __future__ import annotations

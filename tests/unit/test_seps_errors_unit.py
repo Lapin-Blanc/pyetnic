@@ -1,9 +1,9 @@
-"""One SEPS response check for every operation (issue #20).
+"""Un seul contrôle des réponses SEPS pour toutes les opérations (issue #20).
 
-Answers are shaped like the ones the ETNIC manuals document (Enregistrer
-Étudiants 2.3, Enregistrer / Recherche Inscriptions 2.4) and the one production
-sent on 2026-11-10 (``success=false`` with only the warning 30101). Identifiers
-are fictitious.
+Les réponses ont la forme de celles que documentent les manuels ETNIC (Enregistrer
+Étudiants 2.3, Enregistrer / Recherche Inscriptions 2.4) et de celle que la production
+a envoyée le 2026-11-10 (``success=false`` avec le seul avertissement 30101). Les
+identifiants sont fictifs.
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def inscription_payload():
 
 
 # ---------------------------------------------------------------------------
-# The warning-only refusal seen in production (the bug of issue #20)
+# Le refus par simple avertissement vu en production (le bogue de l'issue #20)
 # ---------------------------------------------------------------------------
 
 
@@ -105,7 +105,7 @@ class TestWarningOnlyRefusal:
 
 
 # ---------------------------------------------------------------------------
-# Reads: "nothing found" codes give an empty result
+# Lectures : les codes « rien trouvé » donnent un résultat vide
 # ---------------------------------------------------------------------------
 
 
@@ -148,7 +148,7 @@ class TestNothingFound:
 
 
 # ---------------------------------------------------------------------------
-# Successes
+# Succès
 # ---------------------------------------------------------------------------
 
 
@@ -163,7 +163,7 @@ class TestSuccess:
         assert "30051" in caplog.text
 
     def test_success_false_with_info_200_is_a_success(self, monkeypatch):
-        """The manual's modifierEtudiant example: success=false, info 200 'changes applied'."""
+        """L'exemple modifierEtudiant du manuel : success=false, info 200 « modifications appliquées »."""
         service = EnregistrerEtudiantService()
         monkeypatch.setattr(
             service.client_manager,
@@ -185,7 +185,7 @@ class TestSuccess:
 
 
 # ---------------------------------------------------------------------------
-# Typed refusals and what their description carries
+# Refus typés et ce que porte leur description
 # ---------------------------------------------------------------------------
 
 

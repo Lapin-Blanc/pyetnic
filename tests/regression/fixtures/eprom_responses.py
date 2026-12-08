@@ -1,17 +1,18 @@
-"""Canonical SOAP response dicts for EPROM regression tests.
+"""Dicts canoniques de réponses SOAP pour les tests de régression EPROM.
 
-These dicts mimic the shape produced by zeep's ``serialize_object(result, dict)``
-for each EPROM operation. They are intentionally rich (every field a parser
-reads) so that future refactorings cannot silently drop information.
+Ces dicts imitent la forme que produit ``serialize_object(result, dict)`` de zeep
+pour chaque opération EPROM. Ils sont volontairement riches (tous les champs que
+lit un parseur) pour qu'une refonte future ne puisse pas perdre d'information
+sans bruit.
 
-Reference vintage: SOAP responses observed against ws-tq.etnic.be in 2025
+Millésime de référence : réponses SOAP observées sur ws-tq.etnic.be en 2025
 (etabId=1234, implId=5678).
 """
 
 from datetime import date
 
 # ---------------------------------------------------------------------------
-# Generic envelopes
+# Enveloppes génériques
 # ---------------------------------------------------------------------------
 
 EMPTY_RESPONSE: dict = {

@@ -1,9 +1,10 @@
-"""A response value that breaks its simple type raises EtnicResponseError (#52).
+"""Une valeur de réponse qui viole son type simple lève EtnicResponseError (#52).
 
-zeep (4.3) logs a value it cannot convert and hands ``None`` on, as if the
-element were absent. The responses below go through zeep's real parser, from a
-canned transport: a Doc 3 with a decimal in ``nbPeriodesPrevuesDoc2``
-(``xs:int``), as the manual's example writes it. Identifiers are fictitious.
+zeep (4.3) journalise une valeur qu'il ne sait pas convertir et transmet ``None`` à
+la place, comme si l'élément était absent. Les réponses ci-dessous passent par le vrai
+analyseur de zeep, depuis un transport préenregistré : un Document 3 avec un décimal
+dans ``nbPeriodesPrevuesDoc2`` (``xs:int``), comme l'écrit l'exemple du manuel. Les
+identifiants sont fictifs.
 """
 
 from __future__ import annotations
@@ -44,7 +45,7 @@ _ID = {"anneeScolaire": "2025-2026", "etabId": 1234, "numAdmFormation": 328, "nu
 
 
 class _CannedTransport(Transport):
-    """Answers every call with the same bytes, without any network."""
+    """Répond à chaque appel avec les mêmes octets, sans aucun réseau."""
 
     def __init__(self, content: bytes):
         super().__init__()
@@ -71,7 +72,7 @@ def clean():
 
 
 def _offline_doc3(monkeypatch, prevues: str) -> None:
-    """Every DOCUMENT3 manager answers with the canned response."""
+    """Chaque gestionnaire DOCUMENT3 répond par la réponse préenregistrée."""
     config = Config.SERVICES["DOCUMENT3"]
     content = _RESPONSE.format(prevues=prevues).encode()
     client = Client(get_wsdl_path("pyetnic.resources", config.wsdl_path), transport=_CannedTransport(content))
@@ -97,14 +98,14 @@ def test_a_decimal_in_an_int_raises(monkeypatch):
     assert isinstance(error, EtnicError)
     assert error.values == [("nbPeriodesPrevuesDoc2", "24.0")]
     assert error.request_id
-    # The rest of the answer stays reachable; the broken value is the None zeep made of it.
+    # Le reste de la réponse reste accessible ; la valeur cassée est le None que zeep en a fait.
     activite = _activite(error.response)
     assert activite["nbPeriodesPrevuesDoc2"] is None
     assert activite["nbPeriodesDoc8"] == 24
 
 
 def test_the_public_reader_raises(monkeypatch):
-    """A broken answer is not a refusal: the public reader raises EtnicResponseError."""
+    """Une réponse cassée n'est pas un refus : la fonction de lecture publique lève EtnicResponseError."""
     from pyetnic.eprom import OrganisationId, lire_document_3
 
     _offline_doc3(monkeypatch, "24.0")
@@ -113,9 +114,9 @@ def test_the_public_reader_raises(monkeypatch):
         lire_document_3(org_id)
 
 
-# The manual's LireDocument2 example (spec 04), reduced to its first activity: outside any
-# regroupement, the three numbers are 0 and coEtuReg is an empty element. The intervention
-# is one written without sub-type, project or agreement number, as TQ returns it (2026-11-29).
+# L'exemple LireDocument2 du manuel (spec 04), réduit à sa première activité : hors de tout
+# regroupement, les trois numéros valent 0 et coEtuReg est un élément vide. L'intervention est
+# écrite sans sous-type, sans numéro de projet ni de convention, comme TQ la renvoie (2026-11-29).
 _DOC2_RESPONSE = b"""<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"><soap-env:Body>
 <m:LireDocument2Reponse xmlns:m="http://services-web.etnic.be/eprom/formation/document2/messages/v1"
   xmlns:r="http://etnic.be/types/technical/ResponseStatus/v3"
@@ -148,7 +149,7 @@ _DOC2_RESPONSE = b"""<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.o
 
 
 def test_an_empty_element_is_none_and_the_model_declares_it(monkeypatch):
-    """``<coEtuReg/>`` and an intervention's empty elements: zeep reads None, the model allows it."""
+    """``<coEtuReg/>`` et les éléments vides d'une intervention : zeep lit None, le modèle l'admet."""
     from pyetnic.eprom import OrganisationId, lire_document_2
 
     config = Config.SERVICES["DOCUMENT2"]
@@ -169,7 +170,7 @@ def test_an_empty_element_is_none_and_the_model_declares_it(monkeypatch):
     assert type_mismatches(doc) == []
 
 
-# The manual's LireDocument1D example (spec 06): approvals written 1, teUserMaj empty.
+# L'exemple LireDocument1D du manuel (spec 06) : approbations écrites 1, teUserMaj vide.
 _DOC1D_RESPONSE = b"""<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"><soap-env:Body>
 <m:LireDocument1DReponse xmlns:m="http://services-web.etnic.be/eprom/formation/document1D/messages/v1"
   xmlns:r="http://etnic.be/types/technical/ResponseStatus/v3"
@@ -202,8 +203,8 @@ def test_the_manual_document_1d_example_matches_the_declared_types(monkeypatch):
 
     [line] = doc.droitInscriptionListe.droitInscription
     assert (line.coAnnEtude, line.mtDroitsInscription) == ("1", 444719.0)
-    assert (line.swAppPopD1D, line.swAppD1D) == (True, True)  # written 1 on the wire
-    assert line.teUserMaj is None  # an empty element
+    assert (line.swAppPopD1D, line.swAppD1D) == (True, True)  # écrits 1 sur le fil
+    assert line.teUserMaj is None  # un élément vide
     assert doc.id.implId == 5678
     assert type_mismatches(doc) == []
 
@@ -235,4 +236,4 @@ def test_a_silenced_zeep_logger_is_reported_once(monkeypatch, caplog):
     with caplog.at_level(logging.WARNING, logger="pyetnic.soap_client"):
         SoapClientManager("DOCUMENT3").call_service("LireDocument3", id=_ID)
         SoapClientManager("DOCUMENT3").call_service("LireDocument3", id=_ID)
-    assert sum("conversion errors are silenced" in r.message for r in caplog.records) == 1
+    assert sum("réduites au silence" in r.message for r in caplog.records) == 1
