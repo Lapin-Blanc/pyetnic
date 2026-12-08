@@ -5,8 +5,11 @@ WSDL files are bundled under ``pyetnic.resources``) to prove that a change to
 ``Config.ENV`` or ``Config.USERNAME`` produces a different cached client.
 """
 
+import hashlib
+
 import pytest
 
+import pyetnic
 from pyetnic.config import Config
 from pyetnic.soap_client import SoapClientManager
 
@@ -91,3 +94,72 @@ def test_reset_cache_clears_entries(reset_soap_cache):
 
     SoapClientManager.reset_cache()
     assert SoapClientManager._client_cache == {}
+
+
+def test_cache_invalidates_on_password_change(reset_soap_cache):
+    """Un mot de passe changé donne un nouveau client, sans reset_cache() (#53)."""
+    Config.ENV = "dev"
+    Config.USERNAME = "user_a"
+    Config.PASSWORD = "pass_a"
+
+    mgr = SoapClientManager("ORGANISATION")
+    client_a = mgr._initialize_client()
+
+    Config.PASSWORD = "pass_b"
+    client_b = mgr._initialize_client()
+
+    assert client_a is not client_b
+    assert client_b._client.wsse.password == "pass_b"
+
+
+@pytest.mark.parametrize(
+    "attribute, before, after",
+    [
+        ("PASSWORD", "pass_a", "pass_b"),
+        ("SEPS_PFX_PASSWORD", "pfx_a", "pfx_b"),
+        ("SEPS_PFX_PATH", "a.pfx", "b.pfx"),
+    ],
+)
+def test_cache_key_follows_the_credentials(reset_soap_cache, attribute, before, after):
+    """Chaque secret et le chemin du certificat SEPS entrent dans la clé du cache."""
+    Config.ENV = "dev"
+    Config.USERNAME = "user"
+    setattr(Config, attribute, before)
+    mgr = SoapClientManager("ORGANISATION")
+    key_before = mgr._cache_key()
+
+    setattr(Config, attribute, after)
+
+    assert mgr._cache_key() != key_before
+    setattr(Config, attribute, before)
+    assert mgr._cache_key() == key_before
+
+
+def test_cache_key_holds_no_secret(reset_soap_cache):
+    """Ni les mots de passe ni leur SHA-256 nu ne figurent dans la clé du cache."""
+    Config.ENV = "dev"
+    Config.USERNAME = "user"
+    Config.PASSWORD = "mot-de-passe-eprom"
+    Config.SEPS_PFX_PASSWORD = "mot-de-passe-pfx"
+
+    key = SoapClientManager("ORGANISATION")._cache_key()
+
+    rendered = repr(key)
+    for secret in ("mot-de-passe-eprom", "mot-de-passe-pfx"):
+        assert secret not in rendered
+        assert hashlib.sha256(secret.encode()).digest() not in key
+        assert hashlib.sha256(secret.encode()).hexdigest() not in rendered
+
+
+def test_reset_clients_is_public(reset_soap_cache):
+    """pyetnic.reset_clients() vide le cache, comme SoapClientManager.reset_cache()."""
+    Config.ENV = "dev"
+    Config.USERNAME = "user_a"
+    Config.PASSWORD = "pass_a"
+    SoapClientManager("ORGANISATION")._initialize_client()
+    assert SoapClientManager._client_cache
+
+    pyetnic.reset_clients()
+
+    assert SoapClientManager._client_cache == {}
+    assert "reset_clients" in pyetnic.__all__

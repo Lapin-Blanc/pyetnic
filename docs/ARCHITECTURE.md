@@ -58,10 +58,14 @@ The `.env` loader retries in cp1252 when UTF-8 decoding fails, because `.env` fi
 on Windows commonly come in that encoding.
 
 ### SOAP client manager + cache key (Sprint 1)
-`SoapClientManager` caches one zeep client per `(service_name, ENV, USERNAME, POOL_MAXSIZE)`
-tuple, so a runtime change of environment, credentials or pool size yields a fresh client
-instead of a stale one (audit D1; `POOL_MAXSIZE` since #64). `PASSWORD` is deliberately excluded from the key (no secrets in cache keys);
-`reset_cache()` covers password rotation. `call_service()` returns
+`SoapClientManager` caches one zeep client per `(service_name, ENV, USERNAME, SEPS_PFX_PATH,
+secrets fingerprint, POOL_MAXSIZE)` tuple, so a runtime change of environment, credentials or
+pool size yields a fresh client instead of a stale one (audit D1; `POOL_MAXSIZE` since #64; the
+passwords since #53). The passwords themselves stay out of the key: it holds an HMAC-SHA256 of
+`PASSWORD` and `SEPS_PFX_PASSWORD` under a key drawn at random for each process, so a leaked
+fingerprint cannot be matched against a password list. `pyetnic.reset_clients()` (the public
+face of `reset_cache()`) drops every client, for tests or a SEPS certificate renewed at the same
+path. `call_service()` returns
 `serialize_object(result, dict)` with a fixed shape: `{header: {requestId}, body: {success,
 messages: {error/warning/info}, response}}`.
 

@@ -91,6 +91,8 @@ Config.load_from_dotenv()
 
 La configuration est **lazy** : rien n'est résolu à l'import. Les overrides programmatiques ont priorité sur les variables d'environnement.
 
+Un réglage changé en cours de route (environnement, identifiant, mot de passe, chemin du certificat SEPS) vaut dès l'appel suivant : chaque service reconstruit alors son client SOAP. `pyetnic.reset_clients()` force cette reconstruction, pour les tests ou un certificat renouvelé au même chemin.
+
 ---
 
 ## Namespaces

@@ -5,7 +5,10 @@ Ce module fournit les classes et fonctions nécessaires pour créer et gérer
 les connexions aux services SOAP d'ETNIC.
 """
 
+import hashlib
+import hmac
 import os
+import secrets
 import ssl
 import threading
 import uuid
@@ -253,6 +256,24 @@ class _SharedTLSContextAdapter(HTTPAdapter):
         super().cert_verify(conn, url, verify, cert)
 
 
+# Clé de l'empreinte des secrets dans la clé du cache, tirée au hasard pour chaque
+# processus : une empreinte qui fuirait (journal, vidage mémoire) ne se compare à
+# aucun dictionnaire de mots de passe hors de ce processus.
+_FINGERPRINT_KEY = secrets.token_bytes(32)
+
+
+def _secrets_fingerprint() -> bytes:
+    """Empreinte HMAC-SHA256 des secrets avec lesquels les clients se construisent.
+
+    Le mot de passe EPROM (``Config.PASSWORD``) et celui du certificat SEPS
+    (``Config.SEPS_PFX_PASSWORD``) : un secret changé change la clé du cache, et le
+    client suivant se construit avec la nouvelle valeur. Le secret lui-même ne figure
+    pas dans la structure du cache.
+    """
+    material = repr((Config.PASSWORD, Config.SEPS_PFX_PASSWORD)).encode()
+    return hmac.new(_FINGERPRINT_KEY, material, hashlib.sha256).digest()
+
+
 def _pool_maxsize() -> int:
     """``Config.POOL_MAXSIZE``, requests' default (10) when unset or unreadable."""
     size = Config.POOL_MAXSIZE
@@ -276,8 +297,8 @@ class SoapError(EtnicTransportError):
 class SoapClientManager:
     """Builds, caches and calls the zeep client of one ETNIC service.
 
-    One zeep client per ``(service, ENV, USERNAME, POOL_MAXSIZE)``, shared by
-    every instance and every thread: :meth:`call_service` may run in several
+    One zeep client per cache key (:meth:`_cache_key`: service, environment,
+    credentials, pool size), shared by every instance and every thread: :meth:`call_service` may run in several
     threads at once, each call keeping its own request id, answer and
     conversion failures (see "Concurrent calls" in ``docs/ARCHITECTURE.md``).
     Concurrent first calls of a service build its client once. Each client has
@@ -286,9 +307,9 @@ class SoapClientManager:
     SSLContext.
     """
 
-    # NOTE: cache may accumulate entries if (ENV, USERNAME) changes frequently
-    # in long-running processes. Acceptable for typical usage. If this becomes
-    # a problem, consider LRU eviction or explicit reset_cache() calls.
+    # NOTE: cache may accumulate entries if the environment or the credentials
+    # change frequently in long-running processes (one client per value). Acceptable
+    # for typical usage; reset_cache() (pyetnic.reset_clients()) drops them all.
     _client_cache: dict = {}
 
     # Held while a client is built and while reset_cache() clears: concurrent
@@ -327,22 +348,32 @@ class SoapClientManager:
         return config
 
     def _cache_key(self) -> tuple:
-        """Compute the current cache key based on Config state.
+        """La clé du client de ce service dans le cache, tirée de l'état de ``Config``.
 
-        Sensitive to ENV, USERNAME and POOL_MAXSIZE changes so that runtime
-        reconfiguration invalidates the cached client automatically. The
-        password is deliberately excluded to avoid credentials leaking into log
-        output via the cache structure; credential rotation scenarios should
-        use ``reset_cache()`` explicitly.
+        Elle suit l'environnement, l'identifiant EPROM, le chemin du certificat SEPS, la
+        taille du pool et une empreinte des deux mots de passe (:func:`_secrets_fingerprint`) :
+        un de ces réglages changé en cours de route donne un nouveau client au prochain
+        appel, sans appel à :meth:`reset_cache`. Les mots de passe eux-mêmes n'y figurent
+        pas. Un certificat renouvelé au même chemin n'en change pas la clé :
+        ``pyetnic.reset_clients()`` le prend en compte.
         """
-        return (self.service_name, Config.ENV, Config.USERNAME, Config.POOL_MAXSIZE)
+        return (
+            self.service_name,
+            Config.ENV,
+            Config.USERNAME,
+            Config.SEPS_PFX_PATH,
+            _secrets_fingerprint(),
+            Config.POOL_MAXSIZE,
+        )
 
     @classmethod
     def reset_cache(cls) -> None:
         """Clear the SOAP client cache and reset the one-time warning flags.
 
-        Useful for tests, credential rotations, or when integration code needs
-        to force re-initialization of all clients: their HTTP sessions and
+        Public as ``pyetnic.reset_clients()``. Useful for tests, a SEPS certificate
+        renewed at the same path, or when integration code needs to force
+        re-initialization of all clients (a changed password needs no reset: it is
+        part of the cache key): their HTTP sessions and
         connection pools go with them. Waits for a client being built in
         another thread, then drops it with the others; a call already holding a
         client finishes with it. The shared TLS context stays.
