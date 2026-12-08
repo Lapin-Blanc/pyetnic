@@ -230,8 +230,9 @@ class IndicateurX(str, Enum):
 class MotifExemption(str, Enum):
     """Motif d'exemption du droit d'inscription (MotifExemptionType, DI).
 
-    Used in ``SepsExempteDroitInscription.motifExemption``. Libellés : cf.
-    circulaire 9593 (spec 14). Values pinned against XSD ``MotifExemptionType``.
+    Used in ``SepsExempteDroitInscription.motifExemption``. Libellés : spec 11
+    (manuel Enregistrer Inscription 2.4, §3.1.4.4). Values pinned against XSD
+    ``MotifExemptionType``.
     """
 
     MINEUR = "C01"                  # Mineur soumis à l'obligation scolaire
@@ -246,9 +247,10 @@ class MotifExemption(str, Enum):
 class MotifExemptionSpec(str, Enum):
     """Motif d'exemption du droit d'inscription spécifique (MotifExemptionSpecType, DIS).
 
-    Réservé aux étudiants de nationalité hors CEE (sinon erreur 30023).
-    Used in ``SepsExempteDroitInscriptionSpec.motifExemptionSpec``. Members are
-    the raw codes; the 13 motifs (manuel §3.1.11) are:
+    Réservé aux étudiants de nationalité hors CEE selon le manuel (30023), contrôle
+    que la production n'applique pas (spec 11). Used in
+    ``SepsExempteDroitInscriptionSpec.motifExemptionSpec``. Members are the raw
+    codes; the 14 motifs (manuel Enregistrer Inscription 2.4, §3.1.4.5) are:
 
     - C01 Soumis à l'obligation scolaire
     - C02 Ressortissant d'un État membre UE
@@ -397,9 +399,8 @@ class ValorisationAcquisSanction(str, Enum):
 class StatutFinFormation(str, Enum):
     """Statut de fin de formation (StatutFinFormationType, FSE).
 
-    Used in ``SepsSanction.statutFinFormation`` (obligatoire si UE FSE).
-    ⚠️ Le XSD impose ``C01``-``C06`` ; le manuel PDF écrit ``01``-``06`` (sans
-    « C ») — **le XSD fait foi**.
+    Used in ``SepsSanction.statutFinFormation``, pour une UE FSE seulement. Le XSD
+    et le manuel 2.4 écrivent ``C01``-``C06`` (le manuel 2.1.9 écrivait ``01``-``06``).
 
     - C01 Mise à l'emploi après la formation
     - C02 Poursuite d'une formation dans le cadre du PI
@@ -460,7 +461,7 @@ class CodeNotification(str, Enum):
     """Type de changement notifié par ``lire_notifications`` (NotificationCodeType).
 
     Le contrat ne déclare que le motif ``[0-9]{2}`` ; les codes viennent du manuel
-    « Notifications 2.3 » (juin 2026), qui ajoute 08. Used in
+    « Notifications 2.3 » (juin 2026) ; 08 figure déjà dans l'historique du 2.1.9. Used in
     ``SepsNotification.code``.
     """
 
