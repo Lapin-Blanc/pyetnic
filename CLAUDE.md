@@ -74,6 +74,11 @@ production apprend dans le fichier `specs/` correspondant.
 3. Construire et lancer `twine check`, puis pousser une étiquette annotée `vX.Y.Z` (ou `vX.Y.ZbN`).
 4. `.github/workflows/publish-pypi.yml` publie par PyPI Trusted Publishing (OIDC) : aucun jeton
    d'API n'intervient. Les préversions demandent `pip install --pre`.
+5. Vérifier sur `https://pypi.org/pypi/pyetnic/X.Y.Z/json` : le JSON du projet
+   (`/pypi/pyetnic/json`) reste quelques minutes en cache après la publication.
+
+Pousser l'étiquette publie, définitivement : jamais sans le feu vert de l'utilisateur pour
+cette version. Un numéro publié ne se republie pas, même après suppression de la version.
 
 ## Conventions de code
 

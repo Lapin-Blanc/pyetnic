@@ -257,7 +257,7 @@ Ceux d'`enregistrerEtudiant` (manuel 2.3, §3.3.2.3.2 renvoie au §3.3.1.3.2). C
 
 - **Deux versions** : `rnDetails` (RN/BCSS) et `cfwbDetails` (modifiable par l'établissement). `modifierEtudiant` n'agit **que** sur `cfwbDetails`.
 - **NISS bis** : sans correspondance au RN, le mode DETAILS crée un **NISS bis** (`createBisFlag=true`, défaut) via PUBLISHPERSON ; la réponse le signale par `bisCreated=O`.
-- **Doublons** : la déduplication porte sur nom, prénom, sexe et date de naissance. En mode DETAILS, `doubleFlag=true` crée un doublon tracé sans version RN. En mode NISS, le sens du flag est contradictoire dans le manuel (voir plus haut).
+- **Doublons** : en mode DETAILS, la recherche porte sur le nom de recherche, la date de naissance et le sexe (diagramme, texte et tableau concordent), et `doubleFlag=true` crée un doublon tracé sans version RN. Seul le texte du mode NISS ajoute le prénom à la vérification (p. 12). En mode NISS, le sens du flag est contradictoire dans le manuel (voir plus haut).
 - **Mutation de NISS** : `30401`, le nouveau NISS dans la description.
 - **codeNationalite / codePays / localite** : codes **INS** (spec 15). Localité belge -> `code` obligatoire ; localité étrangère -> `description`.
 

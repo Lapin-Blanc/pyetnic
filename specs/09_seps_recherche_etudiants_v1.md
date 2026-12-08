@@ -265,6 +265,22 @@ response [0..1]
 </ns3:lireEtudiantReponse>
 ```
 
+### Ce que montrent les exemples des manuels
+
+Relevé dans les PDF des manuels en relisant les descriptions de champ (#63, 2026-12-08) ; exemples
+seulement, rien de cela n'est observé en production :
+
+- les NISS y sont écrits sans tirets (le contrat les admet) ;
+- version RN d'une réponse de `rechercherEtudiants` (manuel 2.1.9, §3.4.2.4.1) : `naissance.codePays` et
+  `codeNationalite` vides, `naissance.localite` absente ;
+- un même étudiant porte le `numero` « 01 » dans sa version RN et « 1 » dans sa version établissement
+  (manuel 2.3, §3.3.1.4.1) : le numéro est une chaîne, pas un nombre ;
+- une réponse de `lireEtudiant` (manuel 2.1.9, §3.4.1.4.1) écrit la même commune en capitales dans
+  une seule des deux versions : comparer les libellés sans tenir compte de la casse.
+
+`EtudiantDetailsSave.from_details` recopie ces valeurs : un `codePays` de naissance lu vide fait
+refuser la réécriture avant l'envoi (`EtnicValidationError`).
+
 ---
 
 ## Opération 2 : rechercherEtudiants
