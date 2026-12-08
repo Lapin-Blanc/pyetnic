@@ -19,17 +19,9 @@ from __future__ import annotations
 
 import logging
 import os
-import warnings
-from contextvars import ContextVar
 from typing import Any, Callable, NamedTuple, Optional
 
 logger = logging.getLogger(__name__)
-
-# Thread-safe and asyncio-safe storage for the raise-on-error flag.
-# Each thread / asyncio task sees its own value; the default is True since 0.3.0
-# (see pyetnic.error_mode).
-_raise_on_error: ContextVar[bool] = ContextVar("pyetnic_raise_on_error", default=True)
-
 
 def _load_dotenv_compat() -> None:
     """Load .env without crashing on legacy Windows encodings."""
@@ -72,7 +64,7 @@ _SIMPLE_ENV_MAP: dict[str, tuple[str, Optional[str], Optional[Callable[[str], An
     "POOL_MAXSIZE": ("PYETNIC_POOL_MAXSIZE", None, int),
 }
 
-_ALL_CONFIG_ATTRS = {*_SIMPLE_ENV_MAP, "USERNAME", "PASSWORD", "SERVICES", "RAISE_ON_ERROR"}
+_ALL_CONFIG_ATTRS = {*_SIMPLE_ENV_MAP, "USERNAME", "PASSWORD", "SERVICES"}
 
 
 class _ConfigMeta(type):
@@ -99,11 +91,6 @@ class _ConfigMeta(type):
     def __getattr__(cls, name: str) -> Any:
         if name not in _ALL_CONFIG_ATTRS:
             raise AttributeError(f"type object 'Config' has no attribute {name!r}")
-
-        # RAISE_ON_ERROR is backed by a ContextVar (thread/asyncio-safe),
-        # not by _overrides.
-        if name == "RAISE_ON_ERROR":
-            return _raise_on_error.get()
 
         # 1. Explicit override wins
         if name in _ConfigMeta._overrides:
@@ -134,13 +121,6 @@ class _ConfigMeta(type):
         return value
 
     def __setattr__(cls, name: str, value: Any) -> None:
-        if name == "RAISE_ON_ERROR":
-            if not value:
-                from .error_mode import PERMISSIVE_DEPRECATION
-
-                warnings.warn(PERMISSIVE_DEPRECATION, DeprecationWarning, stacklevel=2)
-            _raise_on_error.set(bool(value))
-            return
         if name in _ALL_CONFIG_ATTRS:
             _ConfigMeta._overrides[name] = value
         else:
@@ -264,4 +244,3 @@ class Config(metaclass=_ConfigMeta):
         """Reset all overrides and dotenv state.  For testing only."""
         _ConfigMeta._overrides.clear()
         _ConfigMeta._dotenv_loaded = False
-        _raise_on_error.set(True)

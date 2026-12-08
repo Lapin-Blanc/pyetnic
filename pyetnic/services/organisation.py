@@ -26,7 +26,7 @@ class OrganisationService:
         self,
         result: dict,
         organisation_id: Optional[OrganisationId] = None,
-    ) -> Optional[Organisation]:
+    ) -> Organisation:
         """Parse la réponse SOAP et retourne un objet Organisation.
 
         L'id est celui de la réponse, ``implId`` compris (#51) ; ``organisation_id``,
@@ -78,13 +78,13 @@ class OrganisationService:
 
         # No explicit message: let signal_business_error surface the real ETNIC
         # code + description from `result` instead of masking it.
-        return signal_business_error(result, service=self.client_manager.service_name)
+        signal_business_error(result, service=self.client_manager.service_name)
 
     # ------------------------------------------------------------------
     # Opérations WSDL
     # ------------------------------------------------------------------
 
-    def lire_organisation(self, organisation_id: OrganisationId) -> Optional[Organisation]:
+    def lire_organisation(self, organisation_id: OrganisationId) -> Organisation:
         """Read an existing organisation.
 
         The server returns only the organisation's own status here: the
@@ -118,7 +118,7 @@ class OrganisationService:
         typeInterventionExterieure: Optional[str] = None,
         interventionExterieure50p: Optional[bool] = None,
         BESAeSI: Optional[bool] = None,
-    ) -> Optional[Organisation]:
+    ) -> Organisation:
         """Declare a new organisation of a formation.
 
         ``BESAeSI`` (Organisation v8) marks a unit given only for the BES
@@ -168,7 +168,7 @@ class OrganisationService:
         # L'id complet (avec numOrganisation) est dans la réponse
         return self._parse_organisation_response(result)
 
-    def modifier_organisation(self, organisation: Organisation) -> Optional[Organisation]:
+    def modifier_organisation(self, organisation: Organisation) -> Organisation:
         """Modify an existing organisation: the server replaces it as a whole.
 
         Fields left at ``None`` are not sent, and the server then resets them
@@ -208,8 +208,7 @@ class OrganisationService:
         """Delete an organisation.
 
         Returns ``True`` once deleted. A refusal raises the typed
-        ``EtnicBusinessError`` of its code (``EtnicNotFoundError`` for 00009);
-        in the deprecated permissive mode it returns ``False`` instead.
+        ``EtnicBusinessError`` of its code (``EtnicNotFoundError`` for 00009).
 
         Observed in production (2026-09-30, six deletions): an organisation
         "Encodé école" without documents is deleted without leaving any status
@@ -226,7 +225,6 @@ class OrganisationService:
             "SupprimerOrganisation",
             id=organisation_request_id(organisation_id),
         )
-        success = bool(result and result.get('body', {}).get('success', False))
-        if not success:
+        if not (result and result.get('body', {}).get('success', False)):
             signal_business_error(result, service=self.client_manager.service_name)
-        return success
+        return True

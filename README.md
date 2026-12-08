@@ -463,7 +463,7 @@ org_id = OrganisationId(
 
 ## Gestion des erreurs
 
-Depuis 0.3.0, un refus du serveur **lève une exception typée**, pour EPROM comme pour SEPS :
+Un refus du serveur **lève une exception typée**, pour EPROM comme pour SEPS (depuis 0.3.0 ; c'est le seul comportement depuis 1.0) :
 
 ```python
 from pyetnic import EtnicBusinessError, EtnicDocumentNotAccessibleError
@@ -477,27 +477,15 @@ except EtnicBusinessError as e:
     print(f"Erreur ETNIC {e.code} : {e.description}")
 ```
 
-**Migration depuis 0.2 et avant** : le code qui testait `None` (ou `success` de
-`lister_formations*`) peut, le temps de migrer, retrouver l'ancien comportement dans un bloc
-`permissive_errors()` (ou avec `Config.RAISE_ON_ERROR = False`). Ce mode émet un
-`DeprecationWarning` et disparaîtra en 1.0 :
-
-```python
-from pyetnic import permissive_errors
-
-with permissive_errors():
-    doc3 = lire_document_3(org_id)   # None en cas de refus, comme avant 0.3.0
-```
-
-`strict_errors()` reste disponible (c'est le défaut) et rétablit les exceptions à l'intérieur
-d'un bloc permissif. Le mode est stocké dans un `ContextVar` : chaque thread et chaque tâche
-asyncio voit le sien.
+Une fonction EPROM rend son modèle ou lève : jamais `None`. Le mode permissif de 0.3
+(`permissive_errors()`, `Config.RAISE_ON_ERROR = False`) est retiré en 1.0 ; `strict_errors()`
+reste, sans effet, pour le code écrit sous 0.3.
 
 **Hiérarchie des exceptions :**
 
 ```
 EtnicError
-├── EtnicTransportError          # erreurs réseau/SOAP (alias déprécié, retiré en 1.0 : SoapError)
+├── EtnicTransportError          # erreurs réseau/SOAP
 ├── EtnicResponseError           # valeur de réponse hors de son type (.values, .response)
 └── EtnicBusinessError           # refus serveur (success=False)
     ├── EtnicDocumentNotAccessibleError  # 20101, 20102, 20103, 20112 : document pas encore accessible
@@ -534,8 +522,7 @@ EtnicError
 ## Appels concurrents
 
 Les fonctions de `pyetnic.eprom`, lectures et écritures, peuvent être appelées depuis plusieurs
-threads à la fois : chaque appel garde sa requête, sa réponse et ses erreurs, chaque thread son
-mode d'erreur.
+threads à la fois : chaque appel garde sa requête, sa réponse et ses erreurs.
 
 ```python
 from concurrent.futures import ThreadPoolExecutor
@@ -544,10 +531,6 @@ from pyetnic.eprom import lire_document_2
 with ThreadPoolExecutor(max_workers=8) as pool:
     documents = list(pool.map(lire_document_2, org_ids))
 ```
-
-Un thread neuf part du mode par défaut (exceptions), pas de celui du thread qui l'a lancé :
-pour transmettre un bloc `permissive_errors()`, exécuter chaque tâche dans une copie du contexte
-de l'appelant (`pool.submit(contextvars.copy_context().run, lire_document_2, org_id)`).
 
 Chaque service garde au plus 10 connexions ouvertes. Au-delà de 10 threads sur un même
 service, urllib3 en ouvre d'autres puis les ferme après usage (« Connection pool is full ») :

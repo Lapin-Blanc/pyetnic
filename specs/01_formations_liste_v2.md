@@ -377,12 +377,10 @@ contrats embarqués)
   requête le porte (et que la réponse le tait), celui de la requête : la liste ne contient alors que
   cette implantation (#51). Il n'est `None` que si ni l'un ni l'autre ne le donne. Un statut absent
   vaut `None`.
-- **Erreurs** : depuis 0.3.0, un refus lève la sous-classe d'`EtnicBusinessError` de son code
+- **Erreurs** : un refus lève la sous-classe d'`EtnicBusinessError` de son code
   (`pyetnic.exceptions`) : `00009` -> `EtnicNotFoundError` ; `30001`, `30002`, `30007` ->
   `EtnicValidationError` ; `00025`, `00999` -> `EtnicBusinessError`. Un échec de transport lève
-  `EtnicTransportError` (alias `SoapError`). Hors du mode permissif, un résultat rendu a donc
-  toujours `success` vrai.
-- **Mode permissif** (`permissive_errors()` ou `Config.RAISE_ON_ERROR = False`, déprécié, retiré en
-  1.0) : un refus ou un échec de transport rend `FormationsListeResult(success=False, formations=[],
-  messages=[...])`, qui s'itère comme une liste vide : tester `success`.
+  `EtnicTransportError`. Un résultat rendu a donc toujours `success` vrai et `messages` vide : ces
+  deux champs ne servaient qu'au mode permissif de 0.3, retiré en 1.0, où un refus rendait
+  `FormationsListeResult(success=False, formations=[], messages=[...])`.
 - Symboles stables (`docs/PUBLIC_API_SURFACE.md`).

@@ -8,7 +8,6 @@ the responses overlaps. Identifiers are fictitious.
 
 from __future__ import annotations
 
-import contextvars
 import threading
 import time
 from typing import Any, Callable, Dict, List
@@ -23,15 +22,12 @@ from pyetnic.eprom import (
     FormationDocument3,
     OrganisationId,
     lire_document_3,
-    permissive_errors,
-    strict_errors,
 )
 from pyetnic.exceptions import EtnicDocumentNotAccessibleError, EtnicError, EtnicResponseError
 from pyetnic.soap_client import SoapClientManager
 
 THREADS = 8
 ROUNDS = 3
-PERMISSIVE_WARNING = "ignore:pyetnic's permissive error mode:DeprecationWarning"
 
 # As ETNIC does, the answer echoes the request's requestId in its SOAP header.
 _ANSWER = """<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/">
@@ -135,66 +131,41 @@ def _run_in_threads(target: Callable[[int], None], count: int) -> List[BaseExcep
     return failures
 
 
-@pytest.mark.filterwarnings(PERMISSIVE_WARNING)
-def test_each_call_keeps_its_response_its_error_mode_and_its_conversion_failures(server):
+def test_each_call_keeps_its_response_and_its_conversion_failures(server):
     """8 threads, 3 rounds: in every round each thread is inside the transport at once.
 
-    Odd threads run in the permissive mode, even ones in the strict mode, and every round mixes
-    documents, broken documents and refusals across threads.
+    Every round mixes documents, broken documents and refusals across threads.
     """
     SoapClientManager("DOCUMENT3")._initialize_client()
     server.barrier = threading.Barrier(THREADS)
     outcomes: Dict[int, Any] = {}
 
     def read(index: int) -> None:
-        with permissive_errors() if index % 2 else strict_errors():
-            for round_ in range(ROUNDS):
-                num = 100 * (index + 1) + round_ + index
-                try:
-                    outcomes[num] = lire_document_3(_org_id(num))
-                except EtnicError as error:
-                    outcomes[num] = error
+        for round_ in range(ROUNDS):
+            num = 100 * (index + 1) + round_ + index
+            try:
+                outcomes[num] = lire_document_3(_org_id(num))
+            except EtnicError as error:
+                outcomes[num] = error
 
     assert _run_in_threads(read, THREADS) == []
     assert len(outcomes) == THREADS * ROUNDS
     assert {_kind(num) for num in outcomes} == {"document", "broken", "refused"}
     for num, outcome in outcomes.items():
-        permissive = (num // 100 - 1) % 2 == 1
         kind = _kind(num)
         if kind == "document":
             assert isinstance(outcome, FormationDocument3)
             assert outcome.id.numAdmFormation == num
             assert outcome.activiteListe.activite[0].nbPeriodesPrevuesDoc2 == num
         elif kind == "broken":
-            # Raised in both modes: a broken answer is not a refusal.
+            # A broken answer is not a refusal.
             assert isinstance(outcome, EtnicResponseError)
             assert outcome.values == [("nbPeriodesPrevuesDoc2", f"{num}.5")]
             assert outcome.request_id == server.request_ids[num]
-        elif permissive:
-            assert outcome is None
         else:
             assert isinstance(outcome, EtnicDocumentNotAccessibleError)
             assert outcome.code == "20103"
             assert outcome.request_id == server.request_ids[num]
-    # The threads' modes did not leak into the caller's.
-    assert Config.RAISE_ON_ERROR is True
-
-
-@pytest.mark.filterwarnings(PERMISSIVE_WARNING)
-def test_a_worker_run_in_a_copy_of_the_callers_context_keeps_its_error_mode(server):
-    """The error mode follows the context: copy the caller's into each worker to pass it on."""
-    refused = 104
-    assert _kind(refused) == "refused"
-    outcomes: List[Any] = []
-
-    with permissive_errors():
-        context = contextvars.copy_context()
-
-    def read(_: int) -> None:
-        outcomes.append(context.copy().run(lire_document_3, _org_id(refused)))
-
-    assert _run_in_threads(read, 4) == []
-    assert outcomes == [None] * 4
 
 
 @pytest.fixture

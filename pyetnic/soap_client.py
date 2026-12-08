@@ -168,7 +168,7 @@ def _build_x509_wsse():
     ``SoapClientManager``.
     """
     if not _x509_available:
-        raise SoapError(
+        raise EtnicTransportError(
             "Le support X509 nécessite xmlsec et cryptography. "
             "Installer avec : pip install xmlsec cryptography"
         )
@@ -179,11 +179,11 @@ def _build_x509_wsse():
 
     pfx_path = Config.SEPS_PFX_PATH
     if not pfx_path:
-        raise SoapError("SEPS_PFX_PATH non configuré dans .env")
+        raise EtnicTransportError("SEPS_PFX_PATH non configuré dans .env")
 
     pfx_path = os.path.abspath(pfx_path)
     if not os.path.exists(pfx_path):
-        raise SoapError(f"Certificat PFX introuvable : {pfx_path}")
+        raise EtnicTransportError(f"Certificat PFX introuvable : {pfx_path}")
 
     pfx_password = Config.SEPS_PFX_PASSWORD
     password_bytes = pfx_password.encode() if pfx_password else None
@@ -283,16 +283,6 @@ def _pool_maxsize() -> int:
         raise ValueError(f"Config.POOL_MAXSIZE doit être un entier positif, reçu {size!r}")
     return size
 
-
-class SoapError(EtnicTransportError):
-    """Deprecated alias for :class:`pyetnic.exceptions.EtnicTransportError`.
-
-    Kept for backwards compatibility with code that does
-    ``except SoapError``. New code should catch ``EtnicTransportError``
-    (or the broader ``EtnicError``) directly.
-
-    Will be removed in version 1.0.0.
-    """
 
 class SoapClientManager:
     """Builds, caches and calls the zeep client of one ETNIC service.
@@ -445,7 +435,7 @@ class SoapClientManager:
             dict: Réponse du service, sérialisée en dictionnaire
             
         Raises:
-            SoapError: Si l'appel au service échoue (transport, SOAP Fault).
+            EtnicTransportError: Si l'appel au service échoue (transport, SOAP Fault).
             EtnicValidationError: Si la requête ne respecte pas le contrat
                 embarqué (zeep la refuse avant tout envoi).
             EtnicResponseError: Si une valeur de la réponse ne respecte pas son
@@ -487,7 +477,7 @@ class SoapClientManager:
                 "SOAP call failed: service=%s method=%s request_id=%s error=%s",
                 self.service_name, method_name, request_id, str(e),
             )
-            raise SoapError(error_msg, soap_fault=e, request_id=request_id)
+            raise EtnicTransportError(error_msg, soap_fault=e, request_id=request_id)
 
         if failures:
             shown = ", ".join(f"{name or '?'}={text!r}" for name, text in failures)

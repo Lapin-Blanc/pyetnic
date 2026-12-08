@@ -855,11 +855,10 @@ Colonne « pyetnic » : ce que fait le code (voir « Mapping pyetnic »).
   `coNumAttribution`, `noMatEns`, `coDispo`, `teStatut` et `nbPeriodesAttribuees`, puis les nouvelles
   lignes ; une ligne actuelle sans matricule (celle d'un squelette) n'est pas renvoyée. Le
   comportement serveur sur lequel repose ce choix est le test TQ du 2026-11-24 (voir
-  `coNumAttribution`). Rend la réponse de l'écriture ; dans le mode permissif déprécié, une lecture
-  refusée rend `None` sans rien écrire.
-- **Erreurs** (`pyetnic.exceptions`) : depuis 0.3.0, tout refus (`success=false`) lève par défaut une
-  sous-classe d'`EtnicBusinessError` portant `code`, `description` (le libellé reçu, paramètres `$1`/`$2`
-  substitués compris) et `request_id` ; `permissive_errors()` rend l'ancien `None`, déprécié.
+  `coNumAttribution`). Rend la réponse de l'écriture ; une lecture refusée lève sans rien écrire.
+- **Erreurs** (`pyetnic.exceptions`) : tout refus (`success=false`) lève une sous-classe
+  d'`EtnicBusinessError` portant `code`, `description` (le libellé reçu, paramètres `$1`/`$2`
+  substitués compris) et `request_id` (par défaut depuis 0.3.0, toujours depuis 1.0).
   Routage des codes du Doc 3 :
 
   | Classe levée | Codes |
@@ -870,7 +869,7 @@ Colonne « pyetnic » : ce que fait le code (voir « Mapping pyetnic »).
   | `EtnicValidationError` | `1113`, `1114`, `1538`, `1574`, `1575`, `1576`, `20108`, `20109`, `20110` |
   | `EtnicBusinessError` (classe de base) | `00025`, `00999`, `99999` |
 
-  Une erreur de transport (SOAP Fault, HTTP, réseau) lève `EtnicTransportError` (alias `SoapError`) ;
+  Une erreur de transport (SOAP Fault, HTTP, réseau) lève `EtnicTransportError` ;
   une réponse dont une valeur viole son type, `EtnicResponseError`.
 - **Pas de validation côté client** des plafonds (`1538`, `1574`-`1576`), des tables `coDispo` /
   `teStatut` ni des prérequis du workflow (`20102`) : le serveur décide et son refus arrive typé (voir

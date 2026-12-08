@@ -1,4 +1,3 @@
-from typing import Optional
 from ._helpers import _as_list, organisation_request_id, response_organisation_id, to_soap_dict
 from ..exceptions import signal_business_error
 from ..soap_client import SoapClientManager
@@ -27,7 +26,7 @@ class Document3Service:
         self,
         result: dict,
         organisation_id: OrganisationId,
-    ) -> Optional[FormationDocument3]:
+    ) -> FormationDocument3:
         """Parse la réponse SOAP et retourne un objet FormationDocument3."""
         if not (
             result
@@ -36,7 +35,7 @@ class Document3Service:
             and 'document3' in result['body']['response']
         ):
             # Let signal_business_error surface the real ETNIC code + description.
-            return signal_business_error(result, service=self.client_manager.service_name)
+            signal_business_error(result, service=self.client_manager.service_name)
 
         doc_data = result['body']['response']['document3']
         if logger.isEnabledFor(logging.DEBUG):
@@ -86,7 +85,7 @@ class Document3Service:
     # Opérations WSDL
     # ------------------------------------------------------------------
 
-    def lire_document_3(self, organisation_id: OrganisationId) -> Optional[FormationDocument3]:
+    def lire_document_3(self, organisation_id: OrganisationId) -> FormationDocument3:
         """Read Doc 3 (teacher attributions).
 
         Not reachable until "Doc A" (the organisation) and Doc 2 are approved:
@@ -109,7 +108,7 @@ class Document3Service:
         self,
         organisation_id: OrganisationId,
         activite_liste: Doc3ActiviteListeSave,
-    ) -> Optional[FormationDocument3]:
+    ) -> FormationDocument3:
         """Write the teacher attributions of Doc 3.
 
         .. warning::
@@ -148,7 +147,7 @@ class Document3Service:
         self,
         organisation_id: OrganisationId,
         activite_liste: Doc3ActiviteListeSave,
-    ) -> Optional[FormationDocument3]:
+    ) -> FormationDocument3:
         """Add teacher attributions to Doc 3 without deleting the others.
 
         :func:`modifier_document_3` replaces the teacher list of every branch
@@ -167,8 +166,6 @@ class Document3Service:
         Returns what the server answers to the write, the whole document.
         """
         document = self.lire_document_3(organisation_id)
-        if document is None:  # permissive mode: the read was refused
-            return None
         current = {
             (activite.coNumBranche, activite.noAnneeEtude): activite
             for activite in (document.activiteListe.activite if document.activiteListe else [])

@@ -1,7 +1,7 @@
 """Exception hierarchy for pyetnic.
 
 This module defines the typed exceptions the EPROM services raise when the
-server refuses a call: the default since 0.3.0 (see :mod:`pyetnic.error_mode`).
+server refuses a call: always since 1.0 (see :mod:`pyetnic.error_mode`).
 
 The hierarchy is designed so that:
 
@@ -10,18 +10,14 @@ The hierarchy is designed so that:
   (``success=False``), letting transport errors propagate.
 - ``EtnicResponseError`` is an answer that breaks its own contract (a value
   zeep cannot convert to its declared type).
-- The legacy ``SoapError`` is an alias for ``EtnicTransportError``, so
-  existing ``except SoapError`` code keeps working.
 
 SEPS exceptions (``SepsEtnicError`` and subclasses) live in
 ``pyetnic.services.seps_errors`` and join this hierarchy: ``SepsEtnicError``
 derives from ``EtnicBusinessError``, and the SEPS validation and not-found
 errors also derive from ``EtnicValidationError`` and ``EtnicNotFoundError``.
-SEPS services always raise on a refusal: ``Config.RAISE_ON_ERROR`` does not
-apply to them.
 """
 
-from typing import Any, List, Optional, Tuple, Type
+from typing import Any, List, NoReturn, Optional, Tuple, Type
 
 
 class EtnicError(Exception):
@@ -363,18 +359,14 @@ def signal_business_error(
     request_id: Optional[str] = None,
     error_class: Optional[Type[EtnicBusinessError]] = None,
     service: Optional[str] = None,
-) -> None:
-    """Raise a typed business error, or return ``None`` in permissive mode.
+) -> NoReturn:
+    """Raise a typed business error.
 
     Service methods call this when they detect a server-side failure
-    (``success=False``, empty ``response``, etc.).
-
-    - By default (``Config.RAISE_ON_ERROR`` true since 0.3.0), it raises a
-      subclass of :class:`EtnicBusinessError` chosen by
-      :func:`map_etnic_error_code_to_class` (unless ``error_class`` is given
-      explicitly).
-    - In the deprecated permissive mode (:func:`permissive_errors`), it
-      returns ``None``, the pre-0.3.0 contract.
+    (``success=False``, empty ``response``, etc.). It raises the subclass of
+    :class:`EtnicBusinessError` chosen by :func:`map_etnic_error_code_to_class`
+    (unless ``error_class`` is given explicitly); the permissive mode, where it
+    returned ``None``, is gone since 1.0.
 
     Args:
         result: The raw SOAP response dict. If provided, error fields
@@ -389,16 +381,7 @@ def signal_business_error(
             class returned by :func:`map_etnic_error_code_to_class`.
         service: ``Config.SERVICES`` name of the service that answered, for
             the codes whose meaning depends on the service.
-
-    Returns:
-        ``None``, in permissive mode only; otherwise this raises.
     """
-    # Local import to avoid a circular import at module load time.
-    from .config import Config
-
-    if not Config.RAISE_ON_ERROR:
-        return None
-
     if result is not None and (code is None or description is None or request_id is None):
         ex_code, ex_desc, ex_rid = extract_error_info(result)
         code = code if code is not None else ex_code

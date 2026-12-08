@@ -595,12 +595,12 @@ ApprouverDocument1RequeteCT
   `approuver_document_1(org_id, Doc1PopulationListSave.from_document(lire_document_1(org_id)))`.
 - **Modification** : `modifier_document_1` n'envoie que les champs renseignés (`None` retiré) ; sans
   `population_liste`, la requête ne porte que l'`id`.
-- **Erreurs** : depuis 0.3.0, un refus lève la sous-classe d'`EtnicBusinessError` de son code
+- **Erreurs** : un refus lève la sous-classe d'`EtnicBusinessError` de son code
   (`pyetnic.exceptions`) : `20101` -> `EtnicDocumentNotAccessibleError` ; `20104` et `00011` ->
   `EtnicConcurrencyError` ; `1545` et `1530` -> `EtnicAlreadyApprovedError` ; `1113`, `1114`,
   `2106` et `4004` à `4012` -> `EtnicValidationError` ; `00009` -> `EtnicNotFoundError` ; `00025`,
-  `00999` et `99999` -> `EtnicBusinessError`. Le mode permissif (`permissive_errors()` ou
-  `Config.RAISE_ON_ERROR = False`), déprécié et retiré en 1.0, rend `None` à la place.
+  `00999` et `99999` -> `EtnicBusinessError`. Le mode permissif de 0.3, qui rendait `None` à la
+  place, est retiré en 1.0.
 - **Types** : `swAppPopD1` et `swAppD1` sont des `bool` ; `tsMaj` et `teUserMaj` des `str`,
   facultatifs dans le modèle (le contrat les rend obligatoires). `FormationDocument1.populationListe`
   est facultatif dans le modèle (`None` si l'élément manque), obligatoire au contrat.

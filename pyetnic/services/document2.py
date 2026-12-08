@@ -30,7 +30,7 @@ class Document2Service:
         self,
         result: dict,
         organisation_id: OrganisationId,
-    ) -> Optional[FormationDocument2]:
+    ) -> FormationDocument2:
         """Parse la réponse SOAP et retourne un objet FormationDocument2."""
         if not (
             result
@@ -39,7 +39,7 @@ class Document2Service:
             and 'document2' in result['body']['response']
         ):
             # Let signal_business_error surface the real ETNIC code + description.
-            return signal_business_error(result, service=self.client_manager.service_name)
+            signal_business_error(result, service=self.client_manager.service_name)
 
         doc_data = result['body']['response']['document2']
         if logger.isEnabledFor(logging.DEBUG):
@@ -118,7 +118,7 @@ class Document2Service:
     # Opérations WSDL
     # ------------------------------------------------------------------
 
-    def lire_document_2(self, organisation_id: OrganisationId) -> Optional[FormationDocument2]:
+    def lire_document_2(self, organisation_id: OrganisationId) -> FormationDocument2:
         """Read Doc 2 (teaching periods).
 
         Refused until the Doc 1 population has been validated: the Doc 2 does
@@ -143,7 +143,7 @@ class Document2Service:
         organisation_id: OrganisationId,
         activite_enseignement_liste: Optional[Doc2ActiviteEnseignementListSave] = None,
         intervention_exterieure_liste: Optional[Doc2InterventionExtListSave] = None,
-    ) -> Optional[FormationDocument2]:
+    ) -> FormationDocument2:
         """Write Doc 2 (teaching periods).
 
         Only the fields provided are sent. The server updates the activity

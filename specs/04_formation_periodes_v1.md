@@ -743,8 +743,8 @@ authentification `UsernameToken`).
 
 | Élément du contrat | pyetnic | Notes |
 |---|---|---|
-| `LireDocument2` | `lire_document_2(organisation_id: OrganisationId) -> Optional[FormationDocument2]` | `None` seulement en mode permissif (déprécié) |
-| `ModifierDocument2` | `modifier_document_2(organisation_id: OrganisationId, activite_enseignement_liste: Optional[Doc2ActiviteEnseignementListSave] = None, intervention_exterieure_liste: Optional[Doc2InterventionExtListSave] = None) -> Optional[FormationDocument2]` | n'envoie que les listes fournies et, dans chaque ligne, les champs non `None` (`to_soap_dict`) ; rend le document de la réponse |
+| `LireDocument2` | `lire_document_2(organisation_id: OrganisationId) -> FormationDocument2` | un refus lève (jamais `None` depuis 1.0) |
+| `ModifierDocument2` | `modifier_document_2(organisation_id: OrganisationId, activite_enseignement_liste: Optional[Doc2ActiviteEnseignementListSave] = None, intervention_exterieure_liste: Optional[Doc2InterventionExtListSave] = None) -> FormationDocument2` | n'envoie que les listes fournies et, dans chaque ligne, les champs non `None` (`to_soap_dict`) ; rend le document de la réponse |
 | `OrganisationReqIdCT` | `OrganisationId` | `implId` n'est jamais envoyé (`organisation_request_id`) |
 | `FormationDocument2CT` | `FormationDocument2` | `id` est l'`id` de la réponse, `implId` compris (observé sur TQ et en production, 2026-11-25), complété par celui de l'appelant pour ce qui y manquerait (#51) |
 | `Doc2ActiviteEnseignementDetailCT` | `Doc2ActiviteEnseignementDetail` | |
@@ -757,10 +757,9 @@ authentification `UsernameToken`).
 | `coCatCol` | `str` | les 14 codes actifs de la rev 1.4 sont ceux de l'enum `TypeInterventionExterieure`, documentée pour `Organisation.typeInterventionExterieure` |
 | `coObjFse`, `coCodePar`, `coCategorie` | `str` | pas d'enum |
 
-**Erreurs** : depuis pyetnic 0.3.0, un refus (`success=false`) lève l'exception typée de son code ;
-le mode permissif (`permissive_errors()` ou `Config.RAISE_ON_ERROR = False`, qui rend `None`) est
-déprécié et disparaît en 1.0. Une erreur de transport lève `EtnicTransportError` (alias
-`SoapError`). Routage pour ce service, `map_etnic_error_code_to_class(code, service="DOCUMENT2")`
+**Erreurs** : un refus (`success=false`) lève l'exception typée de son code (par défaut depuis
+pyetnic 0.3.0, toujours depuis 1.0, qui retire le mode permissif). Une erreur de transport lève
+`EtnicTransportError`. Routage pour ce service, `map_etnic_error_code_to_class(code, service="DOCUMENT2")`
 (`pyetnic/exceptions.py`) :
 
 | Codes | Exception |

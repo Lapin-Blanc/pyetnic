@@ -1,28 +1,23 @@
-"""Regression tests for the error mode of the EPROM services.
+"""Mode d'erreur des services EPROM : un refus du serveur lève toujours (1.0).
 
-- Since 0.3.0 (#35) ``Config.RAISE_ON_ERROR`` defaults to ``True``: EPROM
-  services raise typed exceptions on a server refusal.
-- ``permissive_errors()`` (or ``Config.RAISE_ON_ERROR = False``) restores the
-  pre-0.3.0 contract, ``None`` / ``FormationsListeResult(success=False)``, and
-  warns that it is deprecated.
-- ``strict_errors()`` keeps working and forces raising inside a permissive block.
-- The flag is backed by a ``ContextVar``: each thread / asyncio task sees
-  its own value.
+- Depuis 0.3.0 (#35), les services EPROM lèvent une exception typée à chaque refus ;
+  depuis 1.0, il n'y a plus d'autre mode : ``permissive_errors()``,
+  ``Config.RAISE_ON_ERROR`` et ``SoapError`` sont retirés.
+- ``strict_errors()`` reste, sans effet.
+- Le code d'erreur ETNIC choisit la classe de l'exception.
 """
-
-import threading
-import warnings
 
 import pytest
 
-from pyetnic import Config, permissive_errors, strict_errors
-from pyetnic.soap_client import SoapError
+import pyetnic
+from pyetnic import Config, strict_errors
 from pyetnic.eprom import (
     EtnicAlreadyApprovedError,
     EtnicBusinessError,
     EtnicConcurrencyError,
     EtnicDocumentNotAccessibleError,
     EtnicNotFoundError,
+    EtnicTransportError,
     EtnicValidationError,
     OrganisationId,
     lire_document_1,
@@ -67,9 +62,14 @@ def _error_response(code: str, description: str) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def test_default_mode_raise_on_error_is_true():
+@pytest.mark.parametrize("module", [pyetnic, pyetnic.eprom], ids=["pyetnic", "pyetnic.eprom"])
+def test_the_permissive_mode_is_gone(module):
+    """permissive_errors() et Config.RAISE_ON_ERROR sont retirés en 1.0."""
+    assert not hasattr(module, "permissive_errors")
+    assert "permissive_errors" not in module.__all__
     Config._reset()
-    assert Config.RAISE_ON_ERROR is True
+    with pytest.raises(AttributeError):
+        Config.RAISE_ON_ERROR
 
 
 def test_default_mode_lire_organisation_raises(mock_soap_call):
@@ -91,50 +91,7 @@ def test_default_mode_supprimer_raises_on_failure(mock_soap_call):
 
 
 # ---------------------------------------------------------------------------
-# Permissive mode (deprecated): the pre-0.3.0 contract
-# ---------------------------------------------------------------------------
-
-
-def test_permissive_mode_returns_none_and_warns(mock_soap_call):
-    mock_soap_call.return_value = _error_response("20102", "Doc non accessible")
-    with pytest.warns(DeprecationWarning, match="removed in 1.0"):
-        with permissive_errors():
-            assert lire_document_3(SAMPLE_ORG_ID) is None
-            mock_soap_call.return_value = _empty_response()
-            assert lire_organisation(SAMPLE_ORG_ID) is None
-            mock_soap_call.return_value = _error_response("00009", "Organisation inconnue")
-            assert supprimer_organisation(SAMPLE_ORG_ID) is False
-    assert Config.RAISE_ON_ERROR is True
-
-
-def test_permissive_mode_via_config_flag_warns(mock_soap_call):
-    mock_soap_call.return_value = _empty_response()
-    try:
-        with pytest.warns(DeprecationWarning):
-            Config.RAISE_ON_ERROR = False
-        assert lire_organisation(SAMPLE_ORG_ID) is None
-    finally:
-        Config._reset()
-
-
-# ---------------------------------------------------------------------------
-# Strict mode via Config.RAISE_ON_ERROR
-# ---------------------------------------------------------------------------
-
-
-def test_strict_mode_via_config_flag(mock_soap_call):
-    """Setting Config.RAISE_ON_ERROR = True makes lire_organisation raise."""
-    mock_soap_call.return_value = _empty_response()
-    Config.RAISE_ON_ERROR = True
-    try:
-        with pytest.raises(EtnicBusinessError):
-            lire_organisation(SAMPLE_ORG_ID)
-    finally:
-        Config._reset()
-
-
-# ---------------------------------------------------------------------------
-# Strict mode via context manager
+# strict_errors(), sans effet depuis 1.0
 # ---------------------------------------------------------------------------
 
 
@@ -146,36 +103,16 @@ def test_strict_mode_via_context_manager(mock_soap_call):
             lire_organisation(SAMPLE_ORG_ID)
 
 
-def test_strict_mode_inside_permissive_block_restores_it(mock_soap_call):
-    """strict_errors() forces raising, then gives the permissive mode back."""
+def test_strict_errors_is_a_no_op_that_nests_and_lets_exceptions_through(mock_soap_call):
+    """Imbriqué ou non, strict_errors() ne change rien : le refus lève, une exception sort du bloc."""
     mock_soap_call.return_value = _empty_response()
-
-    with pytest.warns(DeprecationWarning), permissive_errors():
-        assert Config.RAISE_ON_ERROR is False
-        with strict_errors():
-            assert Config.RAISE_ON_ERROR is True
-            with pytest.raises(EtnicBusinessError):
-                lire_organisation(SAMPLE_ORG_ID)
-        assert Config.RAISE_ON_ERROR is False
-        assert lire_organisation(SAMPLE_ORG_ID) is None
-    assert Config.RAISE_ON_ERROR is True
-
-
-def test_permissive_mode_restored_on_exception(mock_soap_call):
-    """The flag is restored even if an exception leaves the block."""
-    with pytest.warns(DeprecationWarning), pytest.raises(RuntimeError):
-        with permissive_errors():
-            raise RuntimeError("boom")
-    assert Config.RAISE_ON_ERROR is True
-
-
-def test_strict_mode_context_manager_nested_preserves_outer():
-    """Nesting strict_errors() keeps the outer value."""
-    with strict_errors():
-        with strict_errors():
-            assert Config.RAISE_ON_ERROR is True
-        assert Config.RAISE_ON_ERROR is True
-    assert Config.RAISE_ON_ERROR is True
+    with strict_errors(), strict_errors():
+        with pytest.raises(EtnicBusinessError):
+            lire_organisation(SAMPLE_ORG_ID)
+    with pytest.raises(RuntimeError), strict_errors():
+        raise RuntimeError("boom")
+    with pytest.raises(EtnicBusinessError):
+        lire_organisation(SAMPLE_ORG_ID)
 
 
 # ---------------------------------------------------------------------------
@@ -367,7 +304,7 @@ def test_strict_mode_supprimer_raises_on_failure(mock_soap_call):
 
 
 # ---------------------------------------------------------------------------
-# FormationsListeResult remains on success in both modes; raises on error in strict
+# lister_formations raises on a refusal
 # ---------------------------------------------------------------------------
 
 
@@ -385,21 +322,6 @@ def test_strict_mode_lister_formations_raises_on_error(mock_soap_call):
             lister_formations()
 
 
-def test_permissive_mode_lister_formations_returns_failure_result(mock_soap_call):
-    """Permissive mode keeps the FormationsListeResult(success=False) contract."""
-    mock_soap_call.return_value = {
-        "body": {
-            "success": False,
-            "response": None,
-            "messages": {"error": [{"code": "20102", "description": "refus"}]},
-        }
-    }
-    with pytest.warns(DeprecationWarning), permissive_errors():
-        result = lister_formations()
-    assert result.success is False
-    assert result.formations == []
-
-
 def test_default_mode_lister_formations_raises(mock_soap_call):
     mock_soap_call.return_value = {
         "body": {
@@ -413,48 +335,13 @@ def test_default_mode_lister_formations_raises(mock_soap_call):
 
 
 # ---------------------------------------------------------------------------
-# Transport errors propagate in both modes (they always have)
+# Transport errors propagate
 # ---------------------------------------------------------------------------
 
 
 def test_strict_mode_transport_error_propagates(mock_soap_call):
-    """In strict mode, SoapError / EtnicTransportError propagates as-is."""
-    mock_soap_call.side_effect = SoapError("network down")
-    with strict_errors():
-        with pytest.raises(SoapError):
-            lire_organisation(SAMPLE_ORG_ID)
+    """An EtnicTransportError propagates as-is."""
+    mock_soap_call.side_effect = EtnicTransportError("network down")
+    with pytest.raises(EtnicTransportError):
+        lire_organisation(SAMPLE_ORG_ID)
 
-
-# ---------------------------------------------------------------------------
-# Thread isolation (ContextVar)
-# ---------------------------------------------------------------------------
-
-
-def test_context_var_is_isolated_across_threads():
-    """Setting RAISE_ON_ERROR in one thread does not affect another."""
-    results: dict[str, bool] = {}
-    start_b = threading.Event()
-    a_done = threading.Event()
-
-    def thread_a():
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", DeprecationWarning)
-            Config.RAISE_ON_ERROR = False
-        results["a"] = Config.RAISE_ON_ERROR
-        a_done.set()
-
-    def thread_b():
-        a_done.wait(timeout=2.0)
-        # Should see the default (True), not thread A's setting.
-        results["b"] = Config.RAISE_ON_ERROR
-        start_b.set()
-
-    t_a = threading.Thread(target=thread_a)
-    t_b = threading.Thread(target=thread_b)
-    t_a.start()
-    t_b.start()
-    t_a.join(timeout=2.0)
-    t_b.join(timeout=2.0)
-
-    assert results["a"] is False
-    assert results["b"] is True

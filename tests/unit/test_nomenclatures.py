@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from pyetnic.nomenclatures import _TYPES_INTERVENTION_EXTERIEURE as TYPES_INTERVENTION_EXTERIEURE
 from pyetnic.nomenclatures import (
     CodeAdmission,
     CodeNiveau,
@@ -42,11 +41,6 @@ class TestTypeInterventionExterieure:
         """(str, Enum) members must compare equal to raw strings both ways."""
         assert TypeInterventionExterieure.CONVENTION == "C"
         assert "C" == TypeInterventionExterieure.CONVENTION
-
-    def test_covers_all_legacy_values(self):
-        """Every value in the legacy constant must be representable as an Enum member."""
-        enum_values = {m.value for m in TypeInterventionExterieure}
-        assert set(TYPES_INTERVENTION_EXTERIEURE) == enum_values
 
     def test_values_are_the_exact_letter_codes(self):
         """Drift guard: pin the full name->letter mapping so a future edit cannot
@@ -187,28 +181,6 @@ def test_new_inscription_enums_exported_from_seps_namespace():
     ):
         assert hasattr(seps, name), f"missing seps export: {name}"
         assert name in seps.__all__
-
-
-class TestLegacyConstant:
-
-    def test_still_exists(self):
-        assert TYPES_INTERVENTION_EXTERIEURE is not None
-        assert len(TYPES_INTERVENTION_EXTERIEURE) == 14
-
-    def test_is_a_list(self):
-        """Shape must stay the same: a plain list of strings."""
-        assert isinstance(TYPES_INTERVENTION_EXTERIEURE, list)
-        assert all(isinstance(v, str) for v in TYPES_INTERVENTION_EXTERIEURE)
-
-    @pytest.mark.parametrize("module", ["pyetnic.eprom", "pyetnic.nomenclatures", "pyetnic.services"])
-    def test_public_name_warns_until_1_0(self, module):
-        import importlib
-
-        namespace = importlib.import_module(module)
-        with pytest.deprecated_call(match="TypeInterventionExterieure"):
-            exported = namespace.TYPES_INTERVENTION_EXTERIEURE
-        assert exported is TYPES_INTERVENTION_EXTERIEURE
-        assert "TYPES_INTERVENTION_EXTERIEURE" not in getattr(namespace, "__all__", [])
 
 
 # ---------------------------------------------------------------------------
