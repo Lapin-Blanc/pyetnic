@@ -16,10 +16,23 @@ that supports `bN` pre-releases).
   une clé tirée au hasard pour chaque processus, et le chemin du certificat SEPS : changer l'un
   d'eux reconstruit le client, comme l'environnement ou l'identifiant. Les mots de passe
   eux-mêmes restent hors de la clé.
+- **Noms justes pour trois membres d'énumération** : `CodeSanction.ECHEC`,
+  `MotifAbandon.MISE_A_L_EMPLOI` et `MotifAbandon.FORCE_MAJEURE` deviennent les noms des membres
+  `EH`, `MEM` et `FMJ` (`CodeSanction("EH").name` vaut désormais `"ECHEC"`) ; les anciens noms
+  restent des alias dépréciés. `DureeInoccupation.MOINS_DE_SIX_MOIS`, alias de `ZERO` (`C00`),
+  sans dépréciation : les membres de cette énumération portent la borne basse de leur tranche.
 - **`pyetnic.reset_clients()`** (#53) : oublie les clients SOAP construits, reconstruits au
   prochain appel. Pour les tests, ou un certificat SEPS renouvelé au même chemin. Elle remplace
   `pyetnic.soap_client.SoapClientManager.reset_cache()`, d'un module interne, qui reste en
   place.
+
+### Deprecated
+
+- **Trois noms de membres d'énumération trompeurs** : `CodeSanction.EN_HORAIRE` (`EH` veut dire
+  échec), `MotifAbandon.MEMOIRE` (`MEM`, mise à l'emploi) et `MotifAbandon.FORMATION_JEUNES`
+  (`FMJ`, force majeure). Ils restent des alias, de même valeur, et avertissent
+  (`DeprecationWarning`) jusqu'à leur retrait en 2.0. **Migration** : `CodeSanction.ECHEC`,
+  `MotifAbandon.MISE_A_L_EMPLOI`, `MotifAbandon.FORCE_MAJEURE`.
 
 ### Removed
 

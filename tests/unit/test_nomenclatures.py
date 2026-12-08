@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import pytest
 
 from pyetnic.nomenclatures import (
@@ -99,6 +101,43 @@ class TestDureeInoccupation:
     def test_xsd_values_present(self):
         values = {m.value for m in DureeInoccupation}
         assert values == {"C00", "C06", "C12", "C24"}
+
+
+class TestRenamedMembers:
+    """Trois membres mal nommés reçoivent leur nom en 1.0 ; l'ancien reste un alias déprécié."""
+
+    RENAMED = [
+        (CodeSanction, "EN_HORAIRE", "ECHEC", "EH"),
+        (MotifAbandon, "MEMOIRE", "MISE_A_L_EMPLOI", "MEM"),
+        (MotifAbandon, "FORMATION_JEUNES", "FORCE_MAJEURE", "FMJ"),
+    ]
+
+    @pytest.mark.parametrize("enum, old, new, value", RENAMED)
+    def test_the_new_name_is_the_member_name_and_does_not_warn(self, enum, old, new, value):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            member = getattr(enum, new)
+            assert enum(value) is member is enum[new]
+            assert member.name == new
+            assert old not in [m.name for m in enum]
+
+    @pytest.mark.parametrize("enum, old, new, value", RENAMED)
+    def test_the_old_name_is_a_deprecated_alias(self, enum, old, new, value):
+        with pytest.deprecated_call(match=f"{enum.__name__}.{new}"):
+            assert getattr(enum, old) is getattr(enum, new)
+        with pytest.deprecated_call(match="2.0"):
+            assert enum[old] is enum(value)
+
+    def test_the_warning_names_the_callers_line(self):
+        with pytest.warns(DeprecationWarning) as record:
+            CodeSanction.EN_HORAIRE
+        assert record[0].filename == __file__
+
+    def test_moins_de_six_mois_is_a_plain_alias_of_zero(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            assert DureeInoccupation.MOINS_DE_SIX_MOIS is DureeInoccupation.ZERO
+            assert DureeInoccupation("C00").name == "ZERO"
 
 
 class TestSituationMenage:

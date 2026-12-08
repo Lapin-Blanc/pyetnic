@@ -35,7 +35,50 @@ replaces it before zeep, which would otherwise write ``str(member)``
 
 from __future__ import annotations
 
-from enum import Enum
+import warnings
+from enum import Enum, EnumMeta
+from typing import Any, Dict
+
+# Membres renommés en 1.0 : ancien nom -> nouveau nom, par énumération. L'ancien nom reste un
+# alias du membre jusqu'à 2.0 et avertit (DeprecationWarning) quand on le lit.
+_RENAMED_MEMBERS: Dict[str, Dict[str, str]] = {
+    "CodeSanction": {"EN_HORAIRE": "ECHEC"},
+    "MotifAbandon": {"MEMOIRE": "MISE_A_L_EMPLOI", "FORMATION_JEUNES": "FORCE_MAJEURE"},
+}
+
+
+def _warn_renamed(enum_name: str, old: str) -> None:
+    new = _RENAMED_MEMBERS[enum_name][old]
+    warnings.warn(
+        f"{enum_name}.{old} est déprécié et disparaît en pyetnic 2.0 : utiliser {enum_name}.{new}, "
+        "même valeur",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+
+
+class _RenamedMembersMeta(EnumMeta):
+    """Métaclasse des énumérations dont un membre a changé de nom en 1.0.
+
+    Le nouveau nom est celui du membre (``.name``) ; l'ancien reste un alias de même
+    valeur jusqu'à 2.0. Le lire, en attribut (``CodeSanction.EN_HORAIRE``) ou par nom
+    (``CodeSanction["EN_HORAIRE"]``), émet un ``DeprecationWarning`` qui désigne la ligne
+    de l'appelant. L'itération et la recherche par valeur (``CodeSanction("EH")``) ne
+    voient que le nouveau nom et n'avertissent pas.
+    """
+
+    def __getattribute__(cls, name: str) -> Any:
+        if name[:1] != "_":
+            renamed = _RENAMED_MEMBERS.get(type.__getattribute__(cls, "__name__"))
+            if renamed and name in renamed:
+                _warn_renamed(type.__getattribute__(cls, "__name__"), name)
+        return super().__getattribute__(name)
+
+    def __getitem__(cls, name: str) -> Any:
+        renamed = _RENAMED_MEMBERS.get(type.__getattribute__(cls, "__name__"))
+        if renamed and name in renamed:
+            _warn_renamed(type.__getattribute__(cls, "__name__"), name)
+        return super().__getitem__(name)
 
 
 class TypeInterventionExterieure(str, Enum):
@@ -82,23 +125,27 @@ class CodeAdmission(str, Enum):
     AUCUN = "AUCUN"  # aucun titre requis (manuel Enregistrer Inscriptions 2.4)
 
 
-class CodeSanction(str, Enum):
-    """Codes de sanction de formation.
+class CodeSanction(str, Enum, metaclass=_RenamedMembersMeta):
+    """Codes de sanction de formation : réussite, abandon, échec.
 
     Used in ``SepsSanction.codeSanction``. Values pinned against XSD
-    ``CodeSanctionType``.
+    ``CodeSanctionType``. ``EN_HORAIRE``, l'ancien nom d'``ECHEC``, est déprécié
+    depuis 1.0 et disparaît en 2.0.
     """
 
     REUSSITE = "RE"
     ABANDON = "AB"
-    EN_HORAIRE = "EH"
+    ECHEC = "EH"
+    EN_HORAIRE = "EH"  # alias déprécié d'ECHEC (1.0), retiré en 2.0
 
 
-class MotifAbandon(str, Enum):
+class MotifAbandon(str, Enum, metaclass=_RenamedMembersMeta):
     """Motifs d'abandon.
 
     Used in ``SepsSanction.motifAbandon`` when ``codeSanction == "AB"``.
-    Values pinned against XSD ``MotifAbandonType``.
+    Values pinned against XSD ``MotifAbandonType``. ``MEMOIRE`` et
+    ``FORMATION_JEUNES``, anciens noms de ``MISE_A_L_EMPLOI`` et ``FORCE_MAJEURE``,
+    sont dépréciés depuis 1.0 et disparaissent en 2.0.
     """
 
     TEMPS = "TPS"
@@ -106,8 +153,10 @@ class MotifAbandon(str, Enum):
     FAMILIAL = "FAM"
     SANTE = "SAN"
     ATTENTES = "ATT"
-    MEMOIRE = "MEM"
-    FORMATION_JEUNES = "FMJ"
+    MISE_A_L_EMPLOI = "MEM"
+    MEMOIRE = "MEM"  # alias déprécié de MISE_A_L_EMPLOI (1.0), retiré en 2.0
+    FORCE_MAJEURE = "FMJ"
+    FORMATION_JEUNES = "FMJ"  # alias déprécié de FORCE_MAJEURE (1.0), retiré en 2.0
     NUMERIQUE = "NUM"
     AUTRE = "AUT"
     INCONNU = "INC"
@@ -117,10 +166,13 @@ class DureeInoccupation(str, Enum):
     """Durée d'inoccupation.
 
     Used in ``SepsSpecificite.dureeInoccupation``. Values pinned against
-    XSD ``DureeInoccupationType``.
+    XSD ``DureeInoccupationType``. Les noms suivent la borne basse de chaque
+    tranche : ``C00`` moins de 6 mois, ``C06`` de 6 à 12, ``C12`` de 12 à 24,
+    ``C24`` plus de 24. ``MOINS_DE_SIX_MOIS`` est un alias de ``ZERO`` (1.0).
     """
 
     ZERO = "C00"
+    MOINS_DE_SIX_MOIS = "C00"  # alias de ZERO (1.0)
     SIX_MOIS = "C06"
     DOUZE_MOIS = "C12"
     VINGT_QUATRE_MOIS = "C24"

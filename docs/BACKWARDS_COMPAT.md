@@ -122,7 +122,9 @@ Trajectory:
 - **1.0.0** (#53): the deprecated behaviours go (permissive mode, `SoapError`,
   `TYPES_INTERVENTION_EXTERIEURE`), every construction API is promoted, and the stable API
   freezes. Every known consumer ran on 0.3.0b7 without a deprecation warning before it
-  (the horaires application in production, 2026-12-07).
+  (the horaires application in production, 2026-12-07). 1.0 deprecates three misleading enum
+  member names (`CodeSanction.EN_HORAIRE`, `MotifAbandon.MEMOIRE`,
+  `MotifAbandon.FORMATION_JEUNES`), aliases of their new names until 2.0.
 
 ---
 
