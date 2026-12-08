@@ -8,6 +8,21 @@ version suivent la [PEP 440](https://peps.python.org/pep-0440/) (une variante po
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
+Première version stable : l'API publique est gelée jusqu'à 2.0 (`docs/BACKWARDS_COMPAT.md`,
+`docs/PUBLIC_API_SURFACE.md`). Toutes les API en construction deviennent stables, ce qui était
+déprécié depuis 0.3.0 disparaît, et tout le dépôt est en français, sauf les identifiants.
+
+**Depuis 0.3.0b7.** Un code qui ne recevait aucun `DeprecationWarning` de pyetnic passe sans
+changement, sauf s'il passe `None` à un écrivain SEPS, attrape `SepsUeInconnueError`, compare le
+`.name` des membres `EH`, `MEM` et `FMJ`, ou lit le texte des messages de log (voir plus bas).
+Les trois consommateurs connus passent leurs tests sur cette version.
+
+**Depuis 0.0.12**, la dernière version stable publiée jusqu'ici (celle qu'installait
+`pip install pyetnic` sans `--pre`) : la mise à jour est cassante. Suivre les migrations de
+0.1.0b1, 0.2.0b1 et 0.3.0b1 plus bas, puis celles de cette version.
+
 ### Added
 
 - **Un mot de passe changé vaut dès l'appel suivant** (#53). La clé du cache des clients SOAP
@@ -30,32 +45,13 @@ version suivent la [PEP 440](https://peps.python.org/pep-0440/) (une variante po
   `pyetnic.soap_client.SoapClientManager.reset_cache()`, d'un module interne, qui reste en
   place.
 
-### Deprecated
-
-- **Trois noms de membres d'énumération trompeurs** : `CodeSanction.EN_HORAIRE` (`EH` veut dire
-  échec), `MotifAbandon.MEMOIRE` (`MEM`, mise à l'emploi) et `MotifAbandon.FORMATION_JEUNES`
-  (`FMJ`, force majeure). Ils restent des alias, de même valeur, et avertissent
-  (`DeprecationWarning`) jusqu'à leur retrait en 2.0. **Migration** : `CodeSanction.ECHEC`,
-  `MotifAbandon.MISE_A_L_EMPLOI`, `MotifAbandon.FORCE_MAJEURE`.
-
-### Removed
-
-- **Le mode permissif** (#53), déprécié depuis 0.3.0 : `permissive_errors()` (de `pyetnic` et
-  `pyetnic.eprom`) et `Config.RAISE_ON_ERROR`. Un refus du serveur lève toujours l'exception
-  typée de son code ; aucune fonction EPROM ne rend plus `None`, `supprimer_organisation` ne
-  rend plus `False`, et `lister_formations*` ne rendent plus
-  `FormationsListeResult(success=False)`. **Migration** : le code qui testait `None` attrape
-  `EtnicBusinessError` (ou une sous-classe). `strict_errors()` reste, sans effet.
-  `Config.RAISE_ON_ERROR = False` n'a plus aucun effet, et sa lecture lève `AttributeError`.
-- **`SoapError`** (#53), alias déprécié d'`EtnicTransportError` : la classe disparaît de
-  `pyetnic`, `pyetnic.eprom` et `pyetnic.soap_client`, et les services lèvent
-  `EtnicTransportError` lui-même. **Migration** : `except SoapError` devient
-  `except EtnicTransportError`.
-- **`TYPES_INTERVENTION_EXTERIEURE`** (#53), déprécié : l'énumération
-  `TypeInterventionExterieure` le remplace (`[m.value for m in TypeInterventionExterieure]`).
-
 ### Changed
 
+- **Tout le dépôt passe en français, sauf les identifiants** : docstrings, commentaires,
+  messages de log et d'avertissement, `docs/`, tests, exemples, et le rapport de
+  `tools/refresh_contracts.py` que la veille des contrats publie dans son issue. Le texte des
+  messages n'est pas contractuel (`docs/BACKWARDS_COMPAT.md`, « Textes des messages ») ; les
+  clés `service=`, `method=`, `request_id=` des logs ne changent pas.
 - **Toutes les API en construction deviennent stables** (#53) : les écrivains SEPS, leurs
   modèles, résultats et exceptions, les notifications, le Document 1D,
   `ajouter_attributions_document_3`, les aides `from_document` / `from_details` /
@@ -81,6 +77,30 @@ version suivent la [PEP 440](https://peps.python.org/pep-0440/) (une variante po
 - **`SepsUeInconnueError` devient `SepsUEInconnueError`** (#53), comme `SepsUE` et `SepsUESave`.
   Exception en construction, sans alias : aucun consommateur connu ne l'attrape. Elle reste
   une `SepsNotFoundError` (30100, 30101).
+
+### Deprecated
+
+- **Trois noms de membres d'énumération trompeurs** : `CodeSanction.EN_HORAIRE` (`EH` veut dire
+  échec), `MotifAbandon.MEMOIRE` (`MEM`, mise à l'emploi) et `MotifAbandon.FORMATION_JEUNES`
+  (`FMJ`, force majeure). Ils restent des alias, de même valeur, et avertissent
+  (`DeprecationWarning`) jusqu'à leur retrait en 2.0. **Migration** : `CodeSanction.ECHEC`,
+  `MotifAbandon.MISE_A_L_EMPLOI`, `MotifAbandon.FORCE_MAJEURE`.
+
+### Removed
+
+- **Le mode permissif** (#53), déprécié depuis 0.3.0 : `permissive_errors()` (de `pyetnic` et
+  `pyetnic.eprom`) et `Config.RAISE_ON_ERROR`. Un refus du serveur lève toujours l'exception
+  typée de son code ; aucune fonction EPROM ne rend plus `None`, `supprimer_organisation` ne
+  rend plus `False`, et `lister_formations*` ne rendent plus
+  `FormationsListeResult(success=False)`. **Migration** : le code qui testait `None` attrape
+  `EtnicBusinessError` (ou une sous-classe). `strict_errors()` reste, sans effet.
+  `Config.RAISE_ON_ERROR = False` n'a plus aucun effet, et sa lecture lève `AttributeError`.
+- **`SoapError`** (#53), alias déprécié d'`EtnicTransportError` : la classe disparaît de
+  `pyetnic`, `pyetnic.eprom` et `pyetnic.soap_client`, et les services lèvent
+  `EtnicTransportError` lui-même. **Migration** : `except SoapError` devient
+  `except EtnicTransportError`.
+- **`TYPES_INTERVENTION_EXTERIEURE`** (#53), déprécié : l'énumération
+  `TypeInterventionExterieure` le remplace (`[m.value for m in TypeInterventionExterieure]`).
 
 ## [0.3.0b7] - 2026-12-02
 
@@ -689,7 +709,8 @@ auto-upgraded, so the refactored library can be beta-tested without disruption.
 - **The flat top-level namespace** (`pyetnic.lire_organisation`, …) — no longer
   documented. Import from `pyetnic.eprom` / `pyetnic.seps` instead.
 
-[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b7...HEAD
+[Unreleased]: https://github.com/Lapin-Blanc/pyetnic/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b7...v1.0.0
 [0.3.0b7]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b6...v0.3.0b7
 [0.3.0b6]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b5...v0.3.0b6
 [0.3.0b5]: https://github.com/Lapin-Blanc/pyetnic/compare/v0.3.0b4...v0.3.0b5
