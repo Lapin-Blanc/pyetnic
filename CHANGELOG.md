@@ -9,6 +9,18 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+### Added
+
+- **Un mot de passe changé vaut dès l'appel suivant** (#53). La clé du cache des clients SOAP
+  porte une empreinte HMAC-SHA256 de `Config.PASSWORD` et de `Config.SEPS_PFX_PASSWORD`, sous
+  une clé tirée au hasard pour chaque processus, et le chemin du certificat SEPS : changer l'un
+  d'eux reconstruit le client, comme l'environnement ou l'identifiant. Les mots de passe
+  eux-mêmes restent hors de la clé.
+- **`pyetnic.reset_clients()`** (#53) : oublie les clients SOAP construits, reconstruits au
+  prochain appel. Pour les tests, ou un certificat SEPS renouvelé au même chemin. Elle remplace
+  `pyetnic.soap_client.SoapClientManager.reset_cache()`, d'un module interne, qui reste en
+  place.
+
 ### Changed
 
 - **Les écrivains SEPS exigent leur fiche** (#53) : `etudiant_details` (`enregistrer_etudiant`,

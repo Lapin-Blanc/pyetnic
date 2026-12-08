@@ -35,6 +35,7 @@ __all__ = [
     "eprom",
     "seps",
     "Config",
+    "reset_clients",
     "strict_errors",
     "permissive_errors",
     "EtnicError",
@@ -54,6 +55,20 @@ def __getattr__(name: str) -> Any:
     if name in ("SoapError",):
         return deprecated_name(name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def reset_clients() -> None:
+    """Oublie les clients SOAP construits : chaque service reconstruit le sien au prochain appel.
+
+    Pour les tests, ou pour forcer la reconstruction quand un réglage hors de la clé du
+    cache a changé, par exemple un certificat SEPS renouvelé au même chemin. Un changement
+    d'environnement, d'identifiant, de mot de passe, de chemin du certificat ou de taille de
+    pool n'en a pas besoin : le client suivant se construit avec les nouvelles valeurs. Un
+    appel en cours finit avec son client ; le contexte TLS partagé reste.
+    """
+    from .soap_client import SoapClientManager
+
+    SoapClientManager.reset_cache()
 
 
 def run_cli() -> None:

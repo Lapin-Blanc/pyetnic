@@ -316,6 +316,7 @@ The four SEPS writers return these. A refusal raises a `SepsEtnicError` instead:
 | `pyetnic.seps` | Namespace |
 | `pyetnic.Config` | Re-exported |
 | `pyetnic.__version__` | Version string |
+| `reset_clients` | Function, new for 1.0 (#53): drops the built SOAP clients, rebuilt on the next call. A changed password or environment needs no reset (part of the cache key); for tests, or a SEPS certificate renewed at the same path |
 | `strict_errors` | Context manager, also in `pyetnic.eprom`: raise inside the block (the default since 0.3.0) |
 | `permissive_errors` | Context manager, also in `pyetnic.eprom`, new in 0.3.0 and **deprecated**: `None` instead of an exception inside the block; removed in 1.0 |
 
