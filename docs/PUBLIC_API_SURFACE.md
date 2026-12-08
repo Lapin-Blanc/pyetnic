@@ -88,7 +88,7 @@ Ce document énumère chaque symbole exporté par `pyetnic` et le classe soit **
 
 | Symbole | Notes |
 |---|---|
-| `dataclasses.fields(Model)[i].metadata` des 41 dataclasses ci-dessus, et des 30 de `pyetnic.seps` | `description` sur chaque champ, `deprecated: True` et `personal_data: True` là où ils s'appliquent (`docs/ARCHITECTURE.md`, « Métadonnées de champ »). Les trois clés sont stables ; les textes suivent les specs et peuvent changer à toute version (`docs/BACKWARDS_COMPAT.md`, « Textes des messages ») |
+| `dataclasses.fields(Model)[i].metadata` des 41 dataclasses ci-dessus, et des 30 de `pyetnic.seps` | `description` sur chaque champ, `deprecated: True`, `personal_data: True` et `sensitive_data: True` (depuis 1.1.0) là où ils s'appliquent (`docs/ARCHITECTURE.md`, « Métadonnées de champ »). Les quatre clés sont stables ; les textes suivent les specs et peuvent changer à toute version (`docs/BACKWARDS_COMPAT.md`, « Textes des messages ») |
 
 ### Stable - Nomenclatures (énumérations)
 

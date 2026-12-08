@@ -1504,14 +1504,17 @@ class SepsExempteDroitInscription:
         "« O » si l'étudiant est exempté du droit d'inscription, « N » sinon. Exclusif de "
         "indicateurDroitInscription : les deux à « O » sont refusés (30033)."
     )})
-    motifExemption: str = field(metadata={"description": (
-        "Motif de l'exemption : C01 (mineur soumis à l'obligation scolaire), C02 (chômeur complet "
-        "indemnisé), C03 (étudiant avec handicap reconnu), C04 (bénéficiaire du revenu "
-        "d'intégration), C05 (personnel enseignant en formation continuée ou recyclage), C06 "
-        "(obligation d'une autorité publique), C07 (autre) ; enum MotifExemption. Obligatoire dans "
-        "le bloc, mais interprété seulement si indicateurExempteDroitInscription est à « O » "
-        "(manuel)."
-    )})
+    motifExemption: str = field(metadata={
+        "description": (
+            "Motif de l'exemption : C01 (mineur soumis à l'obligation scolaire), C02 (chômeur "
+            "complet indemnisé), C03 (étudiant avec handicap reconnu), C04 (bénéficiaire du revenu "
+            "d'intégration), C05 (personnel enseignant en formation continuée ou recyclage), C06 "
+            "(obligation d'une autorité publique), C07 (autre) ; enum MotifExemption. Obligatoire "
+            "dans le bloc, mais interprété seulement si indicateurExempteDroitInscription est à « "
+            "O » (manuel)."
+        ),
+        "sensitive_data": True,
+    })
 
 @dataclass
 class SepsDroitInscriptionSpecifique:
@@ -1538,12 +1541,15 @@ class SepsExempteDroitInscriptionSpec:
         "de indicateurDroitInscriptionSpecifique : les deux à « O » sont refusés (30033, d'après "
         "le manuel)."
     )})
-    motifExemptionSpec: str = field(metadata={"description": (
-        "Motif de l'exemption du DIS : C01 à C13, ou C50 « Séjour limité aux études » (contrat de "
-        "production, manuel 2.4) ; enum MotifExemptionSpec, libellés dans la spec 11 de pyetnic. "
-        "Une autre table que celle de motifExemption malgré les mêmes codes C01 à C07 ; "
-        "obligatoire dans le bloc, interprété seulement si l'exemption est à « O » (manuel)."
-    )})
+    motifExemptionSpec: str = field(metadata={
+        "description": (
+            "Motif de l'exemption du DIS : C01 à C13, ou C50 « Séjour limité aux études » (contrat "
+            "de production, manuel 2.4) ; enum MotifExemptionSpec, libellés dans la spec 11 de "
+            "pyetnic. Une autre table que celle de motifExemption malgré les mêmes codes C01 à C07 "
+            "; obligatoire dans le bloc, interprété seulement si l'exemption est à « O » (manuel)."
+        ),
+        "sensitive_data": True,
+    })
 
 @dataclass
 class SepsAdmission:
@@ -1599,12 +1605,15 @@ class SepsSanction:
         "correspondant pas aux attentes), MEM (mise à l'emploi), FMJ (force majeure), NUM "
         "(fracture numérique), AUT (autres), INC (inconnu) ; enum MotifAbandon."
     )})
-    statutFinFormation: Optional[str] = field(default=None, metadata={"description": (
-        "Statut de fin de formation, pour une UE FSE seulement : C01 (mise à l'emploi), C02 / C03 "
-        "(poursuite d'une formation dans / hors du cadre du PI), C04 (aide à la recherche "
-        "d'emploi), C05 (réorientation vers un autre type d'action), C06 (fin de formation sans "
-        "suite connue). Enum StatutFinFormation."
-    )})
+    statutFinFormation: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Statut de fin de formation, pour une UE FSE seulement : C01 (mise à l'emploi), C02 / "
+            "C03 (poursuite d'une formation dans / hors du cadre du PI), C04 (aide à la recherche "
+            "d'emploi), C05 (réorientation vers un autre type d'action), C06 (fin de formation "
+            "sans suite connue). Enum StatutFinFormation."
+        ),
+        "sensitive_data": True,
+    })
     pourcentageAttribue: Optional[str] = field(default=None, metadata={"description": (
         "Pourcentage attribué, texte libre (xs:string) au format non documenté ; « ne peut être "
         "présent que si CodeSanction est RE » (manuel, ajout du 23/09/2024)."
@@ -1652,35 +1661,50 @@ class SepsSpecificite:
         "nationalité hors CEE (30023). Contrôle non appliqué en production : indicateur « O » "
         "accepté pour des ressortissants de l'UE (2026, fréquence non relevée)."
     )})
-    dureeInoccupation: Optional[str] = field(default=None, metadata={"description": (
-        "Durée d'inoccupation, donnée FSE : C00 (< 6 mois), C06 (> 6 et < 12 mois), C12 (> 12 et < "
-        "24 mois), C24 (> 24 mois) ; enum DureeInoccupation. Exigée pour une UE FSE (30021), sauf "
-        "envoi avec fse à faux ou inscription non régulière au 1/10 ; refusée pour une UE non FSE "
-        "(30022)."
-    )})
-    situationMenage: Optional[str] = field(default=None, metadata={"description": (
-        "Situation du ménage, donnée FSE : ISOL (isolé), SSEM (ménage sans emploi), A1EM (ménage "
-        "dont au moins une personne occupe un emploi), X (n'accepte pas de préciser) ; enum "
-        "SituationMenage. Exigée pour une UE FSE (30021), sauf envoi avec fse à faux ou "
-        "inscription non régulière au 1/10 ; refusée pour une UE non FSE (30022)."
-    )})
-    enfantACharge: Optional[str] = field(default=None, metadata={"description": (
-        "Enfant à charge, « O » ou « N » (le manuel n'en dit pas plus) ; donnée FSE. Exigée pour "
-        "une UE FSE (30021), sauf envoi avec fse à faux ou inscription non régulière au 1/10 ; "
-        "refusée pour une UE non FSE (30022)."
-    )})
-    difficulteHandicap: Optional[str] = field(default=None, metadata={"description": (
-        "Difficulté liée à un handicap, d'après le nom du champ (le manuel n'en dit pas plus) : « "
-        "O », « N » ou « X » (« N'accepte pas de préciser ») ; donnée FSE. Exigée pour une UE FSE "
-        "(30021), sauf envoi avec fse à faux ou inscription non régulière au 1/10 ; refusée pour "
-        "une UE non FSE (30022)."
-    )})
-    difficulteAutre: Optional[str] = field(default=None, metadata={"description": (
-        "Autre difficulté, d'après le nom du champ (le manuel n'en dit pas plus) : « O », « N » ou "
-        "« X » (« N'accepte pas de préciser ») ; donnée FSE. Exigée pour une UE FSE (30021), sauf "
-        "envoi avec fse à faux ou inscription non régulière au 1/10 ; refusée pour une UE non FSE "
-        "(30022)."
-    )})
+    dureeInoccupation: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Durée d'inoccupation, donnée FSE : C00 (< 6 mois), C06 (> 6 et < 12 mois), C12 (> 12 "
+            "et < 24 mois), C24 (> 24 mois) ; enum DureeInoccupation. Exigée pour une UE FSE "
+            "(30021), sauf envoi avec fse à faux ou inscription non régulière au 1/10 ; refusée "
+            "pour une UE non FSE (30022)."
+        ),
+        "sensitive_data": True,
+    })
+    situationMenage: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Situation du ménage, donnée FSE : ISOL (isolé), SSEM (ménage sans emploi), A1EM "
+            "(ménage dont au moins une personne occupe un emploi), X (n'accepte pas de préciser) ; "
+            "enum SituationMenage. Exigée pour une UE FSE (30021), sauf envoi avec fse à faux ou "
+            "inscription non régulière au 1/10 ; refusée pour une UE non FSE (30022)."
+        ),
+        "sensitive_data": True,
+    })
+    enfantACharge: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Enfant à charge, « O » ou « N » (le manuel n'en dit pas plus) ; donnée FSE. Exigée "
+            "pour une UE FSE (30021), sauf envoi avec fse à faux ou inscription non régulière au "
+            "1/10 ; refusée pour une UE non FSE (30022)."
+        ),
+        "sensitive_data": True,
+    })
+    difficulteHandicap: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Difficulté liée à un handicap, d'après le nom du champ (le manuel n'en dit pas plus) "
+            ": « O », « N » ou « X » (« N'accepte pas de préciser ») ; donnée FSE. Exigée pour une "
+            "UE FSE (30021), sauf envoi avec fse à faux ou inscription non régulière au 1/10 ; "
+            "refusée pour une UE non FSE (30022)."
+        ),
+        "sensitive_data": True,
+    })
+    difficulteAutre: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Autre difficulté, d'après le nom du champ (le manuel n'en dit pas plus) : « O », « N "
+            "» ou « X » (« N'accepte pas de préciser ») ; donnée FSE. Exigée pour une UE FSE "
+            "(30021), sauf envoi avec fse à faux ou inscription non régulière au 1/10 ; refusée "
+            "pour une UE non FSE (30022)."
+        ),
+        "sensitive_data": True,
+    })
     admission: Optional[SepsAdmission] = field(default=None, metadata={"description": (
         "Les données d'admission : codeAdmission et les champs complémentaires qu'il exige. "
         "Obligatoire à l'écriture (30025 si absent, d'après le manuel)."
@@ -1906,28 +1930,44 @@ class SepsSpecificiteSave:
         "Omis à la création, il se relit à « N » (observé une fois, 2026-11-25) : l'omettre pour "
         "un ressortissant de l'UE."
     )})
-    dureeInoccupation: Optional[str] = field(default=None, metadata={"description": (
-        "Durée d'inoccupation, donnée FSE : « C00 » (moins de 6 mois), « C06 » (6 à 12 mois), « "
-        "C12 » (12 à 24 mois) ou « C24 » (plus de 24 mois). Exigée pour une UE FSE (30021), sauf "
-        "fse à False ou inscription non régulière au 1/10 ; refusée pour une UE non FSE (30022)."
-    )})
-    situationMenage: Optional[str] = field(default=None, metadata={"description": (
-        "Situation du ménage, donnée FSE : « ISOL » (isolé), « SSEM » (ménage sans emploi), « A1EM "
-        "» (au moins une personne du ménage a un emploi) ou « X » (n'accepte pas de préciser). "
-        "Même règle FSE que dureeInoccupation (30021, 30022)."
-    )})
-    enfantACharge: Optional[str] = field(default=None, metadata={"description": (
-        "Enfant à charge, donnée FSE : « O » ou « N ». Même règle FSE que dureeInoccupation "
-        "(30021, 30022)."
-    )})
-    difficulteHandicap: Optional[str] = field(default=None, metadata={"description": (
-        "Difficulté liée à un handicap, donnée FSE : « O », « N » ou « X » (n'accepte pas de "
-        "préciser). Même règle FSE que dureeInoccupation (30021, 30022)."
-    )})
-    difficulteAutre: Optional[str] = field(default=None, metadata={"description": (
-        "Autre difficulté, donnée FSE, dont la nature n'est pas précisée : « O », « N » ou « X » "
-        "(n'accepte pas de préciser). Même règle FSE que dureeInoccupation (30021, 30022)."
-    )})
+    dureeInoccupation: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Durée d'inoccupation, donnée FSE : « C00 » (moins de 6 mois), « C06 » (6 à 12 mois), "
+            "« C12 » (12 à 24 mois) ou « C24 » (plus de 24 mois). Exigée pour une UE FSE (30021), "
+            "sauf fse à False ou inscription non régulière au 1/10 ; refusée pour une UE non FSE "
+            "(30022)."
+        ),
+        "sensitive_data": True,
+    })
+    situationMenage: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Situation du ménage, donnée FSE : « ISOL » (isolé), « SSEM » (ménage sans emploi), « "
+            "A1EM » (au moins une personne du ménage a un emploi) ou « X » (n'accepte pas de "
+            "préciser). Même règle FSE que dureeInoccupation (30021, 30022)."
+        ),
+        "sensitive_data": True,
+    })
+    enfantACharge: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Enfant à charge, donnée FSE : « O » ou « N ». Même règle FSE que dureeInoccupation "
+            "(30021, 30022)."
+        ),
+        "sensitive_data": True,
+    })
+    difficulteHandicap: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Difficulté liée à un handicap, donnée FSE : « O », « N » ou « X » (n'accepte pas de "
+            "préciser). Même règle FSE que dureeInoccupation (30021, 30022)."
+        ),
+        "sensitive_data": True,
+    })
+    difficulteAutre: Optional[str] = field(default=None, metadata={
+        "description": (
+            "Autre difficulté, donnée FSE, dont la nature n'est pas précisée : « O », « N » ou « X "
+            "» (n'accepte pas de préciser). Même règle FSE que dureeInoccupation (30021, 30022)."
+        ),
+        "sensitive_data": True,
+    })
     admission: Optional[SepsAdmission] = field(default=None, metadata={"description": (
         "Le critère d'admission, obligatoire selon le manuel (30025) : codeAdmission « REUSSITE » "
         "(sans complément), « TITREBEL » (typeEnseignement et titreDelivre), « TITREETR » "

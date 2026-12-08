@@ -2,7 +2,8 @@
 
 Chaque modèle de ``pyetnic.eprom`` et de ``pyetnic.seps`` (#63) porte, sur chaque champ, une
 ``description`` pour les outils qui les lisent (pydantic la recopie dans ses schémas JSON :
-un serveur MCP l'affiche), et ``deprecated`` / ``personal_data`` là où ils s'appliquent. Les
+un serveur MCP l'affiche), et ``deprecated`` / ``personal_data`` / ``sensitive_data`` là où
+ils s'appliquent. Les
 modèles sont pris dans les espaces de noms publics : un modèle qu'on y ajoute échoue ici tant
 qu'il n'est pas décrit.
 """
@@ -17,7 +18,8 @@ import pytest
 import pyetnic.eprom as eprom
 import pyetnic.seps as seps
 
-KEYS = {"description", "deprecated", "personal_data"}
+KEYS = {"description", "deprecated", "personal_data", "sensitive_data"}
+
 
 def _models(namespace) -> list:
     return [
@@ -62,7 +64,7 @@ def test_every_field_is_described_with_the_known_keys_only(model):
         description = field.metadata.get("description")
         assert isinstance(description, str) and description.strip(), f"{name} has no description"
         assert "\u2014" not in description, f"{name}: no em dash"
-        for flag in ("deprecated", "personal_data"):
+        for flag in ("deprecated", "personal_data", "sensitive_data"):
             assert field.metadata.get(flag, True) is True, f"{name}: {flag} is True when present"
 
 
@@ -108,6 +110,19 @@ SEPS_PERSONAL_DATA = {
 }
 
 
+def test_sensitive_data_marks_health_and_social_data_that_identify_nobody():
+    """Données FSE, statut de fin de formation et motifs d'exemption (1.1.0) : jamais personnelles."""
+    fse = {"dureeInoccupation", "situationMenage", "enfantACharge", "difficulteHandicap",
+           "difficulteAutre"}
+    assert _flagged("sensitive_data") == (
+        {f"SepsSpecificite.{name}" for name in fse}
+        | {f"SepsSpecificiteSave.{name}" for name in fse}
+        | {"SepsSanction.statutFinFormation", "SepsExempteDroitInscription.motifExemption",
+           "SepsExempteDroitInscriptionSpec.motifExemptionSpec"}
+    )
+    assert not _flagged("sensitive_data") & _flagged("personal_data")
+
+
 def test_a_container_is_flagged_only_when_its_whole_model_is():
     checked = 0
     for model in SEPS_MODELS:
@@ -116,9 +131,10 @@ def test_a_container_is_flagged_only_when_its_whole_model_is():
             if not nested:
                 continue
             assert len(nested) == 1, f"{model.__name__}.{field.name}"
-            whole = all(f.metadata.get("personal_data") for f in dataclasses.fields(nested[0]))
             name = f"{model.__name__}.{field.name}"
-            assert bool(field.metadata.get("personal_data")) == whole, name
+            for flag in ("personal_data", "sensitive_data"):
+                whole = all(f.metadata.get(flag) for f in dataclasses.fields(nested[0]))
+                assert bool(field.metadata.get(flag)) == whole, f"{name}: {flag}"
             checked += 1
     assert checked >= 20
 

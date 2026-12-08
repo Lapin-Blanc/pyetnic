@@ -245,15 +245,20 @@ d'abord) : chaque champ des 41 modèles de `pyetnic.eprom` et des 30 de `pyetnic
   enseignants du Document 3, chaque `teUserMaj` ; dans SEPS, le NISS, le numéro CFWB, les noms,
   le sexe, la naissance, le décès, l'adresse, la nationalité, les utilisateurs de l'audit). Un
   champ qui contient un modèle imbriqué n'est marqué que si tous les champs de ce modèle le
-  sont (`EtudiantDetails.adresse`, pas `InscriptionResult.inscription`). Une valeur sensible
-  qui n'identifie personne (un résultat, les données FSE) n'est pas marquée : la convention
-  n'a pas de clé pour elle.
+  sont (`EtudiantDetails.adresse`, pas `InscriptionResult.inscription`) ;
+- `sensitive_data: True` (depuis 1.1.0) pour une donnée sensible qui n'identifie personne à
+  elle seule : santé ou situation sociale, à savoir les données FSE de la spécificité
+  (`dureeInoccupation`, `situationMenage`, `enfantACharge`, `difficulteHandicap`, une donnée
+  de santé au sens du RGPD, `difficulteAutre`), `SepsSanction.statutFinFormation` (FSE) et
+  les deux motifs d'exemption (handicap, revenu d'intégration, réfugié, CPAS). Jamais avec
+  `personal_data` ; un résultat (sanction, admission) n'est marqué ni l'un ni l'autre. La
+  règle des conteneurs vaut aussi pour elle.
 
 `description` et `deprecated` sont des noms de JSON Schema : pydantic les recopie dans les
 schémas qu'il construit à partir d'une dataclass standard, si bien que le SDK MCP (2.3) les
 publie pour une dataclass imbriquée dans un résultat d'outil, sans catalogue propre (vérifié le
 2026-11-29 ; le SDK les perd pour une dataclass rendue au premier niveau). pydantic ignore les
-autres clés : un consommateur prend `personal_data` en charge lui-même. `dataclasses.field` est
+autres clés : un consommateur prend `personal_data` et `sensitive_data` en charge lui-même. `dataclasses.field` est
 appelé sous son propre nom, jamais par une fonction d'aide : les vérificateurs de types ne le
 reconnaissent que là, et montreraient sinon des champs requis comme facultatifs. Les
 métadonnées ne changent ni la construction, ni l'égalité, ni `to_soap_dict`, et ni `help()` ni
@@ -261,7 +266,7 @@ un éditeur ne les montrent : les docstrings restent. Une sous-classe redéclare
 pour lui donner une autre description (les trois statuts de document d'`Organisation`,
 toujours `None`) : le champ garde sa position. `tests/unit/test_field_metadata.py` tient
 chaque dataclass exportée par `pyetnic.eprom` et `pyetnic.seps` à la convention et fige les
-champs marqués `deprecated` et `personal_data`. Les descriptions SEPS ont été rédigées, puis
+champs marqués `deprecated`, `personal_data` et `sensitive_data`. Les descriptions SEPS ont été rédigées, puis
 relues contre les specs 09 à 13 et 15 par un lecteur par famille (étudiant, lecture des
 inscriptions, écritures et résultats).
 
