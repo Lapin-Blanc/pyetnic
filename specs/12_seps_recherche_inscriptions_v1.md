@@ -213,7 +213,7 @@ def rechercher_inscriptions(annee_scolaire: int | None = None, etab_id: int | No
 
 - Seuls les critères fournis sont envoyés. pyetnic ne vérifie pas la règle « au moins un critère » ni la règle multi-profil : le serveur répond `30036` / `30052`, qui lèvent `SepsValidationError`.
 - **Résultat vide** : `[]` sur `30102` et `30103`. Ce `[]` ne dit pas si l'UE existe (voir plus haut).
-- **Refus** : tout autre `success=false`, en `error` comme en `warning`, lève une sous-classe de `SepsEtnicError` (`SepsValidationError`, `TropDeResultatsError` pour `30501`, `SepsAuthError` pour `30550`, `SepsUeInconnueError` si le serveur répondait `30100` / `30101`).
+- **Refus** : tout autre `success=false`, en `error` comme en `warning`, lève une sous-classe de `SepsEtnicError` (`SepsValidationError`, `TropDeResultatsError` pour `30501`, `SepsAuthError` pour `30550`, `SepsUEInconnueError` si le serveur répondait `30100` / `30101`).
 - `date_requete` (`AAAA-MM-JJ`) permet de relire l'état d'une date passée, dans la limite de la purge à la suppression d'une organisation.
 
 Modèles (dataclasses, noms des champs = noms XSD) :

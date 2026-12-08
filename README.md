@@ -509,7 +509,7 @@ EtnicError
         ├── NissMutationError            # 30401 (.ancien_niss, .nouveau_niss)
         ├── SepsValidationError          # BAD_REQUEST (est aussi un EtnicValidationError)
         ├── SepsNotFoundError            # NOT_FOUND (est aussi un EtnicNotFoundError)
-        │   ├── SepsUeInconnueError      # 30100, 30101
+        │   ├── SepsUEInconnueError      # 30100, 30101
         │   └── SepsEtudiantInconnuError # 30011, 30120
         ├── SepsConflictError
         │   ├── SepsInscriptionExisteError  # 30200
@@ -570,7 +570,7 @@ deux ajouts serait perdu). Les services SEPS ne sont pas couverts par cette gara
 | `ImportError` sur `xmlsec` | Extra SEPS non installé | `pip install "pyetnic[seps]"` |
 | `TropDeResultatsError` | Critères de recherche trop larges | Ajouter `prenom`, `date_naissance`, `sexe` |
 | `NissMutationError` | Le NISS a été remplacé | Relancer avec `e.nouveau_niss` |
-| `SepsUeInconnueError` (30101) | SEPS ne connaît pas encore l'organisation : elle lui parvient avec un délai après sa déclaration dans EPROM | Réessayer plus tard |
+| `SepsUEInconnueError` (30101) | SEPS ne connaît pas encore l'organisation : elle lui parvient avec un délai après sa déclaration dans EPROM | Réessayer plus tard |
 | `SepsEtudiantExisteError` | L'étudiant est déjà dans SEPS | Utiliser `e.cf_num` |
 | `SepsDoublonsError` | Plusieurs fiches pour la même identité | Examiner `e.cf_nums` (ou `e.niss`) |
 | `SepsEtnicError` | Erreur métier SEPS | Lire `e.code` et `e.description` |

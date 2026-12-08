@@ -646,7 +646,7 @@ NotificationType : id(unsignedLong) + cfNum + date + code(NotificationCodeType \
 | `30052` | Compte multi-profil : etabId requis | Rech. Insc. | `SepsValidationError` |
 | `30060`-`30078` | Validations des champs de la signalétique | Sauv. Étud. | `SepsValidationError` |
 | `30070` / `30079` / `30080` | Annulation refusée (flag 1/10) / regulier1 / regulier5 verrouillés | Enr. Insc. | `SepsValidationError` |
-| `30100` / `30101` | UE incomplète / inconnue de SEPS. `30101` arrive en warning, y compris quand SEPS n'a pas encore reçu une organisation déclarée 18 minutes plus tôt dans EPROM (production, 2026-11-10) | Enr. Insc. | `SepsUeInconnueError` |
+| `30100` / `30101` | UE incomplète / inconnue de SEPS. `30101` arrive en warning, y compris quand SEPS n'a pas encore reçu une organisation déclarée 18 minutes plus tôt dans EPROM (production, 2026-11-10) | Enr. Insc. | `SepsUEInconnueError` |
 | `30102` / `30103` | Aucune inscription. `30103` (warning) ne distingue pas une UE inconnue d'une UE vide (production, 2026-11-24) | Enr. Insc. / Rech. Insc. | `[]` en lecture ; `SepsNotFoundError` sinon |
 | `30105` | Aucune notification (warning) | Notifications | `[]` en lecture |
 | `30110` / `30115` | Aucun étudiant trouvé | Rech. Étud. | `None` / `[]` en lecture |

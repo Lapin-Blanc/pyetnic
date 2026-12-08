@@ -286,11 +286,11 @@ Fonctions publiques de `pyetnic.seps` (construction, `docs/PUBLIC_API_SURFACE.md
 
 ```python
 def enregistrer_etudiant(mode_enregistrement: str,               # "NISS" | "DETAILS"
-                         etudiant_details: EtudiantDetailsSave | None = None,
+                         etudiant_details: EtudiantDetailsSave,
                          double_flag: bool | None = None,
                          create_bis_flag: bool | None = None) -> EnregistrerEtudiantResult: ...
 def modifier_etudiant(cf_num: str,
-                      etudiant_details: EtudiantDetailsSave | None = None) -> ModifierEtudiantResult: ...
+                      etudiant_details: EtudiantDetailsSave) -> ModifierEtudiantResult: ...
 def mettre_a_jour_etudiant(cf_num: str, changements: EtudiantDetailsSave) -> ModifierEtudiantResult: ...
 ```
 
@@ -300,7 +300,8 @@ def mettre_a_jour_etudiant(cf_num: str, changements: EtudiantDetailsSave) -> Mod
   `cfwbDetails` : `ValueError`. Pour effacer un champ, `modifier_etudiant` avec
   `EtudiantDetailsSave.from_details(details)`, qui reprend la fiche lue telle quelle.
 
-- Un paramètre laissé à `None` n'est pas envoyé : le serveur applique alors ses défauts (`doubleFlag=false`, `createBisFlag=true`).
+- `etudiant_details` est obligatoire dans les deux fonctions, bien que `minOccurs=0` au contrat : `enregistrerEtudiant` refuse une requête sans fiche (`30042`), et une requête `modifierEtudiant` sans fiche n'a jamais été essayée (un champ facultatif absent est effacé). `None` lève `TypeError` avant tout envoi.
+- Un paramètre facultatif laissé à `None` n'est pas envoyé : le serveur applique alors ses défauts (`doubleFlag=false`, `createBisFlag=true`).
 - Types d'envoi : `EtudiantDetailsSave`, `SepsNaissanceSave`, `SepsAdresseSave` (`rue`, `codePostal`, `codePays` y restent requis, comme dans le manuel), `SepsLocalite`, `SepsDeces`.
 - **Résultat** (toujours un succès) :
   - `EnregistrerEtudiantResult` : `etudiant` (tel que renvoyé), `code`, `messages` (version du service exclue), `bis_cree` (`bisCreated` lu : `True` pour `O`, `False` pour `N`, `None` s'il est absent), `cree` (code `201`, nouveau `cfNum`), `fusionne` (code `200`, rattaché à une fiche existante qui garde son `cfNum`) ;

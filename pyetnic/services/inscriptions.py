@@ -223,7 +223,7 @@ class InscriptionsService:
         Raises:
             SepsEtnicError: une sous-classe choisie par le code, pour tout refus
                 (``success=false``), que le code arrive en erreur ou en
-                avertissement (``SepsUeInconnueError`` pour 30101, par exemple).
+                avertissement (``SepsUEInconnueError`` pour 30101, par exemple).
         """
         kwargs = {}
         if annee_scolaire is not None:
@@ -244,32 +244,38 @@ class InscriptionsService:
 
     def enregistrer_inscription(
         self,
-        inscription_input_data: Optional[InscriptionInputDataSave] = None,
+        inscription_input_data: InscriptionInputDataSave,
     ) -> InscriptionResult:
         """Enregistre une nouvelle inscription.
 
         Args:
             inscription_input_data: Données de l'inscription à enregistrer.
+                Obligatoire : le contrat la déclare facultative, mais une
+                requête sans elle ne porte aucune inscription.
 
         Returns:
             Le résultat : ``inscription`` telle que le serveur la renvoie,
             ``code`` et ``messages`` (``plus_de_4_ue`` pour 30051).
 
         Raises:
+            TypeError: ``inscription_input_data`` est ``None`` ; rien n'est envoyé.
             SepsEtnicError: une sous-classe choisie par le code, pour tout refus
                 (``success=false``), que le code arrive en erreur ou en
-                avertissement (``SepsUeInconnueError`` pour 30101, par exemple).
+                avertissement (``SepsUEInconnueError`` pour 30101, par exemple).
         """
-        kwargs = {}
-        if inscription_input_data is not None:
-            kwargs["inscriptionInputData"] = to_soap_dict(inscription_input_data)
+        if inscription_input_data is None:
+            raise TypeError(
+                "enregistrer_inscription() exige inscription_input_data : sans elle, la "
+                "requête ne porte aucune inscription."
+            )
+        kwargs = {"inscriptionInputData": to_soap_dict(inscription_input_data)}
 
         result = self._enregistrer.call_service("enregistrerInscription", **kwargs)
         return self._parse_inscription_response(result)
 
     def modifier_inscription(
         self,
-        inscription_input_data: Optional[InscriptionInputDataSave] = None,
+        inscription_input_data: InscriptionInputDataSave,
     ) -> InscriptionResult:
         """Modify an existing inscription.
 
@@ -279,19 +285,26 @@ class InscriptionsService:
         or use :func:`mettre_a_jour_inscription`, which does it.
 
         Args:
-            inscription_input_data: Données de l'inscription à modifier.
+            inscription_input_data: L'inscription complète, avec les changements.
+                Obligatoire : le contrat la déclare facultative, mais une
+                requête sans elle ne porte aucune inscription.
 
         Returns:
             Le résultat : ``inscription`` mise à jour, ``code`` et ``messages``.
 
         Raises:
+            TypeError: ``inscription_input_data`` est ``None`` ; rien n'est envoyé.
             SepsEtnicError: une sous-classe choisie par le code, pour tout refus
                 (``success=false``), que le code arrive en erreur ou en
-                avertissement (``SepsUeInconnueError`` pour 30101, par exemple).
+                avertissement (``SepsUEInconnueError`` pour 30101, par exemple).
         """
-        kwargs = {}
-        if inscription_input_data is not None:
-            kwargs["inscriptionInputData"] = to_soap_dict(inscription_input_data)
+        if inscription_input_data is None:
+            raise TypeError(
+                "modifier_inscription() exige inscription_input_data : un champ facultatif "
+                "absent est effacé par le serveur. Envoyer l'inscription complète "
+                "(InscriptionInputDataSave.from_inscription) ou utiliser mettre_a_jour_inscription."
+            )
+        kwargs = {"inscriptionInputData": to_soap_dict(inscription_input_data)}
 
         result = self._enregistrer.call_service("modifierInscription", **kwargs)
         return self._parse_inscription_response(result)

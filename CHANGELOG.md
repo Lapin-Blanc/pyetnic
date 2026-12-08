@@ -9,6 +9,21 @@ that supports `bN` pre-releases).
 
 ## [Unreleased]
 
+### Changed
+
+- **Les écrivains SEPS exigent leur fiche** (#53) : `etudiant_details` (`enregistrer_etudiant`,
+  `modifier_etudiant`) et `inscription_input_data` (`enregistrer_inscription`,
+  `modifier_inscription`) n'ont plus de valeur par défaut. Le contrat les déclare facultatifs,
+  mais `enregistrerEtudiant` refuse une requête sans fiche (30042), une requête d'inscription
+  sans elle ne porte rien, et un `modifierEtudiant` sans fiche n'a jamais été essayé alors qu'un
+  champ facultatif absent est effacé. `None` lève `TypeError` avant tout envoi, comme
+  `approuver_document_1` (#34). API en construction ; un appel qui passait l'argument ne change
+  pas.
+
+- **`SepsUeInconnueError` devient `SepsUEInconnueError`** (#53), comme `SepsUE` et `SepsUESave`.
+  Exception en construction, sans alias : aucun consommateur connu ne l'attrape. Elle reste
+  une `SepsNotFoundError` (30100, 30101).
+
 ## [0.3.0b7] - 2026-12-02
 
 Les textes que pyetnic écrit lui-même passent en français : les descriptions de champs des

@@ -70,7 +70,7 @@ class EnregistrerEtudiantService:
     def enregistrer_etudiant(
         self,
         mode_enregistrement: str,
-        etudiant_details: Optional[EtudiantDetailsSave] = None,
+        etudiant_details: EtudiantDetailsSave,
         double_flag: Optional[bool] = None,
         create_bis_flag: Optional[bool] = None,
     ) -> EnregistrerEtudiantResult:
@@ -80,7 +80,9 @@ class EnregistrerEtudiantService:
             mode_enregistrement: ``"NISS"`` (recherche par NISS) ou ``"DETAILS"``
                 (recherche par données d'identité), voir
                 :class:`~pyetnic.nomenclatures.ModeEnregistrement`.
-            etudiant_details: Données de l'étudiant à enregistrer.
+            etudiant_details: Données de l'étudiant à enregistrer, le NISS seul
+                en mode ``NISS``. Obligatoire : le contrat le déclare facultatif,
+                mais le serveur refuse un enregistrement sans (30042).
             double_flag: Autoriser l'enregistrement en cas de doublon potentiel.
             create_bis_flag: Créer un numéro BIS si l'étudiant n'a pas de NISS.
 
@@ -90,13 +92,21 @@ class EnregistrerEtudiantService:
             une fiche existante qui garde son CF), ``bis_cree`` et ``messages``.
 
         Raises:
+            TypeError: ``etudiant_details`` est ``None`` ; rien n'est envoyé.
             SepsEtnicError: une sous-classe choisie par le code, pour tout refus
                 (``success=false``), que le code arrive en erreur ou en
                 avertissement (``SepsEtudiantExisteError`` pour 30201, avec ``cf_num``).
         """
-        kwargs = {"modeEnregistrement": mode_enregistrement}
-        if etudiant_details is not None:
-            kwargs["etudiantDetails"] = to_soap_dict(etudiant_details)
+        if etudiant_details is None:
+            raise TypeError(
+                "enregistrer_etudiant() exige etudiant_details : le serveur refuse un "
+                "enregistrement sans fiche (erreur 30042). En mode NISS, "
+                "EtudiantDetailsSave(niss=...) suffit."
+            )
+        kwargs = {
+            "modeEnregistrement": mode_enregistrement,
+            "etudiantDetails": to_soap_dict(etudiant_details),
+        }
         if double_flag is not None:
             kwargs["doubleFlag"] = double_flag
         if create_bis_flag is not None:
@@ -108,7 +118,7 @@ class EnregistrerEtudiantService:
     def modifier_etudiant(
         self,
         cf_num: str,
-        etudiant_details: Optional[EtudiantDetailsSave] = None,
+        etudiant_details: EtudiantDetailsSave,
     ) -> ModifierEtudiantResult:
         """Modify an existing student (the establishment's ``cfwbDetails`` version).
 
@@ -119,19 +129,27 @@ class EnregistrerEtudiantService:
 
         Args:
             cf_num: Numéro CF de l'étudiant (format : [0-9]{1,10}-[0-9]{2}).
-            etudiant_details: Nouvelles données de l'étudiant.
+            etudiant_details: La fiche complète, avec les changements.
+                Obligatoire : le contrat la déclare facultative, et une
+                requête sans fiche n'a jamais été essayée (elle pourrait
+                effacer la version établissement).
 
         Returns:
             Le résultat : ``etudiant`` mis à jour, ``code`` et ``messages``.
 
         Raises:
+            TypeError: ``etudiant_details`` est ``None`` ; rien n'est envoyé.
             SepsEtnicError: une sous-classe choisie par le code, pour tout refus
                 (``success=false``), que le code arrive en erreur ou en
                 avertissement (``SepsAucuneModificationError`` pour 30443).
         """
-        kwargs = {"cfNum": cf_num}
-        if etudiant_details is not None:
-            kwargs["etudiantDetails"] = to_soap_dict(etudiant_details)
+        if etudiant_details is None:
+            raise TypeError(
+                "modifier_etudiant() exige etudiant_details : un champ facultatif absent "
+                "est effacé par le serveur. Envoyer la fiche complète "
+                "(EtudiantDetailsSave.from_details) ou utiliser mettre_a_jour_etudiant."
+            )
+        kwargs = {"cfNum": cf_num, "etudiantDetails": to_soap_dict(etudiant_details)}
 
         result = self.client_manager.call_service("modifierEtudiant", **kwargs)
         return self._parse_modifier_response(result)

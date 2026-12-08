@@ -79,8 +79,8 @@ It is used by schools and school management software to interact programmaticall
 > carrying only the info 200 or 201 is a success (the manual's `modifierEtudiant` example).
 
 **EnregistrerEtudiant (v1)**
-- `enregistrerEtudiant` → `enregistrer_etudiant(mode_enregistrement, etudiant_details?, double_flag?, create_bis_flag?)`
-- `modifierEtudiant` → `modifier_etudiant(cf_num, etudiant_details?)` (the complete record: an optional field left out is erased)
+- `enregistrerEtudiant` → `enregistrer_etudiant(mode_enregistrement, etudiant_details, double_flag?, create_bis_flag?)`
+- `modifierEtudiant` → `modifier_etudiant(cf_num, etudiant_details)` (the complete record: an optional field left out is erased)
 - `mettre_a_jour_etudiant(cf_num, changements)`: reads `cfwbDetails`, applies the fields given, sends the complete record (#47)
 
 > `mode_enregistrement`: `"NISS"` or `"DETAILS"` (`ModeEnregistrement`); `sexe`: `M`, `F` or `X` (`Sexe`).
@@ -106,8 +106,8 @@ It is used by schools and school management software to interact programmaticall
 > 30105: `[]`, the two codes logged (2026-11-24).
 
 **EnregistrerInscription (v1)**
-- `enregistrerInscription` → `enregistrer_inscription(inscription_input_data?)`
-- `modifierInscription` → `modifier_inscription(inscription_input_data?)` (the complete inscription: an optional field left out is erased, checked in production on 2026-11-25)
+- `enregistrerInscription` → `enregistrer_inscription(inscription_input_data)`
+- `modifierInscription` → `modifier_inscription(inscription_input_data)` (the complete inscription: an optional field left out is erased, checked in production on 2026-11-25)
 - `mettre_a_jour_inscription(cf_num, annee_scolaire, etab_id, no_administratif, no_organisation, ...)`: finds the inscription, applies the changes given, sends it complete (#47); it cannot keep `regulier3` nor `ajournement1Session`, which no read returns
 
 > Both return `InscriptionResult`: the inscription as the server sends it back, `code` and `messages`.
@@ -270,7 +270,7 @@ Organisation(OrganisationApercu) ← returned by lire_organisation() (FormationO
 | 20112 | Doc 1D: fee (`mtDroitsInscription`) written before the population is approved (tested on TQ, 2026-11-24; the manual numbers it 1546). `EtnicDocumentNotAccessibleError`. |
 | 1545 | « Document déjà approuvé » for Documents 1 and 1D (`EtnicAlreadyApprovedError`), but « Vous ne pouvez pas créer une 5ième intervention extérieure » for Document 2 (`EtnicValidationError`): the routing takes the service into account. |
 | 20108 | Doc 3: « Le numéro de matricule d'enseignement n°$1 est incorrect ». Also returned for a well-formed staff number when the teacher is not (yet) in the EPROM teacher referential, which is fed outside these services; the same payload passes once the referential is updated (observed in production: refused 2026-09-21, accepted 2026-09-22). A write refused with 20108 leaves nothing behind (observed twice on blank documents). `EtnicValidationError`, like 20109 (availability code) and 20110 (status). |
-| 30100, 30101 | SEPS: no such UE (`SepsUeInconnueError`). 30101 came as a warning 18 minutes after the organisation was declared in EPROM (production, 2026-11-10): SEPS receives organisations with a delay. Inscriptions on organisations whose Doc A was not yet approved were accepted (production, 2026-09-30, approval 2026-10-23). |
+| 30100, 30101 | SEPS: no such UE (`SepsUEInconnueError`). 30101 came as a warning 18 minutes after the organisation was declared in EPROM (production, 2026-11-10): SEPS receives organisations with a delay. Inscriptions on organisations whose Doc A was not yet approved were accepted (production, 2026-09-30, approval 2026-10-23). |
 | 30011, 30120 | SEPS: no student for this CF / no person for this NISS at the national register (`SepsEtudiantInconnuError`). |
 | 30200 | SEPS: the student is already enrolled in this UE (`SepsInscriptionExisteError`). |
 | 30201 | SEPS: the student already exists (`SepsEtudiantExisteError`, the CF number from the description in `cf_num`). |

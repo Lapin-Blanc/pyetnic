@@ -407,8 +407,8 @@ SanctionType   (tous les champs [0..1] au contrat de production)
 Fonctions publiques de `pyetnic.seps` (construction, `docs/PUBLIC_API_SURFACE.md`) :
 
 ```python
-def enregistrer_inscription(inscription_input_data: InscriptionInputDataSave | None = None) -> InscriptionResult: ...
-def modifier_inscription(inscription_input_data: InscriptionInputDataSave | None = None) -> InscriptionResult: ...
+def enregistrer_inscription(inscription_input_data: InscriptionInputDataSave) -> InscriptionResult: ...
+def modifier_inscription(inscription_input_data: InscriptionInputDataSave) -> InscriptionResult: ...
 def mettre_a_jour_inscription(cf_num: str, annee_scolaire: int, etab_id: int,
                               no_administratif: int, no_organisation: int, *,
                               specificite: SepsSpecificiteSave | None = None,
@@ -418,6 +418,8 @@ def mettre_a_jour_inscription(cf_num: str, annee_scolaire: int, etab_id: int,
                               fse: bool | None = None) -> InscriptionResult: ...
 ```
 
+- `inscription_input_data` est obligatoire, bien que `minOccurs=0` au contrat : une requête sans
+  elle ne porte aucune inscription. `None` lève `TypeError` avant tout envoi.
 - **`mettre_a_jour_inscription`** (#47) : retrouve l'inscription de l'étudiant dans l'UE
   (`rechercher_inscriptions`), applique les changements donnés (dans `specificite`, les champs non
   `None` ; un `droitInscription`, une `admission` ou une `sanction` donnés remplacent ceux lus en
@@ -443,7 +445,7 @@ Types d'envoi (dataclasses, noms des champs = noms XSD) :
 - `regulier3` et `ajournement1Session` n'existent qu'au contrat d'`enregistrerInscription` : les envoyer est valide ; leur effet n'est pas observé. Aucune lecture ne les rend (spec 12).
 - pyetnic ne contrôle pas les règles métier (FSE, admission, sanction, exclusivité DI) avant l'envoi : le serveur tranche.
 - **Résultat** (toujours un succès) : `InscriptionResult` avec `inscription` (telle que renvoyée), `code` (`201`, `200`, sinon le premier code non bloquant ; `None` quand le serveur n'envoie aucun message, comme dans l'exemple de création du manuel), `messages`, et `plus_de_4_ue` (le serveur a renvoyé `30051`).
-- **Refus** : tout `success=false`, que le code arrive en `error` ou en `warning`, lève une sous-classe de `SepsEtnicError` : `SepsUeInconnueError` pour `30100` / `30101` (cas du délai EPROM -> SEPS), `SepsEtudiantInconnuError` pour `30011`, `SepsNotFoundError` pour `30102`, `SepsInscriptionExisteError` pour `30200`, `SepsAucuneModificationError` pour `30443`, `SepsValidationError` pour les autres codes BAD_REQUEST du tableau (`30010`, `30012` à `30035`, `30041`, `30070`, `30079`, `30080`), `SepsAuthError` pour `30550`.
+- **Refus** : tout `success=false`, que le code arrive en `error` ou en `warning`, lève une sous-classe de `SepsEtnicError` : `SepsUEInconnueError` pour `30100` / `30101` (cas du délai EPROM -> SEPS), `SepsEtudiantInconnuError` pour `30011`, `SepsNotFoundError` pour `30102`, `SepsInscriptionExisteError` pour `30200`, `SepsAucuneModificationError` pour `30443`, `SepsValidationError` pour les autres codes BAD_REQUEST du tableau (`30010`, `30012` à `30035`, `30041`, `30070`, `30079`, `30080`), `SepsAuthError` pour `30550`.
 
 ---
 
