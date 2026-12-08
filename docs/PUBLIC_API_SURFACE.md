@@ -98,9 +98,9 @@ All use `(str, Enum)` base — members compare equal to their raw string value.
 |---|---|
 | `TypeInterventionExterieure` | Intervention types for organisations (14 codes, `G` added in 0.3.0). Exported from `pyetnic.eprom`. |
 | `CodeAdmission` | Admission codes. Exported from `pyetnic.eprom` and `pyetnic.seps`. |
-| `CodeSanction` | Sanction codes. Exported from `pyetnic.eprom` and `pyetnic.seps`. |
-| `MotifAbandon` | Abandon reasons. Exported from `pyetnic.eprom` and `pyetnic.seps`. |
-| `DureeInoccupation` | Inoccupation duration codes. Exported from `pyetnic.eprom` and `pyetnic.seps`. |
+| `CodeSanction` | Sanction codes. Exported from `pyetnic.eprom` and `pyetnic.seps`. `ECHEC` (`EH`) since 1.0; `EN_HORAIRE`, its former name, is a deprecated alias that warns, removed in 2.0. |
+| `MotifAbandon` | Abandon reasons. Exported from `pyetnic.eprom` and `pyetnic.seps`. `MISE_A_L_EMPLOI` (`MEM`) and `FORCE_MAJEURE` (`FMJ`) since 1.0; `MEMOIRE` and `FORMATION_JEUNES`, their former names, are deprecated aliases that warn, removed in 2.0. |
+| `DureeInoccupation` | Inoccupation duration codes, named by the lower bound of their range. Exported from `pyetnic.eprom` and `pyetnic.seps`. `MOINS_DE_SIX_MOIS`, alias of `ZERO` (`C00`), since 1.0. |
 | `SituationMenage` | Household situation codes. Exported from `pyetnic.eprom` and `pyetnic.seps`. |
 | `CodeStatut` | Inscription status (DE/AN). Exported from `pyetnic.seps`. |
 | `Indicateur` | Boolean indicator (O/N). Exported from `pyetnic.seps`. |
