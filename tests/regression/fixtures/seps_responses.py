@@ -1,4 +1,4 @@
-"""Canonical SOAP response dicts for SEPS regression tests."""
+"""Dicts canoniques de réponses SOAP pour les tests de régression SEPS."""
 
 CANONICAL_ETUDIANT_DICT: dict = {
     "cfNum": "1234567-89",
@@ -51,7 +51,7 @@ CANONICAL_RECHERCHER_ETUDIANTS_RESPONSE: dict = {
 }
 
 CANONICAL_RECHERCHER_ETUDIANTS_SINGLE_RESPONSE: dict = {
-    # zeep can return a single dict instead of a list when there's one match
+    # zeep peut rendre un dict seul au lieu d'une liste quand il n'y a qu'une correspondance
     "body": {
         "success": True,
         "response": {"etudiant": CANONICAL_ETUDIANT_DICT},
@@ -112,8 +112,8 @@ GENERIC_SEPS_ERROR_RESPONSE: dict = {
     },
 }
 
-# success=False carrying a NOT_FOUND code (30115): the "non trouvé" contract
-# must yield None / [] — it must NOT raise, even if ETNIC files it under error.
+# success=False avec un code NOT_FOUND (30115) : le contrat « non trouvé » doit
+# donner None ou [], et ne doit PAS lever, même si ETNIC le range parmi les erreurs.
 NOT_FOUND_SEPS_RESPONSE: dict = {
     "body": {
         "success": False,
@@ -125,8 +125,8 @@ NOT_FOUND_SEPS_RESPONSE: dict = {
     },
 }
 
-# zeep returns a bare str (not a one-element list) when a repeated simple-typed
-# element (autrePrenom) occurs exactly once.
+# zeep rend une simple str (pas une liste à un élément) quand un élément répété de
+# type simple (autrePrenom) n'apparaît qu'une fois.
 ETUDIANT_SINGLE_AUTRE_PRENOM_DICT: dict = {
     "cfNum": "1234567-89",
     "rnDetails": {

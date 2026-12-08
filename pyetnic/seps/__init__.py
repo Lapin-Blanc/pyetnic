@@ -4,7 +4,7 @@ Authentification par certificat X509 (PFX). Fonctionne uniquement en production.
 Prérequis : pip install pyetnic[seps]
 """
 
-# Fonctions de service — singleton géré dans services/
+# Fonctions de service : singleton géré dans services/
 from ..services import (
     lire_etudiant,
     rechercher_etudiants,
@@ -35,7 +35,7 @@ from ..services.seps_errors import (
     SepsAucuneModificationError,
 )
 
-# Nomenclatures — typed Enums (H9)
+# Nomenclatures : énumérations typées (H9)
 from ..nomenclatures import (
     CodeAdmission,
     CodeSanction,

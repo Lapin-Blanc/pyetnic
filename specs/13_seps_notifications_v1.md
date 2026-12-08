@@ -170,8 +170,8 @@ Absence de résultat (§3.1.1.6.2) : `success=false` et un `warning` `30105` « 
 
 > **Métadonnées de champ** : chaque champ des modèles pyetnic de ce service porte une `description`
 > en français qui résume cette spec (sens, format, comportement à l'envoi, observations datées), et
-> `personal_data` quand il identifie une personne ; un serveur MCP les montre (convention : « Field
-> metadata » dans `docs/ARCHITECTURE.md`, #63, 2026-12-08). La spec reste la référence : une
+> `personal_data` quand il identifie une personne ; un serveur MCP les montre (convention : « Métadonnées
+> de champ » dans `docs/ARCHITECTURE.md`, #63, 2026-12-08). La spec reste la référence : une
 > description qui la contredit est un défaut de la description.
 
 Fonction publique de `pyetnic.seps` :

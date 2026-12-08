@@ -1,7 +1,8 @@
-"""Unit tests for nomenclature Enums (H9)."""
+"""Tests unitaires des énumérations de nomenclature (H9)."""
 
 from __future__ import annotations
 
+import os
 import warnings
 
 import pytest
@@ -40,18 +41,19 @@ class TestTypeInterventionExterieure:
         assert isinstance(TypeInterventionExterieure.CONVENTION, str)
 
     def test_bidirectional_string_comparison(self):
-        """(str, Enum) members must compare equal to raw strings both ways."""
+        """Les membres (str, Enum) sont égaux aux chaînes brutes, dans les deux sens."""
         assert TypeInterventionExterieure.CONVENTION == "C"
         assert "C" == TypeInterventionExterieure.CONVENTION
 
     def test_values_are_the_exact_letter_codes(self):
-        """Drift guard: pin the full name->letter mapping so a future edit cannot
-        silently reintroduce the long French labels (which ETNIC rejects, code 30004).
+        """Garde-fou contre la dérive : fige toute la correspondance nom->lettre pour
+        qu'une retouche future ne réintroduise pas en silence les longs libellés français
+        (qu'ETNIC refuse, code 30004).
 
-        Authoritative source: specs/02_formation_organisation_v8.md
-        §"Valeurs de typeInterventionExterieure" (Organisation v8 manual rev. 6.0,
-        list dated 2026-04-27; G is new in v8). Codes R and S are struck through
-        in the manual and have no member here.
+        Source de référence : specs/02_formation_organisation_v8.md,
+        § « Valeurs de typeInterventionExterieure » (manuel Organisation v8, rév. 6.0,
+        liste datée du 2026-04-27 ; G est nouveau en v8). Les codes R et S sont barrés
+        dans le manuel et n'ont pas de membre ici.
         """
         expected = {
             "PERSONNEL_NON_CHARGE_DE_COURS": "A",
@@ -131,7 +133,7 @@ class TestRenamedMembers:
     def test_the_warning_names_the_callers_line(self):
         with pytest.warns(DeprecationWarning) as record:
             CodeSanction.EN_HORAIRE
-        assert record[0].filename == __file__
+        assert os.path.normcase(record[0].filename) == os.path.normcase(__file__)
 
     def test_moins_de_six_mois_is_a_plain_alias_of_zero(self):
         with warnings.catch_warnings():
@@ -148,10 +150,10 @@ class TestSituationMenage:
 
 
 # ---------------------------------------------------------------------------
-# Inscription enums — drift guards pinned against inscription_v1.xsd
+# Énumérations d'inscription : garde-fous contre la dérive, calés sur inscription_v1.xsd
 # ---------------------------------------------------------------------------
 
-# (enum, exact set of XSD enumeration values)
+# (énumération, ensemble exact des valeurs d'énumération du XSD)
 _INSCRIPTION_ENUM_XSD_VALUES = [
     (CodeStatut, {"DE", "AN"}),
     (Indicateur, {"O", "N"}),
@@ -178,7 +180,7 @@ _INSCRIPTION_ENUM_XSD_VALUES = [
     ids=[e.__name__ for e, _ in _INSCRIPTION_ENUM_XSD_VALUES],
 )
 def test_inscription_enum_values_match_xsd(enum_cls, expected):
-    """Each inscription enum must carry exactly the XSD enumeration values."""
+    """Chaque énumération d'inscription porte exactement les valeurs d'énumération du XSD."""
     assert {m.value for m in enum_cls} == expected
 
 
@@ -188,7 +190,7 @@ def test_inscription_enum_values_match_xsd(enum_cls, expected):
     ids=[e.__name__ for e, _ in _INSCRIPTION_ENUM_XSD_VALUES],
 )
 def test_inscription_enum_members_are_str(enum_cls):
-    """Every member must be a str subclass that compares to its raw value."""
+    """Chaque membre est une sous-classe de str, comparable à sa valeur brute."""
     for m in enum_cls:
         assert isinstance(m, str)
         assert m == m.value
@@ -199,7 +201,7 @@ def test_titre_delivre_has_23_members():
 
 
 def test_statut_fin_formation_uses_c_prefix_not_bare_digits():
-    """XSD imposes C01-C06; the PDF's bare 01-06 must never sneak in."""
+    """Le XSD impose C01-C06 ; les 01-06 sans préfixe du PDF ne doivent jamais s'y glisser."""
     assert {m.value for m in StatutFinFormation} == {f"C{n:02d}" for n in range(1, 7)}
     assert "01" not in {m.value for m in StatutFinFormation}
 
@@ -223,7 +225,7 @@ def test_new_inscription_enums_exported_from_seps_namespace():
 
 
 # ---------------------------------------------------------------------------
-# Every SEPS enum equals its enumeration in the embedded (live) inscription XSD
+# Chaque énumération SEPS égale son énumération dans le XSD d'inscription embarqué (celui de production)
 # ---------------------------------------------------------------------------
 
 _XSD_TYPE_OF_ENUM = [
@@ -264,13 +266,13 @@ def _xsd_enumerations(
 
 @pytest.mark.parametrize("enum_cls, xsd_type", _XSD_TYPE_OF_ENUM, ids=lambda x: getattr(x, "__name__", x))
 def test_enum_matches_embedded_xsd(enum_cls, xsd_type):
-    """A contract refresh that adds or removes a code fails here (#22)."""
+    """Un rafraîchissement du contrat qui ajoute ou retire un code échoue ici (#22)."""
     assert {m.value for m in enum_cls} == _xsd_enumerations()[xsd_type]
 
 
 # ---------------------------------------------------------------------------
-# Student enums (#50), pinned against the EnregistrerEtudiant and
-# RechercheEtudiants contracts
+# Énumérations de l'étudiant (#50), calées sur les contrats EnregistrerEtudiant
+# et RechercheEtudiants
 # ---------------------------------------------------------------------------
 
 _STUDENT_ENUM_XSD = [

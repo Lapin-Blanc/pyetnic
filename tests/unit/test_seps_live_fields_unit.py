@@ -1,10 +1,10 @@
-"""SEPS models carry the fields of the live production contract (issue #22).
+"""Les modèles SEPS portent les champs du contrat en production (issue #22).
 
-Read: an inscription as ``rechercherInscriptions`` returns it, with the
-``audit`` block, fee amounts, ``regulier3`` and the sanction fields; a student
-with ``bisCreated``. Write: the payload built from the models is accepted by the
-embedded WSDL (zeep builds the SOAP message offline) in schema order.
-Identifiers are fictitious.
+Lecture : une inscription telle que ``rechercherInscriptions`` la renvoie, avec le bloc
+``audit``, les montants des droits, ``regulier3`` et les champs de la sanction ; un
+étudiant avec ``bisCreated``. Écriture : la charge utile construite à partir des modèles
+est acceptée par le WSDL embarqué (zeep construit le message SOAP hors ligne), dans
+l'ordre du schéma. Les identifiants sont fictifs.
 """
 
 from __future__ import annotations
@@ -123,7 +123,7 @@ def test_write_payload_follows_the_live_schema():
         ),
     )
     xml = _message(payload).decode()
-    # regulier3 goes between regulier1 and regulier5, whatever the dataclass order
+    # regulier3 se place entre regulier1 et regulier5, quel que soit l'ordre de la dataclass
     assert xml.index("regulier1>") < xml.index("regulier3>") < xml.index("regulier5>")
     assert ">40</" in xml and "montant>" in xml
     assert "codeSection>754103S20D4<" in xml

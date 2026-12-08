@@ -76,8 +76,8 @@ class OrganisationService:
                 BESAeSI=org_data.get('BESAeSI'),
             )
 
-        # No explicit message: let signal_business_error surface the real ETNIC
-        # code + description from `result` instead of masking it.
+        # Pas de message explicite : signal_business_error fait remonter le vrai
+        # code ETNIC et sa description tirés de `result`, au lieu de les masquer.
         signal_business_error(result, service=self.client_manager.service_name)
 
     # ------------------------------------------------------------------
@@ -85,12 +85,12 @@ class OrganisationService:
     # ------------------------------------------------------------------
 
     def lire_organisation(self, organisation_id: OrganisationId) -> Organisation:
-        """Read an existing organisation.
+        """Lit une organisation existante.
 
-        The server returns only the organisation's own status here: the
+        Le serveur ne rend ici que le statut propre de l'organisation : les champs
         ``statutDocumentPopulationPeriodes``, ``statutDocumentDroitsInscription``
-        and ``statutDocumentAttributions`` fields are always ``None``. Read the
-        document statuses with :func:`lister_formations`.
+        et ``statutDocumentAttributions`` valent toujours ``None``. Les statuts des
+        documents se lisent avec :func:`lister_formations`.
         """
         logger.info("Lecture de l'organisation %s", organisation_id)
         result = self.client_manager.call_service(
@@ -119,24 +119,24 @@ class OrganisationService:
         interventionExterieure50p: Optional[bool] = None,
         BESAeSI: Optional[bool] = None,
     ) -> Organisation:
-        """Declare a new organisation of a formation.
+        """Déclare une nouvelle organisation d'une formation.
 
-        ``BESAeSI`` (Organisation v8) marks a unit given only for the BES
-        "assistant en soins infirmiers", from school year 2026-2027.
+        ``BESAeSI`` (Organisation v8) marque une UE donnée uniquement pour le BES
+        « assistant en soins infirmiers », à partir de l'année scolaire 2026-2027.
 
-        The server assigns ``numOrganisation`` in declaration order and returns
-        it; it cannot be chosen. Two declarations run in parallel therefore
-        cannot know which number each will get. Read the organisation back
-        after creating it rather than trusting the response alone. The number
-        given is the highest existing ``numOrganisation`` + 1: a gap left by a
-        deletion is not filled (tested on TQ, 2026-11-10).
+        Le serveur attribue ``numOrganisation`` dans l'ordre des déclarations et le
+        rend ; il ne peut pas être choisi. Deux déclarations menées en parallèle ne
+        peuvent donc pas savoir quel numéro chacune recevra. Relire l'organisation
+        après sa création plutôt que se fier à la seule réponse. Le numéro attribué
+        est le plus grand ``numOrganisation`` existant + 1 : un trou laissé par une
+        suppression n'est pas comblé (testé sur TQ le 2026-11-10).
 
-        ``numOrganisation2AnneesScolaires`` takes the previous year's
-        ``numOrganisation`` for a unit spanning two school years: the second
-        record carries the same full dates and receives a new number. Error
-        20030 bounds the start date from the declaration date (start at
-        declaration + 3 months 4 days accepted, + 4 months 22 days refused, a
-        past start accepted; observed in production, 2026-06-11).
+        ``numOrganisation2AnneesScolaires`` prend le ``numOrganisation`` de l'année
+        précédente pour une UE à cheval sur deux années scolaires : le second
+        enregistrement porte les mêmes dates complètes et reçoit un nouveau numéro.
+        L'erreur 20030 borne la date de début à partir de la date de déclaration
+        (début à déclaration + 3 mois 4 jours accepté, + 4 mois 22 jours refusé, un
+        début passé accepté ; observé en production le 2026-06-11).
         """
         logger.info("Création d'une organisation pour la formation %s", num_adm_formation)
         request_data = {
@@ -160,8 +160,8 @@ class OrganisationService:
             'interventionExterieure50p': interventionExterieure50p,
             'BESAeSI': BESAeSI,
         }
-        # Strip None-valued optional fields: zeep would otherwise emit empty
-        # XML elements that ETNIC interprets as "erase this value" (D2 defect).
+        # Retirer les champs facultatifs à None : sinon zeep émettrait des éléments
+        # XML vides qu'ETNIC lit comme « effacer cette valeur » (défaut D2).
         result = self.client_manager.call_service(
             "CreerOrganisation", **_strip_none_recursive(request_data)
         )
@@ -169,16 +169,17 @@ class OrganisationService:
         return self._parse_organisation_response(result)
 
     def modifier_organisation(self, organisation: Organisation) -> Organisation:
-        """Modify an existing organisation: the server replaces it as a whole.
+        """Modifie une organisation existante : le serveur la remplace en entier.
 
-        Fields left at ``None`` are not sent, and the server then resets them
-        to their default (``False`` for a flag) instead of keeping the stored
-        value (tested on TQ, 2026-11-24). Send the organisation as read with
-        :func:`lire_organisation`, changes applied, for instance with
+        Les champs laissés à ``None`` ne sont pas envoyés, et le serveur les remet
+        alors à leur valeur par défaut (``False`` pour un indicateur) au lieu de
+        garder la valeur enregistrée (testé sur TQ le 2026-11-24). Envoyer
+        l'organisation telle que lue par :func:`lire_organisation`, modifications
+        appliquées, par exemple avec
         ``dataclasses.replace(lire_organisation(org_id), BESAeSI=True)``.
 
-        ``eLearning`` and ``partiellementDistance`` are read-only: the request
-        type has no such element.
+        ``eLearning`` et ``partiellementDistance`` sont en lecture seule : le type
+        de la requête n'a pas ces éléments.
         """
         logger.info("Modification de l'organisation %s", organisation.id)
         request_data = {
@@ -197,28 +198,30 @@ class OrganisationService:
             'interventionExterieure50p': organisation.interventionExterieure50p,
             'BESAeSI': organisation.BESAeSI,
         }
-        # Strip None-valued optional fields (D2): an empty XML element would be
-        # read by ETNIC as "erase", causing partial-update corruption on modify.
+        # Retirer les champs facultatifs à None (D2) : ETNIC lirait un élément XML
+        # vide comme « effacer », ce qui corromprait une modification partielle.
         result = self.client_manager.call_service(
             "ModifierOrganisation", **_strip_none_recursive(request_data)
         )
         return self._parse_organisation_response(result, organisation.id)
 
     def supprimer_organisation(self, organisation_id: OrganisationId) -> bool:
-        """Delete an organisation.
+        """Supprime une organisation.
 
-        Returns ``True`` once deleted. A refusal raises the typed
-        ``EtnicBusinessError`` of its code (``EtnicNotFoundError`` for 00009).
+        Rend ``True`` une fois la suppression faite. Un refus lève
+        l'``EtnicBusinessError`` typée de son code (``EtnicNotFoundError`` pour
+        00009).
 
-        Observed in production (2026-09-30, six deletions): an organisation
-        "Encodé école" without documents is deleted without leaving any status
-        or trace; it disappears from :func:`lister_formations` and the other
-        organisations of the year are left unchanged. Approved or documented
-        organisations were not tried.
+        Observé en production (2026-09-30, six suppressions) : une organisation
+        « Encodé école » sans documents est supprimée sans laisser de statut ni de
+        trace ; elle disparaît de :func:`lister_formations` et les autres
+        organisations de l'année restent inchangées. Les organisations approuvées
+        ou dotées de documents n'ont pas été essayées.
 
-        The next creation receives the highest existing ``numOrganisation`` + 1:
-        a number deleted in the middle of the series is not given again, while
-        the last number, once deleted, is (tested on TQ, 2026-11-10).
+        La création suivante reçoit le plus grand ``numOrganisation`` existant
+        + 1 : un numéro supprimé au milieu de la série n'est pas redonné, alors
+        que le dernier numéro, une fois supprimé, l'est (testé sur TQ le
+        2026-11-10).
         """
         logger.info("Suppression de l'organisation %s", organisation_id)
         result = self.client_manager.call_service(

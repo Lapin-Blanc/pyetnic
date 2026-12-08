@@ -1,4 +1,4 @@
-# test_organisation_unit.py — mock-only unit tests for OrganisationService.
+# test_organisation_unit.py - tests unitaires d'OrganisationService, sur réponses simulées uniquement.
 
 import logging
 from datetime import date
@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Aides
 # ---------------------------------------------------------------------------
 
 def _mock_org_response(annee_scolaire, etab_id, num_adm, num_org, date_fin_str="2025-06-27"):
@@ -137,10 +137,10 @@ def test_modifier_organisation_mock(service, monkeypatch):
 
 
 def test_creer_organisation_strips_none_from_payload(service, monkeypatch):
-    """None-valued optional fields must be absent from the CreerOrganisation payload.
+    """Les champs facultatifs à None sont absents de la charge utile de CreerOrganisation.
 
-    zeep would otherwise serialize them as empty XML elements that ETNIC reads
-    as 'erase this value' (D2 defect — previously unfixed on organisation).
+    Sinon, zeep les sérialiserait en éléments XML vides, qu'ETNIC lit comme
+    « effacer cette valeur » (défaut D2, jusque-là non corrigé sur organisation).
     """
     captured: dict = {}
 
@@ -162,7 +162,7 @@ def test_creer_organisation_strips_none_from_payload(service, monkeypatch):
 
     kwargs = captured["kwargs"]
     assert captured["method"] == "CreerOrganisation"
-    # implId IS sent on create (required there, unlike Lire/Modifier)
+    # implId EST envoyé à la création (obligatoire là, contrairement à Lire/Modifier)
     assert kwargs["id"] == {
         "anneeScolaire": "2023-2024",
         "etabId": 1234,
@@ -185,7 +185,7 @@ def test_creer_organisation_strips_none_from_payload(service, monkeypatch):
 
 
 def test_modifier_organisation_strips_none_from_payload(service, monkeypatch):
-    """None-valued optional fields must be absent from the ModifierOrganisation payload."""
+    """Les champs facultatifs à None sont absents de la charge utile de ModifierOrganisation."""
     captured: dict = {}
 
     def fake_call(method_name, **kwargs):
@@ -210,7 +210,7 @@ def test_modifier_organisation_strips_none_from_payload(service, monkeypatch):
 
     kwargs = captured["kwargs"]
     assert captured["method"] == "ModifierOrganisation"
-    # implId must NOT be sent on modify (organisation_request_id excludes it)
+    # implId ne doit PAS être envoyé à la modification (organisation_request_id l'exclut)
     assert "implId" not in kwargs["id"]
     assert kwargs["enPrison"] is True
     for absent in (
@@ -253,11 +253,11 @@ def test_supprimer_organisation_mock_echec(service, monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Organisation v8: BESAeSI
+# Organisation v8 : BESAeSI
 # ---------------------------------------------------------------------------
 
 def test_organisation_v8_endpoint_and_contract():
-    """The service calls Organisation v8 and loads its embedded contract."""
+    """Le service appelle Organisation v8 et charge son contrat embarqué."""
     from pyetnic.config import Config
 
     config = Config.SERVICES["ORGANISATION"]
@@ -319,7 +319,7 @@ def test_modifier_organisation_sends_besaesi(service, monkeypatch):
 
 
 def test_lire_organisation_returns_the_answer_s_id(service, monkeypatch):
-    """The answer carries implId, never sent in a request (#51)."""
+    """La réponse porte implId, qui n'est jamais envoyé dans une requête (#51)."""
     org_id = OrganisationId(anneeScolaire="2025-2026", etabId=1234, numAdmFormation=312, numOrganisation=1)
     response = _mock_org_response("2025-2026", 1234, 312, 1)
     response["body"]["response"]["organisation"]["id"]["implId"] = 5678

@@ -1,7 +1,8 @@
-"""Document 1D against TQ, read only.
+"""Document 1D sur TQ, en lecture seule.
 
-Its writes cannot be undone (the school's approval freezes the population), so
-they are not automated: the life cycle was tested by hand on 2026-11-24 (spec 06).
+Ses écritures sont irréversibles (l'approbation par l'école fige la population) :
+elles ne sont donc pas automatisées. Le cycle de vie a été testé à la main le
+2026-11-24 (spec 06).
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ def test_lire_document1d_reel():
             try:
                 doc = lire_document_1d(apercu.id)
             except EtnicDocumentNotAccessibleError:
-                continue  # 20101: the Doc A of this organisation is not approved yet
+                continue  # 20101 : le Doc A de cette organisation n'est pas encore approuvé
             break
         else:
             pytest.skip("Aucun document 1D accessible (Doc A non approuvé partout)")

@@ -40,7 +40,7 @@
 > les *montants des droits d'inscription* (`mtDroitsInscription`) (manuel rev 1.1, §1.1).
 
 > **SOAP 1.1 confirmé deux fois** : (1) le binding du WSDL utilise exclusivement l'espace de noms
-> `http://schemas.xmlsoap.org/wsdl/soap/` (SOAP 1.1) — il n'y a **pas** de binding `soap12/` ;
+> `http://schemas.xmlsoap.org/wsdl/soap/` (SOAP 1.1) - il n'y a **pas** de binding `soap12/` ;
 > (2) le PDF (§2.2) indique « Le service EPROM FormationDocument1D est compatible avec le protocole SOAP 1.1 ».
 > Même situation que le Document 3 (manuel rev 1.3, §2.2) et que Formation Organisation v8 (manuel
 > rev 6.0, §2.2 ; la v7 rev 5.1 disait déjà SOAP 1.1 seul).
@@ -90,9 +90,9 @@ ligne par `coAnnEtude`, contrat) :
 Il expose **3 opérations** (contrat : WSDL ; manuel rev 1.1, §1.1), comme le Document 1 (Population),
 qui a aussi une opération d'approbation :
 
-1. **LireDocument1D** — fournit les informations du document 1D.
-2. **ModifierDocument1D** — modifie les données du document 1D (population au 5/10ᵉ et/ou montants).
-3. **ApprouverDocument1D** — approuve (côté école/PO) la population au 5/10ᵉ du document 1D.
+1. **LireDocument1D** - fournit les informations du document 1D.
+2. **ModifierDocument1D** - modifie les données du document 1D (population au 5/10ᵉ et/ou montants).
+3. **ApprouverDocument1D** - approuve (côté école/PO) la population au 5/10ᵉ du document 1D.
 
 > **Différence avec Doc 2 et Doc 3** : ces derniers n'ont que Lire + Modifier. Doc 1D **et** Doc 1
 > (Population) possèdent en plus une opération `Approuver` (contrats embarqués).
@@ -103,7 +103,7 @@ qui a aussi une opération d'approbation :
 Document 1D (1 organisation de formation)
 └── droitInscriptionListe
     └── droitInscription (0..N lignes, une par année d'études)
-        ├── coAnnEtude                       (code année d'études — clé de ligne)
+        ├── coAnnEtude                       (code année d'études - clé de ligne)
         ├── nbEleves5ieme                    (population au 5/10ᵉ)
         ├── mtDroitsInscription              (montant des droits)
         ├── mtDroitsInscriptionOccupationnel (⚠️ « n'est plus utilisé »)
@@ -127,7 +127,7 @@ Document 1D (1 organisation de formation)
 
 ---
 
-## Bloc Retour — AbstractExternalResponseType (Common_v1.xsd)
+## Bloc Retour - AbstractExternalResponseType (Common_v1.xsd)
 
 > Pattern **Common_v1** (ancien), identique à Population (Doc 1), Périodes (Doc 2), Attributions (Doc 3)
 > et Formations Liste v2. Le `Messages` XSD importe bien `common:AbstractExternalResponseType`, que la
@@ -204,14 +204,14 @@ FormationDocument1DCT
 > `droitInscription` est bien `[0..*]`. Le contrat fait foi : l'élément conteneur est toujours présent,
 > éventuellement vide ; toutes les lectures du 2026-11-24 (TQ et production) l'ont porté, avec une ligne.
 
-### Doc1DDroitInscriptionLineCT (ligne par année d'études — réponse, 8 champs)
+### Doc1DDroitInscriptionLineCT (ligne par année d'études - réponse, 8 champs)
 
 | Champ | Type (XSD) | Card. (XSD) | PDF (texte) | Description |
 |---|---|---|---|---|
 | `coAnnEtude` | **string** | obligatoire | « int » ⚠️ | Code de l'année d'études (clé de ligne) |
 | `nbEleves5ieme` | int | obligatoire | int | Nombre d'élèves au 5/10ᵉ |
 | `mtDroitsInscription` | float | obligatoire | float | Montant des droits d'inscription |
-| `mtDroitsInscriptionOccupationnel` | float | obligatoire | float | Montant occupationnel — **« n'est plus utilisé »** |
+| `mtDroitsInscriptionOccupationnel` | float | obligatoire | float | Montant occupationnel - **« n'est plus utilisé »** |
 | `swAppPopD1D` | boolean | obligatoire | boolean | Approuvé (école / PO) |
 | `swAppD1D` | boolean | obligatoire | boolean | Approuvé par l'administration |
 | `tsMaj` | **string** | obligatoire | « boolean » ⚠️ | Date/heure de dernière modification |
@@ -318,7 +318,7 @@ FormationDocument1DModifReqCT
     └── droitInscription  : Doc1DDroitInscriptionSaveLineCT [0..*]
 ```
 
-### Doc1DDroitInscriptionSaveLineCT (ligne — requête Modifier, 3 champs)
+### Doc1DDroitInscriptionSaveLineCT (ligne - requête Modifier, 3 champs)
 
 | Champ | Type (XSD) | Card. (XSD) | PDF | Description |
 |---|---|---|---|---|
@@ -369,7 +369,7 @@ FormationDocument1DModifReqCT
 
 ### Réponse
 
-**Type** : `Document1DReponseCT` (identique à LireDocument1D — type partagé). Renvoie le document 1D complet
+**Type** : `Document1DReponseCT` (identique à LireDocument1D - type partagé). Renvoie le document 1D complet
 après modification.
 
 ---
@@ -401,7 +401,7 @@ FormationDocument1DApprReqCT
     └── droitInscription  : Doc1DDroitInscriptionApprLineCT [0..*]
 ```
 
-### Doc1DDroitInscriptionApprLineCT (ligne — requête Approuver, 2 champs)
+### Doc1DDroitInscriptionApprLineCT (ligne - requête Approuver, 2 champs)
 
 | Champ | Type (XSD) | Card. (XSD) | PDF (texte) | Description |
 |---|---|---|---|---|
@@ -446,7 +446,7 @@ FormationDocument1DApprReqCT
 
 ### Réponse
 
-**Type** : `Document1DReponseCT` (identique aux autres opérations — type partagé).
+**Type** : `Document1DReponseCT` (identique aux autres opérations - type partagé).
 
 ---
 
@@ -458,7 +458,7 @@ Table du manuel (PDF §4, page 23), complétée des codes observés le 2026-11-2
 
 | Success | Code | Description (libellé exact PDF) | Type |
 |---|---|---|---|
-| `true` | *(pas de code)* | Exécution de la requête sans erreur | — |
+| `true` | *(pas de code)* | Exécution de la requête sans erreur | - |
 | `false` | `00009` | Aucun enregistrement correspondant à vos critères de recherche | commun |
 | `false` | `00011` | Enregistrement modifié par un autre utilisateur ! | commun (concurrence) |
 | `false` | `00025` | Problème de sécurité. Veuillez contacter votre administrateur. | commun (sécurité) |
@@ -603,8 +603,8 @@ contrats et, pour le Doc 1D, de l'essai TQ) :
 `nbEleves5ieme` est le « nombre d'élèves au 5/10ème » de la formation (manuel rev 1.1, §3.1.3.4), un
 entier par année d'études. Le **Document 1** (Population) porte ses propres comptages par année d'études
 (spec 03) : ce sont deux documents et deux champs distincts. Le manuel ne dit ni à quelle date le
-comptage est arrêté ni à quoi il sert ; ces règles ne relèvent pas du contrat SOAP (voir « Scope
-Boundary » dans `docs/ARCHITECTURE.md`).
+comptage est arrêté ni à quoi il sert ; ces règles ne relèvent pas du contrat SOAP (voir « Périmètre »
+dans `docs/ARCHITECTURE.md`).
 
 ### Montant des droits : unité et assiette inconnues
 
@@ -623,10 +623,10 @@ nulle n'a été lue en production (2026-11-24). (inconnu)
 > Les boîtes UML donnent les **types et cardinalités** ; le **texte** donne les libellés ; le **XSD reste
 > la référence contractuelle**.
 
-### Page 9 (réponse — `Doc1DDroitInscriptionLineCT`)
+### Page 9 (réponse - `Doc1DDroitInscriptionLineCT`)
 - ✅ Boîte UML : 8 champs avec types `coAnnEtude:string`, `nbEleves5ieme:int`, `mtDroitsInscription:float`,
   `mtDroitsInscriptionOccupationnel:float`, `swAppPopD1D:boolean`, `swAppD1D:boolean`, `tsMaj:string`,
-  `teUserMaj:string` — **strictement conforme au XSD**.
+  `teUserMaj:string` - **strictement conforme au XSD**.
 - ⚠️ Le **texte** sous le diagramme annote `coAnnEtude` « int » et `tsMaj`/`teUserMaj` « boolean » :
   **coquilles** contredites par l'UML + le XSD (`string`).
 
@@ -638,13 +638,13 @@ nulle n'a été lue en production (2026-11-24). (inconnu)
   `66`), comme dans les réponses réelles (TQ et production, 2026-11-25) ; pyetnic le lit depuis
   0.3.0b3 (#51, voir « Mapping pyetnic »).
 
-### Page 13 (requête Modifier — `Doc1DDroitInscriptionSaveLineCT`)
+### Page 13 (requête Modifier - `Doc1DDroitInscriptionSaveLineCT`)
 - ✅ Boîte UML : `coAnnEtude:string` (obligatoire), `nbEleves5ieme [0..1] int`, `mtDroitsInscription [0..1] float`
   : conforme XSD, **pas de divergence de cardinalité** sur la ligne. Le texte annote le conteneur
   `droitInscriptionListe` « facultatif » ; UML et XSD le rendent obligatoire.
 
-### Page 18 (requête Approuver — `Doc1DDroitInscriptionApprLineCT`)
-- ✅ Boîte UML : `coAnnEtude:string`, `nbEleves5ieme:int` — **les deux sans `[0..1]` = obligatoires**.
+### Page 18 (requête Approuver - `Doc1DDroitInscriptionApprLineCT`)
+- ✅ Boîte UML : `coAnnEtude:string`, `nbEleves5ieme:int` - **les deux sans `[0..1]` = obligatoires**.
 - ⚠️ Le **texte** dit `nbEleves5ieme` « facultatif » → contredit par l'UML + le XSD (obligatoire).
 
 ### Récapitulatif des divergences PDF (texte) ↔ XSD/UML
@@ -707,7 +707,7 @@ nulle n'a été lue en production (2026-11-24). (inconnu)
 - **Métadonnées de champ** : comme tous les modèles EPROM, chaque champ des sept modèles porte `description` (sens, phase
   d'écriture, observations datées), et `deprecated` (`mtDroitsInscriptionOccupationnel`) ou
   `personal_data` (`teUserMaj`) ; pydantic les reprend dans ses schémas JSON, donc un serveur MCP
-  les montre (vérifié avec le SDK MCP 2.3, 2026-11-29). Convention : « Field metadata » dans
+  les montre (vérifié avec le SDK MCP 2.3, 2026-11-29). Convention : « Métadonnées de champ » dans
   `docs/ARCHITECTURE.md`.
 - **Liste obligatoire** à Modifier et Approuver : le contrat exige l'élément `droitInscriptionListe`
   (vide accepté à Modifier).
@@ -717,7 +717,7 @@ nulle n'a été lue en production (2026-11-24). (inconnu)
   compte du service : `1545` est une erreur de validation au Document 2 (« 5ième intervention
   extérieure »), une approbation déjà faite ici.
 - **Pas de validation côté client des deux phases** : le serveur décide et son refus arrive typé
-  (voir « Scope Boundary » dans `docs/ARCHITECTURE.md`).
+  (voir « Périmètre » dans `docs/ARCHITECTURE.md`).
 - Symboles classés « construction » dans `docs/PUBLIC_API_SURFACE.md`.
 
 ---
@@ -727,12 +727,12 @@ nulle n'a été lue en production (2026-11-24). (inconnu)
 - **« Document 1D » = service Droits d'Inscription** (radical interne `Document1D`/`Doc 1D`). Gère, par
   année d'études, la **population au 5/10ᵉ** (`nbEleves5ieme`) **et** les **montants des droits**
   (`mtDroitsInscription`).
-- **3 opérations** : LireDocument1D, ModifierDocument1D, **ApprouverDocument1D** — comme le Document 1
+- **3 opérations** : LireDocument1D, ModifierDocument1D, **ApprouverDocument1D** - comme le Document 1
   (Population), contrairement à Doc 2 / Doc 3 (Lire+Modifier seulement).
-- **SOAP 1.1 uniquement** (binding WSDL `soap/` + PDF §2.2) — comme le Doc 3.
+- **SOAP 1.1 uniquement** (binding WSDL `soap/` + PDF §2.2) - comme le Doc 3.
 - **Pattern Common_v1** (ancien), bloc retour `AbstractExternalResponseType` ; type de réponse
   `Document1DReponseCT` **partagé par les 3 opérations**.
-- **Deux switches d'approbation** `swAppPopD1D` (école/PO) + `swAppD1D` (administration) — parallèle exact
+- **Deux switches d'approbation** `swAppPopD1D` (école/PO) + `swAppD1D` (administration) - parallèle exact
   au Doc 1 (`swAppPopD1`/`swAppD1`).
 - **Règle métier des deux phases** : `nbEleves5ieme` modifiable *jusqu'à* l'approbation population ;
   `mtDroitsInscription` modifiable *après* (erreurs `20112`/`1545`/`1530` ; `1546` au manuel).

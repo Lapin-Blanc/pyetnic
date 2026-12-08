@@ -1,10 +1,10 @@
-"""The field metadata convention (docs/ARCHITECTURE.md, "Field metadata").
+"""La convention des métadonnées de champ (docs/ARCHITECTURE.md, « Métadonnées de champ »).
 
-Every model of ``pyetnic.eprom`` and ``pyetnic.seps`` (#63) carries, on every field, a
-``description`` for the tools that read them (pydantic copies it into its JSON schemas, so
-an MCP server shows it), and ``deprecated`` / ``personal_data`` where they apply. The
-models are taken from the public namespaces: a model added there fails here until it is
-described.
+Chaque modèle de ``pyetnic.eprom`` et de ``pyetnic.seps`` (#63) porte, sur chaque champ, une
+``description`` pour les outils qui les lisent (pydantic la recopie dans ses schémas JSON :
+un serveur MCP l'affiche), et ``deprecated`` / ``personal_data`` là où ils s'appliquent. Les
+modèles sont pris dans les espaces de noms publics : un modèle qu'on y ajoute échoue ici tant
+qu'il n'est pas décrit.
 """
 
 from __future__ import annotations
@@ -85,8 +85,8 @@ def test_personal_data_marks_every_field_that_identifies_a_person():
     } | SEPS_PERSONAL_DATA
 
 
-# NISS, CFWB number, names, sex, birth, death, address, nationality, the users of the audit;
-# a field holding a nested model only when every field of that model is flagged.
+# NISS, numéro CFWB, noms, sexe, naissance, décès, adresse, nationalité, utilisateurs de l'audit ;
+# un champ qui contient un modèle imbriqué, seulement si chaque champ de ce modèle est marqué.
 SEPS_PERSONAL_DATA = {
         "Etudiant.cfNum", "Etudiant.cfwbDetails", "Etudiant.rnDetails", "EtudiantDetails.adresse",
         "EtudiantDetails.autrePrenom", "EtudiantDetails.codeNationalite", "EtudiantDetails.deces",
@@ -124,7 +124,7 @@ def test_a_container_is_flagged_only_when_its_whole_model_is():
 
 
 def test_an_inherited_field_redeclared_for_its_description_keeps_its_place():
-    """Organisation redeclares three statuses of OrganisationApercu: same order, other description."""
+    """Organisation redéclare trois statuts d'OrganisationApercu : même ordre, autre description."""
     assert [f.name for f in dataclasses.fields(eprom.Organisation)][:7] == [
         f.name for f in dataclasses.fields(eprom.OrganisationApercu)
     ]
@@ -136,7 +136,7 @@ def test_an_inherited_field_redeclared_for_its_description_keeps_its_place():
 
 
 def test_metadata_does_not_change_construction_or_equality():
-    """Metadata is not part of the dataclass contract: positional construction and eq are unchanged."""
+    """Les métadonnées restent hors du contrat de la dataclass : construction positionnelle et ``eq`` inchangées."""
     line = eprom.Doc1DDroitInscriptionLine("1", 3, 0.0, 0.0, False, False)
     assert line == eprom.Doc1DDroitInscriptionLine("1", 3, 0.0, 0.0, False, False)
     assert (line.tsMaj, line.teUserMaj) == (None, None)

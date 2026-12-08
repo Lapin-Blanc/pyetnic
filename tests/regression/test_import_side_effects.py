@@ -1,10 +1,11 @@
-"""``import pyetnic`` does no I/O (H7, settled for 1.0).
+"""``import pyetnic`` ne fait aucune entrée-sortie (H7, tranché pour 1.0).
 
-The audit (H7) found that importing pyetnic instantiated every service, the SEPS
-clients and their X509 certificate included. The service singletons still exist,
-but a service only stores its name until the first call: the import reads no
-``.env``, no certificate and no WSDL, and builds no zeep client. This pins it, in a
-fresh interpreter since the test session has already imported pyetnic.
+L'audit (H7) avait constaté que l'import de pyetnic instanciait tous les services,
+y compris les clients SEPS et leur certificat X509. Les singletons de service
+existent toujours, mais un service ne retient que son nom jusqu'au premier appel :
+l'import ne lit ni ``.env``, ni certificat, ni WSDL, et ne construit aucun client
+zeep. Ce test le fige, dans un interpréteur neuf, puisque la session de test a déjà
+importé pyetnic.
 """
 
 from __future__ import annotations

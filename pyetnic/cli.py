@@ -36,7 +36,7 @@ SEPS_PFX_PASSWORD=
             print("Operation annulee.")
             return
 
-    # Force UTF-8 so dotenv can always parse generated files reliably.
+    # UTF-8 imposé : dotenv lit ainsi à coup sûr les fichiers générés.
     with open(output_file, "w", encoding="utf-8", newline="\n") as f:
         f.write(contenu_env)
 

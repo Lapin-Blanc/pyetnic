@@ -1,19 +1,19 @@
-# Examples
+# Exemples
 
-Operational scripts showing real-world usage of pyetnic against live ETNIC services. They
-import only the public namespaces (`pyetnic.eprom`, `pyetnic.seps`, `pyetnic.config`).
+Scripts opérationnels qui montrent un usage réel de pyetnic avec les services ETNIC en ligne.
+Ils n'importent que les espaces de noms publics (`pyetnic.eprom`, `pyetnic.seps`, `pyetnic.config`).
 
-## Contents
+## Contenu
 
-- **`extrait_profs.py`** - extracts the list of teachers from Document 3 for a given school year.
-- **`print_doc2.py`** - writes a formatted Excel view of Document 2 (periods of teaching activity). Needs the `excel` extra.
-- **`print_doc3.py`** - writes a formatted Excel view of Document 3 (teacher assignments). Needs the `excel` extra.
-- **`audit_coherence_doc1_seps.py`** - cross-checks the Doc 1 population of each organisation
-  against the SEPS inscriptions and reports the discrepancies only. Needs the `seps` extra and
-  a production `.env` (SEPS runs in production only).
+- **`extrait_profs.py`** - extrait la liste des enseignants du Document 3 pour une année scolaire donnée.
+- **`print_doc2.py`** - écrit une vue Excel mise en forme du Document 2 (périodes d'activité d'enseignement). Demande l'extra `excel`.
+- **`print_doc3.py`** - écrit une vue Excel mise en forme du Document 3 (attributions des enseignants). Demande l'extra `excel`.
+- **`audit_coherence_doc1_seps.py`** - confronte la population du Doc 1 de chaque organisation
+  aux inscriptions SEPS et ne signale que les incohérences. Demande l'extra `seps` et un `.env`
+  de production (SEPS ne fonctionne qu'en production).
 
-These scripts require a valid `.env` with ETNIC credentials (`pyetnic init-config` generates
-the template). Adapt `etab_id`, `num_adm_formation`, etc. to your own establishment.
+Ces scripts demandent un `.env` valide avec les identifiants ETNIC (`pyetnic init-config` en
+génère le modèle). Adaptez `etab_id`, `num_adm_formation`, etc. à votre établissement.
 
-Computations derived from the documents (student-periods, staffing, allocation of periods)
-are deliberately out of scope: see "Out of scope" in `docs/ARCHITECTURE.md`.
+Les calculs dérivés des documents (périodes-élèves, encadrement, dotation en périodes) sont
+volontairement hors périmètre : voir « Périmètre » dans `docs/ARCHITECTURE.md`.

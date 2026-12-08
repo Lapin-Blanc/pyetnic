@@ -28,7 +28,7 @@ class FormationsListeService:
         self.client_manager = SoapClientManager("LISTE_FORMATIONS")
 
     def _raise_refusal(self, operation: str, result: Any) -> NoReturn:
-        """Raise the typed ``EtnicBusinessError`` of a refused listing."""
+        """Lève l'``EtnicBusinessError`` typée d'une liste refusée."""
         code, description, request_id = extract_error_info(result)
         cls = map_etnic_error_code_to_class(code, self.client_manager.service_name)
         raise cls(
@@ -44,10 +44,11 @@ class FormationsListeService:
         etab_id: int | None = None,
         impl_id: int | None = None,
     ) -> FormationsListeResult:
-        """List the formations the establishment may organise in a school year.
+        """Liste les formations que l'établissement peut organiser une année scolaire donnée.
 
-        A refused call raises a typed ``EtnicBusinessError``, a failed one an
-        ``EtnicTransportError``: the result returned always has ``success`` true.
+        Un appel refusé lève une ``EtnicBusinessError`` typée, un appel en échec
+        une ``EtnicTransportError`` : le résultat rendu a toujours ``success``
+        vrai.
         """
         request_data = {
             "anneeScolaire": annee_scolaire if annee_scolaire is not None else Config.ANNEE_SCOLAIRE,
@@ -75,12 +76,12 @@ class FormationsListeService:
         etab_id: int | None = None,
         impl_id: int | None = None,
     ) -> FormationsListeResult:
-        """List the organised formations with their organisations and statuses.
+        """Liste les formations organisées, avec leurs organisations et leurs statuts.
 
-        The only service that returns the four document statuses of an
-        organisation. A refused call raises a typed ``EtnicBusinessError``, a
-        failed one an ``EtnicTransportError``: the result returned always has
-        ``success`` true.
+        Seul service qui rend les quatre statuts de document d'une organisation.
+        Un appel refusé lève une ``EtnicBusinessError`` typée, un appel en échec
+        une ``EtnicTransportError`` : le résultat rendu a toujours ``success``
+        vrai.
         """
         logger.info("Appel de lister_formations")
         if annee_scolaire is None:
@@ -109,8 +110,8 @@ class FormationsListeService:
             for org_data in _as_list(f.get('organisation')):
                 if logger.isEnabledFor(logging.DEBUG):
                     logger.debug("Organisation : %s", pformat(org_data))
-                # The answer names the implantation only when the request does not
-                # (#51): a request filtered on impl_id lists that implantation alone.
+                # La réponse ne nomme l'implantation que si la requête ne la nomme pas
+                # (#51) : une requête filtrée sur impl_id ne liste que cette implantation.
                 returned_impl = org_data.get('implId')
                 org_id = OrganisationId(
                     anneeScolaire=annee_scolaire,

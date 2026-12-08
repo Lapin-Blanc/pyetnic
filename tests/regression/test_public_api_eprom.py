@@ -1,17 +1,17 @@
-"""Regression tests for the stable EPROM public API.
+"""Tests de régression de l'API publique EPROM stable.
 
-Covers every function listed as stable in ``docs/PUBLIC_API_SURFACE.md``.
-Tests are mock-based (no network) and capture the *current* observable
-behavior, not aspired behavior. If a Sprint 1+ refactoring changes the
-contract (e.g. raises instead of returning None), update the corresponding
-test in the same commit.
+Couvre chaque fonction marquée stable dans ``docs/PUBLIC_API_SURFACE.md``.
+Les tests passent par des mocks (sans réseau) et figent le comportement
+observable *actuel*, pas le comportement souhaité. Si une refonte du Sprint 1
+ou d'un suivant change le contrat (par exemple lever au lieu de rendre None),
+mettre à jour le test correspondant dans le même commit.
 
-Each function gets:
-- a signature test (parameter names, kinds, defaults)
-- a happy-path return-type test against a canonical SOAP dict
-- an edge-case test (empty / None response)
-- a request-shape test verifying the dict sent to ``call_service``,
-  including the critical ``implId`` exclusion rule for Lire/Modifier/Supprimer.
+Chaque fonction reçoit :
+- un test de signature (noms, sortes et valeurs par défaut des paramètres)
+- un test du cas nominal, sur le type rendu à partir d'un dict SOAP canonique
+- un test de cas limite (réponse vide ou None)
+- un test de la forme de la requête, qui vérifie le dict envoyé à ``call_service``,
+  y compris la règle critique d'exclusion d'``implId`` pour Lire/Modifier/Supprimer.
 """
 
 import inspect
@@ -72,7 +72,7 @@ from .fixtures.eprom_responses import (
 )
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Aides
 # ---------------------------------------------------------------------------
 
 REQ_ID_FIELDS = {"anneeScolaire", "etabId", "numAdmFormation", "numOrganisation"}
@@ -221,11 +221,11 @@ class TestCreerOrganisation:
     def test_signature(self):
         sig = inspect.signature(creer_organisation)
         params = sig.parameters
-        # required positional args
+        # arguments positionnels obligatoires
         for name in ("annee_scolaire", "etab_id", "impl_id", "num_adm_formation", "date_debut", "date_fin"):
             assert name in params
             assert params[name].default is inspect.Parameter.empty
-        # optional params have defaults of None
+        # les paramètres facultatifs valent None par défaut
         for name in ("organisationPeriodesSupplOuEPT", "valorisationAcquis", "reorientation7TP"):
             assert name in params
             assert params[name].default is None
@@ -258,7 +258,7 @@ class TestCreerOrganisation:
         )
         call = mock_soap_call.call_args
         assert call.args[0] == "CreerOrganisation"
-        # CreerOrganisation IS the only operation that includes implId
+        # CreerOrganisation EST la seule opération qui inclut implId
         assert call.kwargs["id"]["implId"] == 5678
         assert "numOrganisation" not in call.kwargs["id"]
         assert call.kwargs["dateDebutOrganisation"] == date(2024, 9, 2)
@@ -382,7 +382,7 @@ class TestApprouverDocument1:
     def test_signature(self):
         sig = inspect.signature(approuver_document_1)
         assert list(sig.parameters) == ["organisation_id", "population_liste"]
-        # Required since 0.3.0 (#34): the server refuses an approval without it (20104).
+        # Obligatoire depuis 0.3.0 (#34) : sans elle, le serveur refuse l'approbation (20104).
         assert sig.parameters["population_liste"].default is inspect.Parameter.empty
 
     def test_without_population_is_refused_before_any_call(self, mock_soap_call):
@@ -548,7 +548,7 @@ class TestModifierDocument3:
     def test_signature(self):
         sig = inspect.signature(modifier_document_3)
         assert list(sig.parameters) == ["organisation_id", "activite_liste"]
-        # activite_liste has no default — it's required by the XSD
+        # activite_liste n'a pas de valeur par défaut : le XSD l'exige
         assert sig.parameters["activite_liste"].default is inspect.Parameter.empty
 
     def test_happy_path(self, mock_soap_call):
@@ -582,12 +582,12 @@ class TestModifierDocument3:
 
 
 # ===========================================================================
-# Stable dataclasses — smoke import test
+# Dataclasses stables : test d'import rapide
 # ===========================================================================
 
 
 def test_stable_dataclasses_importable_from_eprom():
-    """Each stable dataclass must be reachable via ``pyetnic.eprom.X``."""
+    """Chaque dataclass stable doit être accessible par ``pyetnic.eprom.X``."""
     stable_names = [
         "StatutDocument",
         "OrganisationId",

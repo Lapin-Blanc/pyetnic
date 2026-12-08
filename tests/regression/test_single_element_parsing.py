@@ -1,11 +1,11 @@
-"""Regression tests for single-element SOAP responses (Q8 fix).
+"""Tests de régression des réponses SOAP à un seul élément (correctif Q8).
 
-zeep returns a single dict instead of a list when there's exactly one
-XML element with maxOccurs="unbounded". These tests verify that the
-parsers handle this correctly after the _as_list() migration.
+zeep rend un dict seul au lieu d'une liste quand un élément XML à
+maxOccurs="unbounded" n'apparaît qu'une fois. Ces tests vérifient que les
+parseurs traitent bien ce cas depuis le passage à _as_list().
 
-Every test here would have FAILED before the migration: the old code
-iterated the single dict's keys instead of its one element.
+Chacun de ces tests aurait ÉCHOUÉ avant ce passage : l'ancien code
+parcourait les clés du dict au lieu de son unique élément.
 """
 
 from datetime import date
@@ -32,14 +32,14 @@ def _org_id() -> OrganisationId:
 
 
 def test_document1_single_population_line(mock_soap_call):
-    """A document with exactly one population line should parse correctly."""
+    """Un document avec exactement une ligne de population doit être lu correctement."""
     mock_soap_call.return_value = {
         'body': {
             'success': True,
             'response': {
                 'document1': {
                     'populationListe': {
-                        # zeep returns a DICT, not a list, for a single element
+                        # zeep rend un DICT, pas une liste, pour un élément unique
                         'population': {
                             'coAnnEtude': 1,
                             'nbEleveA': 12,
@@ -63,11 +63,11 @@ def test_document1_single_population_line(mock_soap_call):
 
 
 def test_document2_single_activite_single_intervention_single_periode(mock_soap_call):
-    """One activité, one intervention extérieure, one période — all as dicts.
+    """Une activité, une intervention extérieure, une période : toutes en dicts.
 
-    Exercises the three migrated sites in document2 at once: the
-    activiteEnseignement, interventionExterieure and (nested) periode
-    collections are each returned by zeep as a single dict.
+    Exerce d'un coup les trois endroits migrés de document2 : zeep rend
+    chacune des collections activiteEnseignement, interventionExterieure et
+    periode (imbriquée) comme un dict seul.
     """
     mock_soap_call.return_value = {
         'body': {
@@ -76,7 +76,7 @@ def test_document2_single_activite_single_intervention_single_periode(mock_soap_
                 'document2': {
                     'activiteEnseignementDetail': {
                         'activiteEnseignementListe': {
-                            # Single activité as dict (not list)
+                            # Activité unique en dict (pas en liste)
                             'activiteEnseignement': {
                                 'coNumBranche': 10,
                                 'coCategorie': 'A',
@@ -100,7 +100,7 @@ def test_document2_single_activite_single_intervention_single_periode(mock_soap_
                         'nbTotPeriodeReelleAn2': 0.0,
                     },
                     'interventionExterieureListe': {
-                        # Single intervention as dict
+                        # Intervention unique en dict
                         'interventionExterieure': {
                             'coNumIex': 1,
                             'coCatCol': 'X',
@@ -110,7 +110,7 @@ def test_document2_single_activite_single_intervention_single_periode(mock_soap_
                             'coRefPro': 'REF1',
                             'coCriCee': 'CEE1',
                             'periodeListe': {
-                                # Single période as dict
+                                # Période unique en dict
                                 'periode': {
                                     'coCodePar': 'PAR1',
                                     'teLibPeriode': 'Période 1',
@@ -141,14 +141,14 @@ def test_document2_single_activite_single_intervention_single_periode(mock_soap_
 
 
 def test_document3_single_activite_single_enseignant(mock_soap_call):
-    """A document with one activité containing one enseignant."""
+    """Un document avec une activité qui contient un enseignant."""
     mock_soap_call.return_value = {
         'body': {
             'success': True,
             'response': {
                 'document3': {
                     'activiteListe': {
-                        # Single activité as dict (not list)
+                        # Activité unique en dict (pas en liste)
                         'activite': {
                             'coNumBranche': 1,
                             'coCategorie': 'A',
@@ -158,7 +158,7 @@ def test_document3_single_activite_single_enseignant(mock_soap_call):
                             'nbPeriodesPrevuesDoc2': 40.0,
                             'nbPeriodesReellesDoc2': 38.0,
                             'enseignantListe': {
-                                # Single enseignant as dict
+                                # Enseignant unique en dict
                                 'enseignant': {
                                     'coNumAttribution': 1,
                                     'noMatEns': '12345678901',
@@ -183,17 +183,17 @@ def test_document3_single_activite_single_enseignant(mock_soap_call):
 
 
 def test_lister_formations_single_formation_single_org(mock_soap_call):
-    """A response with one formation containing one organisation."""
+    """Une réponse avec une formation qui contient une organisation."""
     mock_soap_call.return_value = {
         'body': {
             'success': True,
             'response': {
-                # Single formation as dict
+                # Formation unique en dict
                 'formation': {
                     'numAdmFormation': 455,
                     'libelleFormation': 'Informatique',
                     'codeFormation': 'INF',
-                    # Single organisation as dict
+                    # Organisation unique en dict
                     'organisation': {
                         'numOrganisation': 1,
                         'implId': 5678,

@@ -2,18 +2,18 @@ from dataclasses import dataclass, field, fields
 from typing import List, Optional
 from datetime import date
 
-# Alias for the fields named `date`: inside their class body the name is bound to the
-# field's default before the annotation is evaluated.
+# Alias pour les champs nommés `date` : dans le corps de leur classe, le nom désigne déjà la
+# valeur par défaut du champ quand l'annotation est évaluée.
 _Date = date
 
 # ---------------------------------------------------------------------------
 # Types communs
 # ---------------------------------------------------------------------------
 
-# Every field of the EPROM and SEPS models carries its meaning in ``metadata`` (``description``,
-# and ``deprecated`` / ``personal_data`` where they apply): see "Field metadata" in
-# docs/ARCHITECTURE.md. ``dataclasses.field`` is called by its own name so that type
-# checkers still see which fields are required.
+# Chaque champ des modèles EPROM et SEPS porte son sens dans ``metadata`` (``description``,
+# plus ``deprecated`` / ``personal_data`` quand ils s'appliquent) : voir « Métadonnées de
+# champ » dans docs/ARCHITECTURE.md. ``dataclasses.field`` est appelé sous son propre nom
+# pour que les vérificateurs de types voient encore quels champs sont requis.
 
 _NOT_IN_LIRE = (
     "Toujours None sur une Organisation (lire_organisation, creer_organisation, modifier_organisation) "
@@ -98,10 +98,11 @@ class OrganisationApercu:
 class Organisation(OrganisationApercu):
     """Vue complète d'une organisation, disponible depuis lire_organisation() (FormationOrganisationCT).
 
-    ``modifier_organisation`` replaces the whole organisation: a field sent as ``None`` is
-    reset to its default (``False`` for a flag) instead of being kept (TQ, 2026-11-24).
+    ``modifier_organisation`` remplace l'organisation entière : un champ envoyé à ``None``
+    revient à sa valeur par défaut (``False`` pour un indicateur) au lieu d'être conservé
+    (TQ, 2026-11-24).
     """
-    # Redeclared for their description only: an inherited field keeps its position.
+    # Redéclarés pour leur seule description : un champ hérité garde sa position.
     statutDocumentPopulationPeriodes: Optional[StatutDocument] = field(
         default=None, metadata={"description": _NOT_IN_LIRE})
     statutDocumentDroitsInscription: Optional[StatutDocument] = field(
@@ -163,7 +164,7 @@ class Organisation(OrganisationApercu):
     interventionExterieure50p: Optional[bool] = field(default=None, metadata={"description": (
         "Intervention d'un tiers pour 50 % ou plus (le manuel ne dit pas de quoi)."
     )})
-    # Organisation v8. Last, so that positional construction keeps working.
+    # Organisation v8. En dernier, pour que la construction positionnelle fonctionne toujours.
     BESAeSI: Optional[bool] = field(default=None, metadata={"description": (
         "UE dispensée uniquement pour le BES « assistant en soins infirmiers » (Organisation v8), à "
         "partir de l'année scolaire 2026-2027 (30010 avant) ; lu à faux sur une organisation hors de "
@@ -221,8 +222,9 @@ class FormationsListeResult:
 class Doc1PopulationLine:
     """Ligne de population par année d'étude (PopDocument1AnneeEtudeLineCT).
 
-    The server computes the two totals; ``Dem``, ``Min`` and ``Exm`` count students among
-    those counted once (``nbEleveTot2a5``), the sexes add up to ``nbEleveTot6et8``.
+    Le serveur calcule les deux totaux ; ``Dem``, ``Min`` et ``Exm`` comptent des élèves
+    parmi ceux comptés une fois (``nbEleveTot2a5``), et les deux sexes totalisent
+    ``nbEleveTot6et8``.
     """
     coAnnEtude: int = field(metadata={"description": (
         "Année d'études, la clé de la ligne ; un int ici (xs:int), un str aux Documents 1D et 2."
@@ -317,8 +319,8 @@ class Doc1PopulationList:
 class Doc1PopulationLineSave:
     """Ligne de population à sauvegarder (PopDocument1AnneeEtudeLineSaveCT).
 
-    The totals, the counters no longer used, the approvals and ``tsMaj`` / ``teUserMaj``
-    are not part of a write: the server computes or sets them.
+    Les totaux, les compteurs qui ne servent plus, les approbations et ``tsMaj`` /
+    ``teUserMaj`` ne font pas partie d'une écriture : le serveur les calcule ou les pose.
     """
     coAnnEtude: int = field(metadata={"description": (
         "Année d'études de la ligne à écrire (un int) ; une année inconnue est refusée avec 2106, "
@@ -373,7 +375,7 @@ class Doc1PopulationListSave:
 
     @classmethod
     def from_document(cls, document: "FormationDocument1") -> "Doc1PopulationListSave":
-        """The population of a Doc 1 just read, as :func:`approuver_document_1` must send it back."""
+        """La population d'un Document 1 juste lu, telle que :func:`approuver_document_1` doit la renvoyer."""
         lines = document.populationListe.population if document.populationListe else []
         return cls([
             Doc1PopulationLineSave(
@@ -404,12 +406,13 @@ class FormationDocument1:
 class Doc1DDroitInscriptionLine:
     """Ligne par année d'études du document 1D (Doc1DDroitInscriptionLineCT).
 
-    ``nbEleves5ieme`` is the population counted at 5/10 of the unit,
-    ``mtDroitsInscription`` the enrolment fee. ``swAppPopD1D`` is the school's
-    approval of the population, ``swAppD1D`` the administration's. A line at 0
-    with both approvals false may be the skeleton of a document never written, or
-    a document written at 0: only ``statutDocumentDroitsInscription`` tells. The
-    metadata of each field says more: ``dataclasses.fields(Doc1DDroitInscriptionLine)``.
+    ``nbEleves5ieme`` est la population comptée au 5/10 de l'UE, ``mtDroitsInscription``
+    le montant des droits d'inscription. ``swAppPopD1D`` est l'approbation de la
+    population par l'école, ``swAppD1D`` celle de l'administration. Une ligne à 0 avec
+    les deux approbations à faux peut être le squelette d'un document jamais écrit, ou un
+    document écrit à 0 : seul ``statutDocumentDroitsInscription`` permet de trancher. Les
+    métadonnées de chaque champ en disent plus :
+    ``dataclasses.fields(Doc1DDroitInscriptionLine)``.
     """
     coAnnEtude: str = field(metadata={"description": (
         "Année d'études, la clé de la ligne. Un str, comme au Document 2 ; le Document 1 la type en "
@@ -464,8 +467,8 @@ class Doc1DDroitInscriptionList:
 class Doc1DDroitInscriptionLineSave:
     """Ligne à modifier (Doc1DDroitInscriptionSaveLineCT).
 
-    ``nbEleves5ieme`` is writable until the population is approved,
-    ``mtDroitsInscription`` only after (error 20112 before, 1546 in the manual).
+    ``nbEleves5ieme`` s'écrit jusqu'à l'approbation de la population,
+    ``mtDroitsInscription`` seulement après (erreur 20112 avant, 1546 dans le manuel).
     """
     coAnnEtude: str = field(metadata={"description": (
         "Année d'études de la ligne à écrire, telle que lue (un str) ; une année inconnue est refusée "
@@ -491,7 +494,7 @@ class Doc1DDroitInscriptionListSave:
 
 @dataclass
 class Doc1DDroitInscriptionLineAppr:
-    """Ligne à approuver (Doc1DDroitInscriptionApprLineCT): the population as read."""
+    """Ligne à approuver (Doc1DDroitInscriptionApprLineCT) : la population telle que lue."""
     coAnnEtude: str = field(metadata={"description": (
         "Année d'études de la ligne à approuver, telle que lue."
     )})
@@ -510,13 +513,13 @@ class Doc1DDroitInscriptionListAppr:
 
     @classmethod
     def from_document(cls, document: "FormationDocument1D") -> "Doc1DDroitInscriptionListAppr":
-        """The lines of a document just read, as the approval must send them back."""
+        """Les lignes d'un document juste lu, telles que l'approbation doit les renvoyer."""
         lines = document.droitInscriptionListe.droitInscription if document.droitInscriptionListe else []
         return cls([Doc1DDroitInscriptionLineAppr(line.coAnnEtude, line.nbEleves5ieme) for line in lines])
 
 @dataclass
 class FormationDocument1D:
-    """Document 1D: population at 5/10 and enrolment fees (FormationDocument1DCT)."""
+    """Document 1D : population au 5/10 et droits d'inscription (FormationDocument1DCT)."""
     id: OrganisationId = field(metadata={"description": (
         "L'organisation, telle que la réponse l'identifie (implId compris)."
     )})
@@ -547,9 +550,9 @@ class Doc2ActiviteEnseignementLine:
     réponse, ``coEtuReg`` (année d'études Rgp, string) vient en dernier après
     les trois numéros de regroupement ``coAdmReg``/``coOrgReg``/``coBraReg`` (int).
 
-    An activity outside any regroupement has its three numbers at 0 and an empty
-    ``coEtuReg`` element, which zeep reads as ``None`` (the manual's example, and
-    TQ, 2026-11-29): ``coEtuReg`` is ``None`` there, never a string.
+    Une activité hors de tout regroupement a ses trois numéros à 0 et un élément
+    ``coEtuReg`` vide, que zeep lit ``None`` (exemple du manuel, et TQ, 2026-11-29) :
+    ``coEtuReg`` y vaut ``None``, jamais une chaîne.
     """
     coNumBranche: int = field(metadata={"description": (
         "Numéro de l'activité d'enseignement (branche) dans le dossier ; 91 à 99 sont les lignes "
@@ -582,8 +585,8 @@ class Doc2ActiviteEnseignementLine:
     coBraReg: int = field(metadata={"description": (
         "Regroupement d'activités (Rgp) : numéro d'activité ; 0 hors regroupement."
     )})
-    # Required in the answer, but empty (None) outside a regroupement: no default, so that
-    # positional construction still needs all 14 values.
+    # Requis dans la réponse, mais vide (None) hors regroupement : pas de valeur par défaut,
+    # pour que la construction positionnelle exige toujours les 14 valeurs.
     coEtuReg: Optional[str] = field(metadata={"description": (
         "Regroupement d'activités (Rgp) : année d'études. None hors regroupement, où l'élément arrive "
         "vide (toutes les activités lues sur TQ et en production, 2026-11-29) ; jamais vu rempli."
@@ -643,12 +646,12 @@ class Doc2PeriodeExtList:
 class Doc2InterventionExtLine:
     """Ligne d'intervention extérieure pour le document 2.
 
-    The sub-type (``coObjFse``, ``teSousTypeInterventionExt``), the project
-    (``coRefPro``) and the agreement number (``coCriCee``) are required elements
-    of the answer, optional in a write, and come back as empty elements, read
-    ``None``, in part of the interventions (TQ, 2026-11-29: 24 interventions,
-    each of the four empty in 4 to 10 of them). No default, so that positional
-    construction still needs every value.
+    Le sous-type (``coObjFse``, ``teSousTypeInterventionExt``), le projet
+    (``coRefPro``) et le numéro d'agrément (``coCriCee``) sont des éléments requis
+    dans la réponse, facultatifs à l'écriture, et arrivent vides, lus ``None``, dans
+    une partie des interventions (TQ, 2026-11-29 : 24 interventions, chacun des quatre
+    vide dans 4 à 10 d'entre elles). Pas de valeur par défaut, pour que la construction
+    positionnelle exige toujours chaque valeur.
     """
     coNumIex: int = field(metadata={"description": "Numéro de l'intervention dans le document."})
     coCatCol: str = field(metadata={"description": (
@@ -687,8 +690,8 @@ class Doc2InterventionExtList:
 class Doc2ActiviteEnseignementLineSave:
     """Activité d'enseignement à sauvegarder (Doc2ActiviteEnseignementLineSaveCT).
 
-    ``coCategorie``, ``teNomBranche``, ``coAnnEtude`` and ``nbPeriodeBranche`` are not part
-    of a write: this service cannot change them.
+    ``coCategorie``, ``teNomBranche``, ``coAnnEtude`` et ``nbPeriodeBranche`` ne font pas
+    partie d'une écriture : ce service ne peut pas les modifier.
     """
     coNumBranche: int = field(metadata={"description": (
         "Numéro de l'activité à écrire, tel que lu ; un numéro incorrect est refusé (2118). D'après "
@@ -903,7 +906,7 @@ class Doc3ActiviteDetail:
         "Nom de l'activité d'enseignement."
     )})
     noAnneeEtude: Optional[str] = field(default=None, metadata={"description": "Année d'études (un str)."})
-    # xs:int in FormationDocument3_v1.xsd (audit D7): zeep returns integers.
+    # xs:int dans FormationDocument3_v1.xsd (audit D7) : zeep renvoie des entiers.
     nbPeriodesDoc8: Optional[int] = field(default=None, metadata={"description": (
         "Périodes de la branche au Document 8bis : donnée de référence venant d'un autre document, en "
         "lecture seule."
@@ -1012,7 +1015,7 @@ class FormationDocument3:
 
 
 # ---------------------------------------------------------------------------
-# Modèles SEPS — RechercheEtudiants v1
+# Modèles SEPS - RechercheEtudiants v1
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -1259,7 +1262,7 @@ class Etudiant:
 
 @dataclass
 class SepsNaissanceSave:
-    """Données de naissance à envoyer (NaissanceType — date et codePays requis)."""
+    """Données de naissance à envoyer (NaissanceType : date et codePays requis)."""
     date: str = field(metadata={
         "description": (
             "Date de naissance, « AAAA-MM-JJ » ou l'année seule, « AAAA » (IncompleteDateType), un "
@@ -1290,7 +1293,7 @@ class SepsNaissanceSave:
 
 @dataclass
 class SepsAdresseSave:
-    """Adresse postale à envoyer (AdresseType — rue, codePostal, codePays requis)."""
+    """Adresse postale à envoyer (AdresseType : rue, codePostal, codePays requis)."""
     rue: str = field(metadata={
         "description": (
             "Type et nom de la voie. Requise par ce modèle, comme par le manuel 2.3 à "
@@ -1356,7 +1359,7 @@ class SepsAdresseSave:
 
 @dataclass
 class EtudiantDetailsSave:
-    """Détails d'un étudiant à envoyer (EtudiantDetailsType — tous les champs optionnels)."""
+    """Détails d'un étudiant à envoyer (EtudiantDetailsType : tous les champs optionnels)."""
     niss: Optional[str] = field(default=None, metadata={
         "description": (
             "NISS, onze chiffres, tirets facultatifs, contrôlé modulo 97 (30040) ; en mode NISS il "
@@ -1443,10 +1446,10 @@ class EtudiantDetailsSave:
 
     @classmethod
     def from_details(cls, details: EtudiantDetails) -> "EtudiantDetailsSave":
-        """A student record as read, as ``modifier_etudiant`` must send it back.
+        """Une signalétique lue, telle que ``modifier_etudiant`` doit la renvoyer.
 
-        ``modifierEtudiant`` erases every optional field left out: this keeps
-        them all. A part the record lacks stays ``None`` and is not sent.
+        ``modifierEtudiant`` efface tout champ facultatif omis : cette méthode les garde
+        tous. Une partie absente de la signalétique reste ``None`` et n'est pas envoyée.
 
         Un champ requis par ``SepsNaissanceSave`` ou ``SepsAdresseSave`` que la
         lecture rend vide (``naissance.codePays``, ``adresse.rue``, ``adresse.codePays``,
@@ -1629,7 +1632,7 @@ class SepsSanction:
 
 @dataclass
 class SepsSpecificite:
-    """Spécificités d'inscription (SpecificiteDataType — lecture)."""
+    """Spécificités d'inscription (SpecificiteDataType, lecture)."""
     regulier1: Optional[str] = field(default=None, metadata={"description": (
         "« O » si l'étudiant est régulier au 1er dixième de l'UE, « N » sinon. À l'écriture, « N » "
         "par défaut s'il est absent, « O » si l'inscription est enregistrée après la validation au "
@@ -1697,7 +1700,7 @@ class SepsSpecificite:
 
 @dataclass
 class SepsUE:
-    """Unité d'enseignement (UEType — lecture)."""
+    """Unité d'enseignement (UEType, lecture)."""
     noAdministratif: int = field(metadata={"description": (
         "Numéro administratif de l'UE, le numAdmFormation de la formation dans EPROM (entier, "
         "32767 au plus)."
@@ -1947,10 +1950,10 @@ class SepsSpecificiteSave:
 
     @classmethod
     def from_specificite(cls, specificite: SepsSpecificite) -> "SepsSpecificiteSave":
-        """The specificities as read, every field kept (both types share their fields).
+        """Les spécificités lues, tous champs gardés (les deux types ont les mêmes champs).
 
-        ``regulier3`` and ``sanction.ajournement1Session`` come back ``None``:
-        ``rechercherInscriptions`` never returns them (production, 2026-11-25).
+        ``regulier3`` et ``sanction.ajournement1Session`` reviennent à ``None`` :
+        ``rechercherInscriptions`` ne les rend jamais (production, 2026-11-25).
         """
         return cls(**{f.name: getattr(specificite, f.name) for f in fields(cls)})
 
@@ -2025,12 +2028,12 @@ class InscriptionInputDataSave:
 
     @classmethod
     def from_inscription(cls, inscription: Inscription) -> "InscriptionInputDataSave":
-        """An inscription as read, as ``modifier_inscription`` must send it back.
+        """Une inscription lue, telle que ``modifier_inscription`` doit la renvoyer.
 
-        ``modifierInscription`` erases every optional field left out: this
-        keeps every field ``rechercher_inscriptions`` returns. It cannot keep
-        ``regulier3`` nor ``sanction.ajournement1Session``, which the search
-        never returns: set them before writing if the inscription has them.
+        ``modifierInscription`` efface tout champ facultatif omis : cette méthode
+        garde chaque champ que rend ``rechercher_inscriptions``. Elle ne peut garder ni
+        ``regulier3`` ni ``sanction.ajournement1Session``, que la recherche ne rend
+        jamais : les renseigner avant d'écrire si l'inscription les porte.
 
         Un champ requis à l'envoi que la lecture rend vide (``codePostalLieuCours``
         d'un ``lieuCours`` vide, ``idImplantation``, ``dateInscription``...) reste
@@ -2058,8 +2061,8 @@ class InscriptionInputDataSave:
 # Résultats des écritures SEPS
 # ---------------------------------------------------------------------------
 
-# Codes of a successful write: 201 creation, 200 modification (or, for a student
-# registered by NISS, merge with an existing establishment record).
+# Codes d'une écriture réussie : 201 création, 200 modification (ou, pour un étudiant
+# enregistré par NISS, fusion avec une fiche établissement existante).
 _SEPS_SUCCESS_CODES = ("201", "200")
 
 

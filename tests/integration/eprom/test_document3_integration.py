@@ -1,4 +1,4 @@
-# test_document3_integration.py — integration tests against ws-tq.etnic.be.
+# test_document3_integration.py : tests d'intégration sur ws-tq.etnic.be.
 
 import logging
 
@@ -41,7 +41,7 @@ def _find_accessible_doc3():
                 try:
                     doc = svc.lire_document_3(o.id)
                 except EtnicDocumentNotAccessibleError:
-                    continue  # 20102: Doc A and Doc 2 not approved yet
+                    continue  # 20102 : Doc A et Doc 2 pas encore approuvés
                 for act in (doc.activiteListe.activite if doc.activiteListe else []):
                     enseignants = act.enseignantListe.enseignant if act.enseignantListe else []
                     if any(e.noMatEns for e in enseignants):

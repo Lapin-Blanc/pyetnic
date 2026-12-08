@@ -1,31 +1,33 @@
-"""Audit: cross-check declared EPROM Doc 1 population against real SEPS inscriptions.
+"""Audit : confronte la population déclarée au Doc 1 d'EPROM aux inscriptions réelles de SEPS.
 
-For a given établissement and school year, compare — per organisation — the
-headcount declared in the EPROM Document 1 (population, which drives funding)
-with the number of real inscriptions recorded in SEPS. Only discrepancies are
-reported.
+Pour un établissement et une année scolaire donnés, compare, organisation par
+organisation, l'effectif déclaré au Document 1 d'EPROM (la population, qui
+détermine le financement) au nombre d'inscriptions réelles enregistrées dans
+SEPS. Seules les incohérences sont signalées.
 
-Aggregate-only: this tool manipulates and prints **counters only**, never any
-nominative student data (no NISS, name, address...).
+Agrégats seulement : cet outil manipule et affiche **uniquement des compteurs**,
+jamais de donnée nominative d'étudiant (ni NISS, ni nom, ni adresse...).
 
-Strategy:
-- one bulk SEPS call retrieves every inscription, grouped by (numAdm, numOrg);
-  inscriptions whose status is excluded (cancelled, ``AN``) are dropped;
-- the Doc 1 is read per organisation, but only for organisations whose
-  population/periods document is approved (otherwise Doc 1 is not accessible).
+Stratégie :
+- un seul appel SEPS en masse récupère toutes les inscriptions, groupées par
+  (numAdm, numOrg) ; les inscriptions dont le statut est exclu (annulé, ``AN``)
+  sont écartées ;
+- le Doc 1 est lu organisation par organisation, mais seulement pour celles dont
+  le document population/périodes est approuvé (sinon le Doc 1 n'est pas
+  accessible).
 
-Discrepancy kinds:
-- ``MISMATCH``           — approved org, both sides > 0 but differ;
-- ``DECLARED_NO_SEPS``   — approved org declares a population, SEPS has none;
-- ``SEPS_NO_DECLARED``   — approved org declares 0, SEPS has inscriptions;
-- ``NOT_APPROVED``       — org not approved yet (Doc 1 unreadable) but SEPS has
-                           inscriptions: the real org status is shown;
-- ``ORPHAN_SEPS``        — SEPS inscriptions for an org absent from EPROM.
+Types d'incohérence :
+- ``MISMATCH``           - org. approuvée, deux côtés > 0 mais différents ;
+- ``DECLARED_NO_SEPS``   - org. approuvée qui déclare une population, SEPS n'en a aucune ;
+- ``SEPS_NO_DECLARED``   - org. approuvée qui déclare 0, SEPS a des inscriptions ;
+- ``NOT_APPROVED``       - org. pas encore approuvée (Doc 1 illisible) mais SEPS a
+                           des inscriptions : le statut réel de l'org. est affiché ;
+- ``ORPHAN_SEPS``        - inscriptions SEPS pour une org. absente d'EPROM.
 
-Usage:
+Utilisation :
     python examples/audit_coherence_doc1_seps.py --annee 2025-2026 [--etab 1234]
 
-Requires a production-configured ``.env`` (EPROM credentials + SEPS X509 PFX).
+Demande un ``.env`` configuré pour la production (identifiants EPROM + PFX X509 de SEPS).
 """
 
 from __future__ import annotations
@@ -44,13 +46,13 @@ SEPS_NO_DECLARED = "SEPS_NO_DECLARED"
 NOT_APPROVED = "NOT_APPROVED"
 ORPHAN_SEPS = "ORPHAN_SEPS"
 
-# SEPS inscription statuses dropped by default: ``AN`` = annulé (cancelled).
+# Statuts d'inscription SEPS écartés par défaut : ``AN`` = annulé.
 DEFAULT_EXCLUDED_STATUSES: tuple[str, ...] = ("AN",)
 
 
 @dataclass
 class Discrepancy:
-    """A single organisation where Doc 1 and SEPS head-counts disagree."""
+    """Une organisation où les effectifs du Doc 1 et de SEPS ne concordent pas."""
 
     num_adm: int
     num_org: int
@@ -68,7 +70,7 @@ class Discrepancy:
 
 @dataclass
 class AuditResult:
-    """Outcome of an audit run, including transparency counters."""
+    """Résultat d'un audit, compteurs de transparence compris."""
 
     discrepancies: list[Discrepancy]
     organisations_scanned: int
@@ -78,10 +80,10 @@ class AuditResult:
 
 
 def _doc1_headcount(org_id: object) -> int | None:
-    """Total declared head-count (H+F summed over every study-year line).
+    """Effectif total déclaré (H+F, additionnés sur toutes les lignes d'année d'études).
 
-    Returns ``None`` when the document cannot be read despite an approved status
-    (the organisation is then skipped rather than reported as a false 0).
+    Renvoie ``None`` quand le document ne peut pas être lu malgré un statut
+    approuvé (l'organisation est alors ignorée plutôt que signalée avec un faux 0).
     """
     try:
         doc1 = eprom.lire_document_1(org_id)
@@ -100,12 +102,12 @@ def audit(
     etab_id: int,
     excluded_statuses: tuple[str, ...] = DEFAULT_EXCLUDED_STATUSES,
 ) -> AuditResult:
-    """Return the organisations where Doc 1 and SEPS head-counts differ."""
+    """Renvoie les organisations où les effectifs du Doc 1 et de SEPS diffèrent."""
     year_int = int(annee_scolaire.split("-")[0])
     excluded = set(excluded_statuses)
 
-    # 1) Every SEPS inscription in a single call, grouped by (numAdm, numOrg),
-    #    dropping excluded (e.g. cancelled) statuses.
+    # 1) Toutes les inscriptions SEPS en un seul appel, groupées par (numAdm, numOrg),
+    #    sans les statuts exclus (par exemple annulé).
     seps_by_org: Counter[tuple[int, int]] = Counter()
     seps_total = 0
     seps_excluded = 0
@@ -117,7 +119,7 @@ def audit(
         if ins.ue:
             seps_by_org[(ins.ue.noAdministratif, ins.ue.noOrganisation)] += 1
 
-    # 2) EPROM organisations for the year.
+    # 2) Organisations EPROM de l'année.
     res = eprom.lister_formations(annee_scolaire=annee_scolaire)
     discrepancies: list[Discrepancy] = []
     accounted: set[tuple[int, int]] = set()
@@ -129,12 +131,12 @@ def audit(
             key = (formation.numAdmFormation, org.id.numOrganisation)
             seps_n = seps_by_org.get(key, 0)
             status = org.statutDocumentPopulationPeriodes
-            status_label = status.statut if status else "—"
+            status_label = status.statut if status else "-"
             approved = bool(status and status.statut == "Approuvé")
 
             if not approved:
-                # Doc 1 not accessible; flag only if SEPS already has inscriptions
-                # (real registrations preceding EPROM approval).
+                # Doc 1 inaccessible : signaler seulement si SEPS a déjà des inscriptions
+                # (inscriptions réelles antérieures à l'approbation dans EPROM).
                 if seps_n:
                     accounted.add(key)
                     discrepancies.append(
@@ -158,12 +160,12 @@ def audit(
                             formation.libelleFormation, doc1_n, seps_n, kind, status_label)
             )
 
-    # 3) SEPS inscriptions pointing at an organisation absent from the EPROM catalogue.
+    # 3) Inscriptions SEPS qui visent une organisation absente du catalogue EPROM.
     for key, seps_n in seps_by_org.items():
         if key not in accounted:
             discrepancies.append(
                 Discrepancy(key[0], key[1], "?",
-                            "(organisation absente du catalogue EPROM)", 0, seps_n, ORPHAN_SEPS, "—")
+                            "(organisation absente du catalogue EPROM)", 0, seps_n, ORPHAN_SEPS, "-")
             )
 
     return AuditResult(discrepancies, scanned, seps_total, seps_excluded, tuple(excluded_statuses))
@@ -171,22 +173,23 @@ def audit(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Cross-check EPROM Doc 1 population vs SEPS inscriptions (discrepancies only)."
+        description="Confronte la population du Doc 1 d'EPROM aux inscriptions SEPS (incohérences seulement)."
     )
-    parser.add_argument("--annee", default="2025-2026", help="School year, e.g. 2025-2026")
-    parser.add_argument("--etab", type=int, default=None, help="Establishment id (default: DEFAULT_ETABID from .env)")
+    parser.add_argument("--annee", default="2025-2026", help="année scolaire, par exemple 2025-2026")
+    parser.add_argument("--etab", type=int, default=None,
+                        help="identifiant de l'établissement (par défaut : DEFAULT_ETABID du .env)")
     parser.add_argument(
         "--exclure-statuts", nargs="*", metavar="STATUT",
         default=list(DEFAULT_EXCLUDED_STATUSES),
-        help="SEPS inscription statuses to ignore (default: AN = cancelled). "
-             "Pass with no value to count every status.",
+        help="statuts d'inscription SEPS à ignorer (par défaut : AN = annulé). "
+             "Sans valeur, tous les statuts sont comptés.",
     )
     args = parser.parse_args()
 
     etab = args.etab or int(Config.ETAB_ID)
     result = audit(args.annee, etab, tuple(args.exclure_statuts))
     header = f"[{args.annee} / etab {etab}]"
-    excl_codes = ",".join(result.excluded_statuses) or "—"
+    excl_codes = ",".join(result.excluded_statuses) or "-"
     seps_line = (f"  SEPS : {result.seps_total} inscriptions, "
                  f"{result.seps_excluded} exclue(s) [{excl_codes}].")
 

@@ -1,4 +1,4 @@
-"""Shared fixtures for regression tests. Mock-based, no network."""
+"""Fixtures partagées des tests de régression. Par mocks, sans réseau."""
 
 from unittest.mock import MagicMock, patch
 
@@ -9,14 +9,14 @@ from pyetnic.config import Config
 
 @pytest.fixture
 def mock_soap_call():
-    """Patch SoapClientManager.call_service for the duration of a test.
+    """Remplace SoapClientManager.call_service le temps d'un test.
 
-    Yields a MagicMock. Tests configure its return_value (or side_effect)
-    to the dict they want the SOAP layer to produce, then call the public
-    pyetnic function and assert on the returned dataclass.
+    Fournit un MagicMock. Le test règle son return_value (ou son side_effect)
+    sur le dict que la couche SOAP doit produire, appelle la fonction publique
+    de pyetnic, puis vérifie la dataclass rendue.
 
-    The patch targets the class method, so all service singletons created
-    at import time pick it up automatically.
+    Le patch vise la méthode de la classe : tous les singletons de service créés
+    à l'import la reprennent d'office.
     """
     with patch(
         "pyetnic.soap_client.SoapClientManager.call_service",
@@ -27,16 +27,17 @@ def mock_soap_call():
 
 @pytest.fixture(autouse=True)
 def block_dotenv():
-    """Keep the whole regression suite hermetic w.r.t. the developer's .env.
+    """Isole toute la suite de régression du .env du développeur.
 
-    ``Config._reset()`` clears the "dotenv loaded" flag, so the next attribute
-    access re-runs ``load_dotenv()`` and re-populates ``os.environ`` from the
-    on-disk ``.env`` — silently undoing any ``monkeypatch.delenv(...)`` a test
-    performed. That makes tests like ``test_etab_id_returns_none_when_unset``
-    pass in CI (no .env) but fail on a developer machine that has one. Patch
-    the loader to a no-op so behavior is identical everywhere. Integration
-    tests live under tests/integration/ — out of this conftest's scope — so
-    they keep reading the real .env.
+    ``Config._reset()`` efface le drapeau « dotenv chargé » : l'accès suivant à
+    un attribut relance ``load_dotenv()`` et remplit de nouveau ``os.environ``
+    depuis le ``.env`` du disque, ce qui défait sans bruit tout
+    ``monkeypatch.delenv(...)`` fait par un test. Un test comme
+    ``test_etab_id_returns_none_when_unset`` passe alors en CI (pas de .env)
+    mais échoue sur un poste de développeur qui en a un. Le chargeur est donc
+    remplacé par une fonction qui ne fait rien, pour un comportement identique
+    partout. Les tests d'intégration, sous tests/integration/, sont hors de
+    portée de ce conftest : ils lisent toujours le vrai .env.
     """
     with patch("pyetnic.config._load_dotenv_compat", lambda: None):
         yield
@@ -44,10 +45,11 @@ def block_dotenv():
 
 @pytest.fixture(autouse=True)
 def isolate_config():
-    """Each regression test starts with a clean Config state.
+    """Chaque test de régression part d'une Config propre.
 
-    Resets programmatic overrides and dotenv state, then sets a minimal
-    valid configuration so services can instantiate without touching .env.
+    Efface les surcharges faites par programme et l'état du dotenv, puis pose
+    une configuration minimale valide pour que les services s'instancient sans
+    toucher au .env.
     """
     Config._reset()
     Config.ENV = "dev"

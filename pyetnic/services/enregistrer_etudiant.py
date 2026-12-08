@@ -1,4 +1,4 @@
-"""Service SEPS — Enregistrement et modification d'étudiants."""
+"""Service SEPS - Enregistrement et modification d'étudiants."""
 
 import logging
 from typing import Optional
@@ -55,7 +55,7 @@ class EnregistrerEtudiantService:
     def _parse_modifier_response(self, result) -> ModifierEtudiantResult:
         check_seps_response(result)
         messages = seps_messages(result)
-        # modifierEtudiant names its element etudiantDetails (type EtudiantType).
+        # modifierEtudiant nomme son élément etudiantDetails (type EtudiantType).
         etudiant = seps_response(result, "etudiantDetails")
         return ModifierEtudiantResult(
             code=primary_code(messages),
@@ -120,12 +120,13 @@ class EnregistrerEtudiantService:
         cf_num: str,
         etudiant_details: EtudiantDetailsSave,
     ) -> ModifierEtudiantResult:
-        """Modify an existing student (the establishment's ``cfwbDetails`` version).
+        """Modifie un étudiant existant (la version de l'établissement, ``cfwbDetails``).
 
-        An optional field left out is **erased** by the server, and a field
-        required at creation stays required: send the complete record, as
-        read, with the changes applied (``EtudiantDetailsSave.from_details``),
-        or use :func:`mettre_a_jour_etudiant`, which does it.
+        Un champ facultatif omis est **effacé** par le serveur, et un champ
+        obligatoire à la création le reste : envoyer la fiche complète, telle
+        que lue, avec les changements appliqués
+        (``EtudiantDetailsSave.from_details``), ou employer
+        :func:`mettre_a_jour_etudiant`, qui le fait.
 
         Args:
             cf_num: Numéro CF de l'étudiant (format : [0-9]{1,10}-[0-9]{2}).
@@ -159,21 +160,21 @@ class EnregistrerEtudiantService:
         cf_num: str,
         changements: EtudiantDetailsSave,
     ) -> ModifierEtudiantResult:
-        """Modify a student, keeping every field not given.
+        """Modifie un étudiant en gardant chaque champ non fourni.
 
-        Reads the establishment's version (``cfwbDetails``) with
-        :func:`lire_etudiant`, replaces the fields of ``changements`` that are
-        not ``None`` (a nested ``adresse`` or ``naissance`` given replaces the
-        one read as a whole), and sends the complete record with
-        :func:`modifier_etudiant`. To erase a field, use
-        :func:`modifier_etudiant` with ``EtudiantDetailsSave.from_details``.
+        Lit la version de l'établissement (``cfwbDetails``) avec
+        :func:`lire_etudiant`, remplace les champs de ``changements`` qui ne sont
+        pas ``None`` (une ``adresse`` ou une ``naissance`` imbriquée fournie
+        remplace en entier celle qui a été lue), puis envoie la fiche complète
+        avec :func:`modifier_etudiant`. Pour effacer un champ, employer
+        :func:`modifier_etudiant` avec ``EtudiantDetailsSave.from_details``.
 
         Raises:
-            SepsEtudiantInconnuError: ``lire_etudiant`` finds no student.
-            ValueError: the student has no establishment version to merge into.
-            SepsAucuneModificationError: nothing changed (30443). The first
-                write of an unchanged record was accepted (200), the next ones
-                refused with 30443 (production, 2026-11-25).
+            SepsEtudiantInconnuError: ``lire_etudiant`` ne trouve aucun étudiant.
+            ValueError: l'étudiant n'a pas de version établissement où fusionner.
+            SepsAucuneModificationError: rien n'a changé (30443). La première
+                écriture d'une fiche inchangée a été acceptée (200), les
+                suivantes refusées avec 30443 (production, 2026-11-25).
         """
         etudiant = self._recherche.lire_etudiant(cf_num)
         if etudiant is None:

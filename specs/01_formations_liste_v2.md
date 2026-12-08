@@ -1,4 +1,4 @@
-# EPROM — Formations Liste v2.0
+# EPROM - Formations Liste v2.0
 
 > Spécification technique et fonctionnelle complète
 > Sources : contrat embarqué dans `pyetnic/resources/EPROM_Formations_Liste_2.0/` (WSDL `EpromFormationsListeService_external_v2.wsdl` + 10 XSD), identique au WSDL servi par la passerelle et à l'archive du catalogue SOA (relevé du 2026-11-24 ; la passerelle ne sert pas les XSD, importés en relatif) + PDF Manuel d'utilisation rev2.0 (01-05-2023, édité le 10-05-2023, 18 pages, `ETNIC_EpromFormationsListe_v2.0.0_Manuel_d_utilisation_rev2.0.pdf`) + observations datées en production et sur TQ.
@@ -354,7 +354,7 @@ contrats embarqués)
 
 > **Métadonnées de champ** : chaque champ des modèles pyetnic de ce service porte une `description`
 > en français qui résume cette spec (sens, phase d'écriture, observations datées), et `deprecated` ou
-> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Field metadata »
+> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Métadonnées de champ »
 > dans `docs/ARCHITECTURE.md`, 2026-11-29). La spec reste la référence : une description qui la
 > contredit est un défaut de la description.
 

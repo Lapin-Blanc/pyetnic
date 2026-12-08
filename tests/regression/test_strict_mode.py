@@ -30,7 +30,7 @@ from pyetnic.eprom import (
 from pyetnic.exceptions import map_etnic_error_code_to_class
 
 # ---------------------------------------------------------------------------
-# Common sample
+# Données d'exemple communes
 # ---------------------------------------------------------------------------
 
 
@@ -58,7 +58,7 @@ def _error_response(code: str, description: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Default mode: raise (since 0.3.0)
+# Mode par défaut : lever (depuis 0.3.0)
 # ---------------------------------------------------------------------------
 
 
@@ -96,7 +96,7 @@ def test_default_mode_supprimer_raises_on_failure(mock_soap_call):
 
 
 def test_strict_mode_via_context_manager(mock_soap_call):
-    """strict_errors() makes lire_organisation raise inside the block."""
+    """strict_errors() fait lever lire_organisation dans le bloc."""
     mock_soap_call.return_value = _empty_response()
     with strict_errors():
         with pytest.raises(EtnicBusinessError):
@@ -116,12 +116,12 @@ def test_strict_errors_is_a_no_op_that_nests_and_lets_exceptions_through(mock_so
 
 
 # ---------------------------------------------------------------------------
-# Specialized exception classes (error-code mapping)
+# Classes d'exception spécialisées (correspondance des codes d'erreur)
 # ---------------------------------------------------------------------------
 
 
 def test_strict_mode_raises_document_not_accessible_on_20102(mock_soap_call):
-    """ETNIC error code 20102 maps to EtnicDocumentNotAccessibleError."""
+    """Le code d'erreur ETNIC 20102 donne EtnicDocumentNotAccessibleError."""
     mock_soap_call.return_value = _error_response(
         "20102", 'Les "Doc A" et "Doc 2" doivent être approuvés pour pouvoir accéder au "Doc 3"'
     )
@@ -132,12 +132,12 @@ def test_strict_mode_raises_document_not_accessible_on_20102(mock_soap_call):
     assert exc_info.value.code == "20102"
     assert "approuvés" in (exc_info.value.description or "")
     assert exc_info.value.request_id == "req-abc-123"
-    # Also catchable as the parent class.
+    # Attrapable aussi par la classe parente.
     assert isinstance(exc_info.value, EtnicBusinessError)
 
 
 def test_strict_mode_raises_not_found_on_00009(mock_soap_call):
-    """ETNIC error code 00009 maps to EtnicNotFoundError."""
+    """Le code d'erreur ETNIC 00009 donne EtnicNotFoundError."""
     mock_soap_call.return_value = _error_response("00009", "Aucun enregistrement")
     with strict_errors():
         with pytest.raises(EtnicNotFoundError) as exc_info:
@@ -147,21 +147,21 @@ def test_strict_mode_raises_not_found_on_00009(mock_soap_call):
 
 
 # ---------------------------------------------------------------------------
-# Full catalogue routing (map_etnic_error_code_to_class)
+# Aiguillage de tout le catalogue (map_etnic_error_code_to_class)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
     "code,expected",
     [
-        # Discrete codes
+        # Codes isolés
         ("00009", EtnicNotFoundError),
         ("20102", EtnicDocumentNotAccessibleError),
-        ("20101", EtnicDocumentNotAccessibleError),  # Doc A not approved (Documents 1, 1D)
-        ("20103", EtnicDocumentNotAccessibleError),  # Doc 1 population not validated (Document 2)
-        ("20112", EtnicDocumentNotAccessibleError),  # Doc 1D fee before the population is approved
-        ("1546", EtnicDocumentNotAccessibleError),  # the same, as the Doc 1D manual numbers it
-        ("20104", EtnicConcurrencyError),  # approval with values that differ from the stored ones
+        ("20101", EtnicDocumentNotAccessibleError),  # Doc A non approuvé (Documents 1, 1D)
+        ("20103", EtnicDocumentNotAccessibleError),  # population du Doc 1 non validée (Document 2)
+        ("20112", EtnicDocumentNotAccessibleError),  # Doc 1D : droits d'inscription avant l'approbation de la population
+        ("1546", EtnicDocumentNotAccessibleError),  # le même, sous le numéro que lui donne le manuel du Doc 1D
+        ("20104", EtnicConcurrencyError),  # approbation avec des valeurs qui diffèrent de celles enregistrées
         ("30003", EtnicDocumentNotAccessibleError),
         ("30006", EtnicDocumentNotAccessibleError),
         ("1530", EtnicAlreadyApprovedError),
@@ -169,25 +169,25 @@ def test_strict_mode_raises_not_found_on_00009(mock_soap_call):
         ("00011", EtnicConcurrencyError),
         ("30001", EtnicValidationError),
         ("30002", EtnicValidationError),
-        ("30004", EtnicValidationError),  # the 2026-06-01 masked-symptom code
+        ("30004", EtnicValidationError),  # le code du symptôme masqué du 2026-06-01
         ("30005", EtnicValidationError),
         ("30007", EtnicValidationError),
         ("30008", EtnicValidationError),
         ("30009", EtnicValidationError),
-        ("30010", EtnicValidationError),  # BESAeSI before 2026-2027 (Organisation v8)
+        ("30010", EtnicValidationError),  # BESAeSI avant 2026-2027 (Organisation v8)
         ("20005", EtnicValidationError),
         ("20016", EtnicValidationError),
         ("20038", EtnicValidationError),
-        ("20042", EtnicValidationError),  # BESAeSI switch (Organisation v8)
-        ("20041", EtnicValidationError),  # Doc 2: sub-type imposed by the type (rev 1.4)
+        ("20042", EtnicValidationError),  # switch BESAeSI (Organisation v8)
+        ("20041", EtnicValidationError),  # Doc 2 : sous-type imposé par le type (rév. 1.4)
         ("1113", EtnicValidationError),
         ("1114", EtnicValidationError),
         ("2106", EtnicValidationError),
         ("2118", EtnicValidationError),
-        ("1574", EtnicValidationError),  # Doc 3: attributions above the periods organised
-        ("20108", EtnicValidationError),  # Doc 3: staff number unknown to EPROM
-        ("20110", EtnicValidationError),  # Doc 3: status incorrect
-        # Numeric ranges
+        ("1574", EtnicValidationError),  # Doc 3 : attributions au-delà des périodes organisées
+        ("20108", EtnicValidationError),  # Doc 3 : matricule inconnu d'EPROM
+        ("20110", EtnicValidationError),  # Doc 3 : statut incorrect
+        # Plages numériques
         ("4004", EtnicValidationError),
         ("4012", EtnicValidationError),
         ("1527", EtnicValidationError),
@@ -195,7 +195,7 @@ def test_strict_mode_raises_not_found_on_00009(mock_soap_call):
         ("20020", EtnicValidationError),
         ("30016", EtnicValidationError),
         ("30017", EtnicValidationError),
-        # Unmapped / not client-fixable → base class
+        # Sans correspondance, ou non corrigeable par l'appelant → classe de base
         ("00025", EtnicBusinessError),
         ("00999", EtnicBusinessError),
         ("99999", EtnicBusinessError),
@@ -217,7 +217,7 @@ def test_code_1545_depends_on_the_service(service, expected):
 
 
 def test_document2_refusal_1545_is_a_validation_error(mock_soap_call):
-    """The Document 2 service passes its name, so 1545 reads as a validation error there."""
+    """Le service du Document 2 passe son nom : 1545 s'y lit donc comme une erreur de validation."""
     mock_soap_call.return_value = {
         "header": {"requestId": "r"},
         "body": {"success": False, "response": None, "messages": {"error": [
@@ -229,12 +229,12 @@ def test_document2_refusal_1545_is_a_validation_error(mock_soap_call):
 
 
 def test_map_handles_non_numeric_code():
-    """A non-numeric, unknown code must not raise — falls back to base."""
+    """Un code inconnu non numérique ne doit pas lever : il retombe sur la classe de base."""
     assert map_etnic_error_code_to_class("ABC") is EtnicBusinessError
 
 
 def test_strict_mode_raises_validation_on_30004(mock_soap_call):
-    """ETNIC code 30004 must raise EtnicValidationError, not a generic error."""
+    """Le code ETNIC 30004 doit lever EtnicValidationError, pas une erreur générique."""
     mock_soap_call.return_value = _error_response(
         "30004", "Le type d'intervention extérieure est incorrect"
     )
@@ -245,9 +245,9 @@ def test_strict_mode_raises_validation_on_30004(mock_soap_call):
 
 
 def test_strict_mode_surfaces_real_etnic_message(mock_soap_call):
-    """str(exc) must carry the real ETNIC code + description, not the generic
-    "response was empty or success=False" placeholder (the 2026-06-01 masking
-    bug)."""
+    """str(exc) doit porter le vrai code ETNIC et sa description, pas le texte
+    générique « response was empty or success=False » (le bogue de masquage du
+    2026-06-01)."""
     mock_soap_call.return_value = _error_response(
         "30004", "Le type d'intervention extérieure est incorrect"
     )
@@ -258,7 +258,7 @@ def test_strict_mode_surfaces_real_etnic_message(mock_soap_call):
     assert "30004" in message
     assert "Le type d'intervention extérieure est incorrect" in message
     assert "empty or success=False" not in message
-    # The description attribute must always be populated when ETNIC provided one.
+    # L'attribut description doit toujours être rempli quand ETNIC en a fourni une.
     assert exc_info.value.description == "Le type d'intervention extérieure est incorrect"
 
 
@@ -277,7 +277,7 @@ def test_strict_mode_raises_concurrency_on_00011(mock_soap_call):
 
 
 def test_strict_mode_unknown_code_raises_generic_business_error(mock_soap_call):
-    """Unknown codes fall back to plain EtnicBusinessError."""
+    """Un code inconnu retombe sur EtnicBusinessError tout court."""
     mock_soap_call.return_value = _error_response("99999", "Erreur inconnue")
     with strict_errors():
         with pytest.raises(EtnicBusinessError) as exc_info:
@@ -288,7 +288,7 @@ def test_strict_mode_unknown_code_raises_generic_business_error(mock_soap_call):
 
 
 def test_strict_mode_document2_raises(mock_soap_call):
-    """All EPROM _parse_*_response helpers participate in strict mode."""
+    """Toutes les aides _parse_*_response d'EPROM participent au mode strict."""
     mock_soap_call.return_value = _empty_response()
     with strict_errors():
         with pytest.raises(EtnicBusinessError):
@@ -296,7 +296,7 @@ def test_strict_mode_document2_raises(mock_soap_call):
 
 
 def test_strict_mode_supprimer_raises_on_failure(mock_soap_call):
-    """supprimer_organisation raises in strict mode on server refusal."""
+    """supprimer_organisation lève en mode strict quand le serveur refuse."""
     mock_soap_call.return_value = _error_response("00009", "Organisation inconnue")
     with strict_errors():
         with pytest.raises(EtnicNotFoundError):
@@ -304,12 +304,12 @@ def test_strict_mode_supprimer_raises_on_failure(mock_soap_call):
 
 
 # ---------------------------------------------------------------------------
-# lister_formations raises on a refusal
+# lister_formations lève sur un refus
 # ---------------------------------------------------------------------------
 
 
 def test_strict_mode_lister_formations_raises_on_error(mock_soap_call):
-    """lister_formations raises EtnicBusinessError in strict mode on success=False."""
+    """lister_formations lève EtnicBusinessError en mode strict sur success=False."""
     mock_soap_call.return_value = {
         "body": {
             "success": False,
@@ -335,12 +335,12 @@ def test_default_mode_lister_formations_raises(mock_soap_call):
 
 
 # ---------------------------------------------------------------------------
-# Transport errors propagate
+# Les erreurs de transport se propagent
 # ---------------------------------------------------------------------------
 
 
 def test_strict_mode_transport_error_propagates(mock_soap_call):
-    """An EtnicTransportError propagates as-is."""
+    """Une EtnicTransportError se propage telle quelle."""
     mock_soap_call.side_effect = EtnicTransportError("network down")
     with pytest.raises(EtnicTransportError):
         lire_organisation(SAMPLE_ORG_ID)

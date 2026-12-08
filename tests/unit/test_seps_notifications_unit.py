@@ -1,8 +1,8 @@
-"""SEPS Notifications service (issue #23).
+"""Service SEPS Notifications (issue #23).
 
-Answers follow the manual "Notifications 2.3" and what production answered on
-2026-11-24 (codes 04, 05, 06 and 08, the last without description).
-Identifiers are fictitious.
+Les réponses suivent le manuel « Notifications 2.3 » et ce que la production a
+répondu le 2026-11-24 (codes 04, 05, 06 et 08, le dernier sans description).
+Les identifiants sont fictifs.
 """
 
 from __future__ import annotations

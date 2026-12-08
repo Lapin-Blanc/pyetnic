@@ -1,336 +1,338 @@
-# Public API Surface
+# Surface de l'API publique
 
-> **Status**: Authoritative reference for `BACKWARDS_COMPAT.md`
-> **Last reviewed**: 2026-12-08 for 1.0.0, every construction API promoted to stable and the deprecated names removed (#53); 2026-12-07, names and signatures of the construction APIs before their promotion (#53); 2026-11-25 for 0.3.0b3 (#50 to #53; SEPS writers called in production); 2026-11-24 for 0.3.0b1 (EPROM: #32 to #36; SEPS read functions: #24); first classification at Sprint 0
+> **Statut** : référence qui fait foi pour `BACKWARDS_COMPAT.md`
+> **Dernière relecture** : 2026-12-08 pour 1.0.0, toutes les API en construction promues stables et les noms dépréciés retirés (#53) ; 2026-12-07, noms et signatures des API en construction avant leur promotion (#53) ; 2026-11-25 pour 0.3.0b3 (#50 à #53 ; fonctions d'écriture SEPS appelées en production) ; 2026-11-24 pour 0.3.0b1 (EPROM : #32 à #36 ; fonctions de lecture SEPS : #24) ; première classification au Sprint 0
 
-This document enumerates every symbol exported from `pyetnic` and classifies it as either **stable** (subject to the backwards compatibility rules) or **construction** (free to evolve).
+Ce document énumère chaque symbole exporté par `pyetnic` et le classe soit **stable** (soumis aux règles de compatibilité), soit **en construction** (libre d'évoluer).
 
-**Since 1.0.0 every symbol listed here is stable** (#53). Up to 0.3, a symbol was stable once used in production by the author's scripts or a known consumer, construction otherwise; 1.0 promoted every construction API, each exercised against the live service first, and removed the deprecated names (`permissive_errors`, `Config.RAISE_ON_ERROR`, `SoapError`, `TYPES_INTERVENTION_EXTERIEURE`). A symbol added in a 1.x release may enter as **construction**, marked so here, and changes freely until a later minor release promotes it.
-
----
-
-## `pyetnic.eprom` — EPROM namespace
-
-### Stable — Functions
-
-| Symbol | Notes |
-|---|---|
-| `lister_formations` | Used in production scripts |
-| `lister_formations_organisables` | Used in production scripts |
-| `lire_organisation` | Used in production scripts |
-| `creer_organisation` | Used in production scripts |
-| `modifier_organisation` | Used in production scripts |
-| `supprimer_organisation` | Used in production scripts |
-| `lire_document_1` | Used in production scripts |
-| `modifier_document_1` | Used in production scripts |
-| `approuver_document_1` | Used in production scripts. `population_liste` required since 0.3.0 (#34): the server refused every call without it (20104) |
-| `lire_document_2` | Used in production scripts |
-| `modifier_document_2` | Used in production scripts |
-| `lire_document_3` | Used in production scripts |
-| `modifier_document_3` | Used in production scripts |
-
-### Stable — Dataclasses
-
-| Symbol | Notes |
-|---|---|
-| `OrganisationId` | Constructed by callers |
-| `Organisation` | Returned by `lire_organisation`, `creer_organisation`, `modifier_organisation`. Gained `BESAeSI` (last field) in 0.3.0, Organisation v8 |
-| `OrganisationApercu` | Returned by `lister_formations` |
-| `Formation` | Returned by `lister_formations` |
-| `FormationsListeResult` | Returned by `lister_formations*` |
-| `StatutDocument` | Nested in `OrganisationApercu` |
-| `Doc1PopulationLine` | Nested in `FormationDocument1` (read) |
-| `Doc1PopulationList` | Nested in `FormationDocument1` (read) |
-| `Doc1PopulationLineSave` | Constructed by callers for `modifier_document_1` |
-| `Doc1PopulationListSave` | Constructed by callers |
-| `FormationDocument1` | Returned by `lire_document_1`, `modifier_document_1`, `approuver_document_1` |
-| `Doc2ActiviteEnseignementLine` | Read model |
-| `Doc2ActiviteEnseignementList` | Read model |
-| `Doc2ActiviteEnseignementDetail` | Read model |
-| `Doc2PeriodeExtLine` | Read model |
-| `Doc2PeriodeExtList` | Read model |
-| `Doc2InterventionExtLine` | Read model |
-| `Doc2InterventionExtList` | Read model |
-| `Doc2ActiviteEnseignementLineSave` | Constructed by callers |
-| `Doc2ActiviteEnseignementListSave` | Constructed by callers |
-| `Doc2PeriodeExtLineSave` | Constructed by callers |
-| `Doc2PeriodeExtListSave` | Constructed by callers |
-| `Doc2InterventionExtLineSave` | Constructed by callers |
-| `Doc2InterventionExtListSave` | Constructed by callers |
-| `FormationDocument2` | Returned by `lire_document_2`, `modifier_document_2` |
-| `Doc3EnseignantDetail` | Read model |
-| `Doc3EnseignantList` | Read model |
-| `Doc3ActiviteDetail` | Read model |
-| `Doc3ActiviteListe` | Read model |
-| `Doc3EnseignantDetailSave` | Constructed by callers |
-| `Doc3EnseignantListSave` | Constructed by callers |
-| `Doc3ActiviteDetailSave` | Constructed by callers |
-| `Doc3ActiviteListeSave` | Constructed by callers |
-| `FormationDocument3` | Returned by `lire_document_3`, `modifier_document_3` |
-
-### Stable - Writer helpers (#34, promoted in 1.0)
-
-| Symbol | Notes |
-|---|---|
-| `ajouter_attributions_document_3` | Reads Doc 3, then writes the branches given with their current lines plus the new ones |
-| `Doc1PopulationListSave.from_document` | Classmethod: the population of a Doc 1 read, for `approuver_document_1` |
-
-### Stable - Document 1D (droits d'inscription, #33, promoted in 1.0)
-
-| Symbol | Notes |
-|---|---|
-| `lire_document_1d`, `modifier_document_1d`, `approuver_document_1d` | Functions, new in 0.3.0 |
-| `FormationDocument1D`, `Doc1DDroitInscriptionLine`, `Doc1DDroitInscriptionList` | Read models |
-| `Doc1DDroitInscriptionLineSave`, `Doc1DDroitInscriptionListSave` | Write models (`modifier_document_1d`) |
-| `Doc1DDroitInscriptionLineAppr`, `Doc1DDroitInscriptionListAppr` | Approval models; `Doc1DDroitInscriptionListAppr.from_document` |
-
-### Stable - Field metadata (every EPROM model, promoted in 1.0; SEPS models since #63)
-
-| Symbol | Notes |
-|---|---|
-| `dataclasses.fields(Model)[i].metadata` of the 41 dataclasses above, and of the 30 of `pyetnic.seps` | `description` on every field, `deprecated: True` and `personal_data: True` where they apply (`docs/ARCHITECTURE.md`, "Field metadata"). The three keys are stable; the texts follow the specs and may change at any version (`docs/BACKWARDS_COMPAT.md`, "Message texts") |
-
-### Stable — Nomenclatures (Enums)
-
-All use `(str, Enum)` base — members compare equal to their raw string value.
-
-| Symbol | Notes |
-|---|---|
-| `TypeInterventionExterieure` | Intervention types for organisations (14 codes, `G` added in 0.3.0). Exported from `pyetnic.eprom`. |
-| `CodeAdmission` | Admission codes. Exported from `pyetnic.eprom` and `pyetnic.seps`. |
-| `CodeSanction` | Sanction codes. Exported from `pyetnic.eprom` and `pyetnic.seps`. `ECHEC` (`EH`) since 1.0; `EN_HORAIRE`, its former name, is a deprecated alias that warns, removed in 2.0. |
-| `MotifAbandon` | Abandon reasons. Exported from `pyetnic.eprom` and `pyetnic.seps`. `MISE_A_L_EMPLOI` (`MEM`) and `FORCE_MAJEURE` (`FMJ`) since 1.0; `MEMOIRE` and `FORMATION_JEUNES`, their former names, are deprecated aliases that warn, removed in 2.0. |
-| `DureeInoccupation` | Inoccupation duration codes, named by the lower bound of their range. Exported from `pyetnic.eprom` and `pyetnic.seps`. `MOINS_DE_SIX_MOIS`, alias of `ZERO` (`C00`), since 1.0. |
-| `SituationMenage` | Household situation codes. Exported from `pyetnic.eprom` and `pyetnic.seps`. |
-| `CodeStatut` | Inscription status (DE/AN). Exported from `pyetnic.seps`. |
-| `Indicateur` | Boolean indicator (O/N). Exported from `pyetnic.seps`. |
-| `IndicateurX` | Ternary indicator (O/N/X). Exported from `pyetnic.seps`. |
-| `MotifExemption` | DI exemption reasons (C01-C07). Exported from `pyetnic.seps`. |
-| `MotifExemptionSpec` | DIS exemption reasons (C01-C13, non-EEC). Exported from `pyetnic.seps`. |
-| `TypeEnseignement` | Education type (9 codes). Exported from `pyetnic.seps`. |
-| `TitreDelivre` | Delivered titles (23 codes). Exported from `pyetnic.seps`. |
-| `Equivalence` | Foreign-title equivalence (C01-C04). Exported from `pyetnic.seps`. |
-| `ValorisationAcquis` | Prior-learning valorisation at admission. Exported from `pyetnic.seps`. |
-| `ValorisationAcquisSanction` | Prior-learning valorisation at sanction. Exported from `pyetnic.seps`. |
-| `StatutFinFormation` | End-of-training status (C01-C06, FSE). Exported from `pyetnic.seps`. |
-| `CodeNiveau` | UE level code (SI/SS/SC/SL). Exported from `pyetnic.seps`. |
-| `Sexe` | Student sex (M/F/X), `SexeType`. Exported from `pyetnic.seps` (#50). |
-| `ModeEnregistrement` | `enregistrer_etudiant` mode (NISS/DETAILS). Exported from `pyetnic.seps` (#50). |
-
-All SEPS inscription enums are pinned against `inscription_v1.xsd`; `Sexe` against
-`etudiantDetails_v1.xsd` and `ModeEnregistrement` against the EnregistrerEtudiant messages
-XSD. A member may be passed wherever its code is expected: it goes on the wire as its value
-(up to 0.3.0b2, zeep wrote `str(member)`, the member's name).
-
-### Stable — Exceptions
-
-| Symbol | Notes |
-|---|---|
-| `EtnicError` | Base class, catch to handle any pyetnic error |
-| `EtnicTransportError` | Network/SOAP-level failures |
-| `EtnicResponseError` | New (#52): a response value that does not match its type in the contract (`values`, `response`, `request_id`); zeep would have read it `None` |
-| `EtnicBusinessError` | Server-side refusals (`success=False`) |
-| `EtnicDocumentNotAccessibleError` | Document not yet reachable in the workflow (e.g. error 20102) |
-| `EtnicNotFoundError` | Resource not found (e.g. error 00009) |
-| `EtnicValidationError` | Input rejected by validation (most `20xxx`/`30xxx` codes, `4004`-`4012`, …) |
-| `EtnicAlreadyApprovedError` | Document already approved: by the administration (1530) or, for Documents 1 and 1D, by the school (1545) |
-| `EtnicConcurrencyError` | Record modified since read (00011), or an approval sent with values that differ from the stored ones (20104): re-read and retry |
-
-Every EPROM function raises on a refusal since 1.0: a function returns its model or raises, never
-`None` (their return types lost their `Optional`), and `supprimer_organisation` returns `True`.
-`lister_formations*` return a `FormationsListeResult` whose `success` is always true.
+**Depuis 1.0.0, chaque symbole listé ici est stable** (#53). Jusqu'à 0.3, un symbole était stable dès qu'il servait en production dans les scripts de l'auteur ou chez un consommateur connu, en construction sinon ; 1.0 a promu toutes les API en construction, chacune exercée d'abord contre le service réel, et retiré les noms dépréciés (`permissive_errors`, `Config.RAISE_ON_ERROR`, `SoapError`, `TYPES_INTERVENTION_EXTERIEURE`). Un symbole ajouté dans une version 1.x peut entrer **en construction**, marqué comme tel ici, et change librement jusqu'à ce qu'une version mineure ultérieure le promeuve.
 
 ---
 
-## `pyetnic.seps` — SEPS namespace
+## `pyetnic.eprom` - espace de noms EPROM
 
-### Stable — Functions (read only)
+### Stable - Fonctions
 
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `lire_etudiant` | Used or planned for use in reading student records |
-| `rechercher_etudiants` | Used for searches |
-| `rechercher_inscriptions` | Promoted from construction (#24): used in production by a consuming application. Returns `[]` on 30102 / 30103 |
+| `lister_formations` | Utilisée dans des scripts de production |
+| `lister_formations_organisables` | Utilisée dans des scripts de production |
+| `lire_organisation` | Utilisée dans des scripts de production |
+| `creer_organisation` | Utilisée dans des scripts de production |
+| `modifier_organisation` | Utilisée dans des scripts de production |
+| `supprimer_organisation` | Utilisée dans des scripts de production |
+| `lire_document_1` | Utilisée dans des scripts de production |
+| `modifier_document_1` | Utilisée dans des scripts de production |
+| `approuver_document_1` | Utilisée dans des scripts de production. `population_liste` obligatoire depuis 0.3.0 (#34) : le serveur refusait tout appel sans elle (20104) |
+| `lire_document_2` | Utilisée dans des scripts de production |
+| `modifier_document_2` | Utilisée dans des scripts de production |
+| `lire_document_3` | Utilisée dans des scripts de production |
+| `modifier_document_3` | Utilisée dans des scripts de production |
 
-### Stable — Exceptions
+### Stable - Dataclasses
 
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `SepsEtnicError` | Base class, may be caught by callers |
-| `SepsAuthError` | Subclass, may be caught |
-| `NissMutationError` | Subclass with `ancien_niss`/`nouveau_niss` attrs, may be caught and inspected |
-| `TropDeResultatsError` | Subclass, may be caught |
+| `OrganisationId` | Construit par les appelants |
+| `Organisation` | Rendu par `lire_organisation`, `creer_organisation`, `modifier_organisation`. A gagné `BESAeSI` (dernier champ) en 0.3.0, Organisation v8 |
+| `OrganisationApercu` | Rendu par `lister_formations` |
+| `Formation` | Rendu par `lister_formations` |
+| `FormationsListeResult` | Rendu par `lister_formations*` |
+| `StatutDocument` | Imbriqué dans `OrganisationApercu` |
+| `Doc1PopulationLine` | Imbriqué dans `FormationDocument1` (lecture) |
+| `Doc1PopulationList` | Imbriqué dans `FormationDocument1` (lecture) |
+| `Doc1PopulationLineSave` | Construit par les appelants pour `modifier_document_1` |
+| `Doc1PopulationListSave` | Construit par les appelants |
+| `FormationDocument1` | Rendu par `lire_document_1`, `modifier_document_1`, `approuver_document_1` |
+| `Doc2ActiviteEnseignementLine` | Modèle de lecture |
+| `Doc2ActiviteEnseignementList` | Modèle de lecture |
+| `Doc2ActiviteEnseignementDetail` | Modèle de lecture |
+| `Doc2PeriodeExtLine` | Modèle de lecture |
+| `Doc2PeriodeExtList` | Modèle de lecture |
+| `Doc2InterventionExtLine` | Modèle de lecture |
+| `Doc2InterventionExtList` | Modèle de lecture |
+| `Doc2ActiviteEnseignementLineSave` | Construit par les appelants |
+| `Doc2ActiviteEnseignementListSave` | Construit par les appelants |
+| `Doc2PeriodeExtLineSave` | Construit par les appelants |
+| `Doc2PeriodeExtListSave` | Construit par les appelants |
+| `Doc2InterventionExtLineSave` | Construit par les appelants |
+| `Doc2InterventionExtListSave` | Construit par les appelants |
+| `FormationDocument2` | Rendu par `lire_document_2`, `modifier_document_2` |
+| `Doc3EnseignantDetail` | Modèle de lecture |
+| `Doc3EnseignantList` | Modèle de lecture |
+| `Doc3ActiviteDetail` | Modèle de lecture |
+| `Doc3ActiviteListe` | Modèle de lecture |
+| `Doc3EnseignantDetailSave` | Construit par les appelants |
+| `Doc3EnseignantListSave` | Construit par les appelants |
+| `Doc3ActiviteDetailSave` | Construit par les appelants |
+| `Doc3ActiviteListeSave` | Construit par les appelants |
+| `FormationDocument3` | Rendu par `lire_document_3`, `modifier_document_3` |
 
-`SepsEtnicError` derives from `EtnicBusinessError` (#20): `except EtnicBusinessError` catches SEPS
-refusals too. Every SEPS operation raises on `success=false`, whether the code comes as an error or
-as a warning.
+### Stable - Aides d'écriture (#34, promu en 1.0)
 
-### Stable - Exceptions (#20, promoted in 1.0)
-
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `SepsValidationError` | BAD_REQUEST codes; also an `EtnicValidationError` |
-| `SepsNotFoundError` | NOT_FOUND codes on writes; also an `EtnicNotFoundError` |
+| `ajouter_attributions_document_3` | Lit le Doc 3, puis écrit les branches données avec leurs lignes actuelles suivies des nouvelles |
+| `Doc1PopulationListSave.from_document` | Méthode de classe : la population d'un Doc 1 lu, pour `approuver_document_1` |
+
+### Stable - Document 1D (droits d'inscription, #33, promu en 1.0)
+
+| Symbole | Notes |
+|---|---|
+| `lire_document_1d`, `modifier_document_1d`, `approuver_document_1d` | Fonctions, nouvelles en 0.3.0 |
+| `FormationDocument1D`, `Doc1DDroitInscriptionLine`, `Doc1DDroitInscriptionList` | Modèles de lecture |
+| `Doc1DDroitInscriptionLineSave`, `Doc1DDroitInscriptionListSave` | Modèles d'écriture (`modifier_document_1d`) |
+| `Doc1DDroitInscriptionLineAppr`, `Doc1DDroitInscriptionListAppr` | Modèles d'approbation ; `Doc1DDroitInscriptionListAppr.from_document` |
+
+### Stable - Métadonnées de champ (chaque modèle EPROM, promu en 1.0 ; modèles SEPS depuis #63)
+
+| Symbole | Notes |
+|---|---|
+| `dataclasses.fields(Model)[i].metadata` des 41 dataclasses ci-dessus, et des 30 de `pyetnic.seps` | `description` sur chaque champ, `deprecated: True` et `personal_data: True` là où ils s'appliquent (`docs/ARCHITECTURE.md`, « Métadonnées de champ »). Les trois clés sont stables ; les textes suivent les specs et peuvent changer à toute version (`docs/BACKWARDS_COMPAT.md`, « Textes des messages ») |
+
+### Stable - Nomenclatures (énumérations)
+
+Toutes ont pour base `(str, Enum)` : un membre est égal à sa valeur brute (la chaîne).
+
+| Symbole | Notes |
+|---|---|
+| `TypeInterventionExterieure` | Types d'intervention des organisations (14 codes, `G` ajouté en 0.3.0). Exporté par `pyetnic.eprom`. |
+| `CodeAdmission` | Codes d'admission. Exporté par `pyetnic.eprom` et `pyetnic.seps`. |
+| `CodeSanction` | Codes de sanction. Exporté par `pyetnic.eprom` et `pyetnic.seps`. `ECHEC` (`EH`) depuis 1.0 ; `EN_HORAIRE`, son ancien nom, est un alias déprécié qui avertit, retiré en 2.0. |
+| `MotifAbandon` | Motifs d'abandon. Exporté par `pyetnic.eprom` et `pyetnic.seps`. `MISE_A_L_EMPLOI` (`MEM`) et `FORCE_MAJEURE` (`FMJ`) depuis 1.0 ; `MEMOIRE` et `FORMATION_JEUNES`, leurs anciens noms, sont des alias dépréciés qui avertissent, retirés en 2.0. |
+| `DureeInoccupation` | Codes de durée d'inoccupation, nommés d'après la borne basse de leur tranche. Exporté par `pyetnic.eprom` et `pyetnic.seps`. `MOINS_DE_SIX_MOIS`, alias de `ZERO` (`C00`), depuis 1.0. |
+| `SituationMenage` | Codes de situation du ménage. Exporté par `pyetnic.eprom` et `pyetnic.seps`. |
+| `CodeStatut` | Statut de l'inscription (DE/AN). Exporté par `pyetnic.seps`. |
+| `Indicateur` | Indicateur booléen (O/N). Exporté par `pyetnic.seps`. |
+| `IndicateurX` | Indicateur ternaire (O/N/X). Exporté par `pyetnic.seps`. |
+| `MotifExemption` | Motifs d'exemption du DI (C01-C07). Exporté par `pyetnic.seps`. |
+| `MotifExemptionSpec` | Motifs d'exemption du DIS (C01-C13, hors CEE). Exporté par `pyetnic.seps`. |
+| `TypeEnseignement` | Type d'enseignement (9 codes). Exporté par `pyetnic.seps`. |
+| `TitreDelivre` | Titres délivrés (23 codes). Exporté par `pyetnic.seps`. |
+| `Equivalence` | Équivalence d'un titre étranger (C01-C04). Exporté par `pyetnic.seps`. |
+| `ValorisationAcquis` | Valorisation des acquis à l'admission. Exporté par `pyetnic.seps`. |
+| `ValorisationAcquisSanction` | Valorisation des acquis à la sanction. Exporté par `pyetnic.seps`. |
+| `StatutFinFormation` | Statut de fin de formation (C01-C06, FSE). Exporté par `pyetnic.seps`. |
+| `CodeNiveau` | Code de niveau de l'UE (SI/SS/SC/SL). Exporté par `pyetnic.seps`. |
+| `Sexe` | Sexe de l'étudiant (M/F/X), `SexeType`. Exporté par `pyetnic.seps` (#50). |
+| `ModeEnregistrement` | Mode d'`enregistrer_etudiant` (NISS/DETAILS). Exporté par `pyetnic.seps` (#50). |
+
+Toutes les énumérations SEPS des inscriptions sont vérifiées contre `inscription_v1.xsd` ;
+`Sexe` contre `etudiantDetails_v1.xsd` et `ModeEnregistrement` contre le XSD des messages
+d'EnregistrerEtudiant. Un membre peut être passé partout où son code est attendu : il est
+envoyé sous sa valeur (jusqu'à 0.3.0b2, zeep écrivait `str(member)`, le nom du membre).
+
+### Stable - Exceptions
+
+| Symbole | Notes |
+|---|---|
+| `EtnicError` | Classe de base : l'attraper traite toute erreur de pyetnic |
+| `EtnicTransportError` | Échecs au niveau du réseau ou de SOAP |
+| `EtnicResponseError` | Nouvelle (#52) : une valeur de réponse qui ne correspond pas à son type dans le contrat (`values`, `response`, `request_id`) ; zeep l'aurait lue `None` |
+| `EtnicBusinessError` | Refus du serveur (`success=False`) |
+| `EtnicDocumentNotAccessibleError` | Document pas encore accessible dans le workflow (par exemple erreur 20102) |
+| `EtnicNotFoundError` | Ressource introuvable (par exemple erreur 00009) |
+| `EtnicValidationError` | Entrée refusée par la validation (la plupart des codes `20xxx`/`30xxx`, `4004`-`4012`, …) |
+| `EtnicAlreadyApprovedError` | Document déjà approuvé : par l'administration (1530) ou, pour les Documents 1 et 1D, par l'école (1545) |
+| `EtnicConcurrencyError` | Enregistrement modifié depuis la lecture (00011), ou approbation envoyée avec des valeurs qui diffèrent de celles enregistrées (20104) : relire et réessayer |
+
+Depuis 1.0, toute fonction EPROM lève sur un refus : une fonction rend son modèle ou lève,
+jamais `None` (leurs types de retour ont perdu leur `Optional`), et `supprimer_organisation`
+rend `True`. Les `lister_formations*` rendent un `FormationsListeResult` dont `success` est
+toujours vrai.
+
+---
+
+## `pyetnic.seps` - espace de noms SEPS
+
+### Stable - Fonctions (lecture seule)
+
+| Symbole | Notes |
+|---|---|
+| `lire_etudiant` | Utilisée, ou prévue, pour lire les fiches d'étudiants |
+| `rechercher_etudiants` | Utilisée pour les recherches |
+| `rechercher_inscriptions` | Promue de construction (#24) : utilisée en production par une application cliente. Rend `[]` sur 30102 / 30103 |
+
+### Stable - Exceptions
+
+| Symbole | Notes |
+|---|---|
+| `SepsEtnicError` | Classe de base, peut être attrapée par les appelants |
+| `SepsAuthError` | Sous-classe, peut être attrapée |
+| `NissMutationError` | Sous-classe avec les attributs `ancien_niss`/`nouveau_niss`, peut être attrapée et inspectée |
+| `TropDeResultatsError` | Sous-classe, peut être attrapée |
+
+`SepsEtnicError` hérite d'`EtnicBusinessError` (#20) : `except EtnicBusinessError` attrape
+aussi les refus SEPS. Toute opération SEPS lève sur `success=false`, que le code arrive en
+erreur ou en avertissement.
+
+### Stable - Exceptions (#20, promu en 1.0)
+
+| Symbole | Notes |
+|---|---|
+| `SepsValidationError` | Codes BAD_REQUEST ; c'est aussi une `EtnicValidationError` |
+| `SepsNotFoundError` | Codes NOT_FOUND des écritures ; c'est aussi une `EtnicNotFoundError` |
 | `SepsUEInconnueError` | 30100, 30101 |
 | `SepsEtudiantInconnuError` | 30011, 30120 |
-| `SepsConflictError` | CONFLICT codes |
+| `SepsConflictError` | Codes CONFLICT |
 | `SepsInscriptionExisteError` | 30200 |
 | `SepsEtudiantExisteError` | 30201, `cf_num` |
 | `SepsDoublonsError` | 30202-30204, `cf_nums`, `niss` |
 | `SepsAucuneModificationError` | 30443 |
 
-### Stable — Dataclasses (read only)
+### Stable - Dataclasses (lecture seule)
 
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `Etudiant` | Returned by `lire_etudiant`, `rechercher_etudiants` |
-| `EtudiantDetails` | Nested in `Etudiant` |
-| `SepsAdresse` | Nested |
-| `SepsLocalite` | Nested |
-| `SepsNaissance` | Nested |
-| `SepsDeces` | Nested |
-| `Inscription` | Returned by `rechercher_inscriptions`; promoted with it (#24) |
-| `SepsUE` | Nested in `Inscription` |
-| `SepsLieuCours` | Nested |
-| `SepsSpecificite` | Nested |
-| `SepsDroitInscription` | Nested |
-| `SepsExempteDroitInscription` | Nested |
-| `SepsDroitInscriptionSpecifique` | Nested |
-| `SepsExempteDroitInscriptionSpec` | Nested |
-| `SepsAdmission` | Nested |
-| `SepsSanction` | Nested |
+| `Etudiant` | Rendu par `lire_etudiant`, `rechercher_etudiants` |
+| `EtudiantDetails` | Imbriqué dans `Etudiant` |
+| `SepsAdresse` | Imbriqué |
+| `SepsLocalite` | Imbriqué |
+| `SepsNaissance` | Imbriqué |
+| `SepsDeces` | Imbriqué |
+| `Inscription` | Rendu par `rechercher_inscriptions` ; promu avec elle (#24) |
+| `SepsUE` | Imbriqué dans `Inscription` |
+| `SepsLieuCours` | Imbriqué |
+| `SepsSpecificite` | Imbriqué |
+| `SepsDroitInscription` | Imbriqué |
+| `SepsExempteDroitInscription` | Imbriqué |
+| `SepsDroitInscriptionSpecifique` | Imbriqué |
+| `SepsExempteDroitInscriptionSpec` | Imbriqué |
+| `SepsAdmission` | Imbriqué |
+| `SepsSanction` | Imbriqué |
 
-Adding optional fields to these read models (as the live SEPS contracts do) is a backwards-compatible change.
+Ajouter des champs facultatifs à ces modèles de lecture (comme le font les contrats SEPS de production) est un changement rétrocompatible.
 
-### Stable - Functions (write, promoted in 1.0)
+### Stable - Fonctions (écriture, promu en 1.0)
 
-Each was called against the production service before its promotion (#53); no consumer calls them from its committed code yet.
+Chacune a été appelée contre le service de production avant sa promotion (#53) ; aucun consommateur ne les appelle encore depuis le code de son dépôt.
 
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `enregistrer_etudiant` | Called in production (2026-11-24, NISS mode, a creation). `etudiant_details` required since #53 (30042 without it) |
-| `modifier_etudiant` | Called in production (2026-11-25). `etudiant_details` required since #53 |
-| `enregistrer_inscription` | Called in production (2026-11-10, 2026-11-25: two creations). `inscription_input_data` required since #53 |
-| `modifier_inscription` | Called in production (2026-11-25). `inscription_input_data` required since #53 |
-| `mettre_a_jour_etudiant`, `mettre_a_jour_inscription` | Read, merge the changes given, write the complete record (#47); `EtudiantDetailsSave.from_details`, `InscriptionInputDataSave.from_inscription`, `SepsSpecificiteSave.from_specificite` |
+| `enregistrer_etudiant` | Appelée en production (2026-11-24, mode NISS, une création). `etudiant_details` obligatoire depuis #53 (30042 sans lui) |
+| `modifier_etudiant` | Appelée en production (2026-11-25). `etudiant_details` obligatoire depuis #53 |
+| `enregistrer_inscription` | Appelée en production (2026-11-10, 2026-11-25 : deux créations). `inscription_input_data` obligatoire depuis #53 |
+| `modifier_inscription` | Appelée en production (2026-11-25). `inscription_input_data` obligatoire depuis #53 |
+| `mettre_a_jour_etudiant`, `mettre_a_jour_inscription` | Lisent, fusionnent les changements donnés, écrivent la fiche complète (#47) ; `EtudiantDetailsSave.from_details`, `InscriptionInputDataSave.from_inscription`, `SepsSpecificiteSave.from_specificite` |
 
-### Stable - Notifications (#23, promoted in 1.0)
+### Stable - Notifications (#23, promu en 1.0)
 
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `lire_notifications` | `lireNotifications`; X509 like the other SEPS services |
-| `SepsNotification` | `id`, `cfNum`, `date`, `code`, `description` (absent for code 08) |
-| `CodeNotification` | 02, 04, 05, 06, 07, 08 (manual 2.3; the contract only declares two digits) |
+| `lire_notifications` | `lireNotifications` ; X509 comme les autres services SEPS |
+| `SepsNotification` | `id`, `cfNum`, `date`, `code`, `description` (absente pour le code 08) |
+| `CodeNotification` | 02, 04, 05, 06, 07, 08 (manuel 2.3 ; le contrat ne déclare que deux chiffres) |
 
-### Stable - Dataclasses (write, promoted in 1.0)
+### Stable - Dataclasses (écriture, promu en 1.0)
 
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `EtudiantDetailsSave` | Input to `enregistrer_etudiant` / `modifier_etudiant` |
-| `SepsAdresseSave` | Nested in `EtudiantDetailsSave` |
-| `SepsNaissanceSave` | Nested in `EtudiantDetailsSave` |
-| `InscriptionInputDataSave` | Input to `enregistrer_inscription` / `modifier_inscription` |
-| `InscriptionInputSave` | Nested in `InscriptionInputDataSave` |
-| `SepsUESave` | Nested in `InscriptionInputSave` |
-| `SepsSpecificiteSave` | Nested in `InscriptionInputSave` |
+| `EtudiantDetailsSave` | Entrée d'`enregistrer_etudiant` / `modifier_etudiant` |
+| `SepsAdresseSave` | Imbriqué dans `EtudiantDetailsSave` |
+| `SepsNaissanceSave` | Imbriqué dans `EtudiantDetailsSave` |
+| `InscriptionInputDataSave` | Entrée d'`enregistrer_inscription` / `modifier_inscription` |
+| `InscriptionInputSave` | Imbriqué dans `InscriptionInputDataSave` |
+| `SepsUESave` | Imbriqué dans `InscriptionInputSave` |
+| `SepsSpecificiteSave` | Imbriqué dans `InscriptionInputSave` |
 
-### Stable - Dataclasses (write results, #21, promoted in 1.0)
+### Stable - Dataclasses (résultats d'écriture, #21, promu en 1.0)
 
-The four SEPS writers return these. A refusal raises a `SepsEtnicError` instead: a result is always a success.
+Les quatre fonctions d'écriture SEPS rendent ces modèles. Un refus lève plutôt une `SepsEtnicError` : un résultat est toujours un succès.
 
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `SepsMessage` | One message of the answer: `niveau` (`error` / `warning` / `info`), `code`, `description` |
-| `SepsEcritureResult` | Base: `code`, `messages`, `avertissements`, `a_le_code()` |
+| `SepsMessage` | Un message de la réponse : `niveau` (`error` / `warning` / `info`), `code`, `description` |
+| `SepsEcritureResult` | Base : `code`, `messages`, `avertissements`, `a_le_code()` |
 | `EnregistrerEtudiantResult` | `etudiant`, `bis_cree`, `cree` (201), `fusionne` (200) |
 | `ModifierEtudiantResult` | `etudiant` |
-| `InscriptionResult` | `inscription`, `plus_de_4_ue` (30051); returned by `enregistrer_inscription` and `modifier_inscription` |
+| `InscriptionResult` | `inscription`, `plus_de_4_ue` (30051) ; rendu par `enregistrer_inscription` et `modifier_inscription` |
 
-### Stable - Dataclasses (inscription read, #22, promoted in 1.0)
+### Stable - Dataclasses (lecture des inscriptions, #22, promu en 1.0)
 
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `SepsAudit` | `Inscription.audit`: creation and modification date and user kept by the server. Read in production (2026-11-24) |
+| `SepsAudit` | `Inscription.audit` : date et utilisateur de création et de modification, conservés par le serveur. Lu en production (2026-11-24) |
 
 ---
 
-## `pyetnic.config` — Configuration
+## `pyetnic.config` - Configuration
 
 ### Stable
 
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `Config` | The class itself |
-| `Config.ENV` | Attribute |
-| `Config.USERNAME` | Attribute (dynamic, depends on ENV) |
-| `Config.PASSWORD` | Attribute (dynamic) |
-| `Config.ANNEE_SCOLAIRE` | Attribute |
-| `Config.ETAB_ID` | Attribute (type change allowed: `str` → `int` is a widening acceptable change per Sprint 2 Q4) |
-| `Config.IMPL_ID` | Attribute (same) |
-| `Config.SEPS_PFX_PATH` | Attribute |
-| `Config.SEPS_PFX_PASSWORD` | Attribute |
-| `Config.load_from_dotenv()` | Method |
-| `Config.validate()` | Method |
-| `Config.get_verify_ssl()` | Method (always true since 0.3.0) |
-| `Config.POOL_MAXSIZE` | Attribute, new in #64, promoted in 1.0: connections each service's HTTP pool keeps (unset: requests' 10); part of the client cache key. Environment variable `PYETNIC_POOL_MAXSIZE` |
+| `Config` | La classe elle-même |
+| `Config.ENV` | Attribut |
+| `Config.USERNAME` | Attribut (dynamique, dépend d'`ENV`) |
+| `Config.PASSWORD` | Attribut (dynamique) |
+| `Config.ANNEE_SCOLAIRE` | Attribut |
+| `Config.ETAB_ID` | Attribut (changement de type permis : `str` → `int` est un élargissement acceptable, selon Sprint 2 Q4) |
+| `Config.IMPL_ID` | Attribut (idem) |
+| `Config.SEPS_PFX_PATH` | Attribut |
+| `Config.SEPS_PFX_PASSWORD` | Attribut |
+| `Config.load_from_dotenv()` | Méthode |
+| `Config.validate()` | Méthode |
+| `Config.get_verify_ssl()` | Méthode (toujours vrai depuis 0.3.0) |
+| `Config.POOL_MAXSIZE` | Attribut, nouveau dans #64, promu en 1.0 : nombre de connexions que garde le pool HTTP de chaque service (non défini : les 10 de requests) ; fait partie de la clé du cache des clients. Variable d'environnement `PYETNIC_POOL_MAXSIZE` |
 
-### Stable — Environment variables
+### Stable - Variables d'environnement
 
-| Variable | Purpose |
+| Variable | Rôle |
 |---|---|
-| `ENV` | `dev` or `prod` |
-| `DEV_USERNAME`, `DEV_PASSWORD` | Dev credentials |
-| `PROD_USERNAME`, `PROD_PASSWORD` | Prod credentials |
-| `DEFAULT_SCHOOLYEAR` | Default school year |
-| `DEFAULT_ETABID` | Default etabId |
-| `DEFAULT_IMPLID` | Default implId |
-| `SEPS_PFX_PATH` | PFX certificate path |
-| `SEPS_PFX_PASSWORD` | PFX password |
+| `ENV` | `dev` ou `prod` |
+| `DEV_USERNAME`, `DEV_PASSWORD` | Identifiants de dev |
+| `PROD_USERNAME`, `PROD_PASSWORD` | Identifiants de prod |
+| `DEFAULT_SCHOOLYEAR` | Année scolaire par défaut |
+| `DEFAULT_ETABID` | etabId par défaut |
+| `DEFAULT_IMPLID` | implId par défaut |
+| `SEPS_PFX_PATH` | Chemin du certificat PFX |
+| `SEPS_PFX_PASSWORD` | Mot de passe du PFX |
 | `PYETNIC_POOL_MAXSIZE` | `Config.POOL_MAXSIZE` (#64) |
 
-A change of `ENV`, `USERNAME`, `PASSWORD`, `SEPS_PFX_PATH`, `SEPS_PFX_PASSWORD` or `POOL_MAXSIZE`
-takes effect on the next call: the services rebuild their SOAP client (`reset_clients` below).
+Un changement d'`ENV`, `USERNAME`, `PASSWORD`, `SEPS_PFX_PATH`, `SEPS_PFX_PASSWORD` ou
+`POOL_MAXSIZE` prend effet à l'appel suivant : les services reconstruisent leur client SOAP
+(`reset_clients` plus bas).
 
 ---
 
-## `pyetnic` — Top-level
+## `pyetnic` - Racine du paquet
 
 ### Stable
 
-| Symbol | Notes |
+| Symbole | Notes |
 |---|---|
-| `pyetnic.eprom` | Namespace |
-| `pyetnic.seps` | Namespace |
-| `pyetnic.Config` | Re-exported |
-| `pyetnic.__version__` | Version string |
-| `reset_clients` | Function, new for 1.0 (#53): drops the built SOAP clients, rebuilt on the next call. A changed password or environment needs no reset (part of the cache key); for tests, or a SEPS certificate renewed at the same path |
-| `strict_errors` | Context manager, also in `pyetnic.eprom`: no effect since 1.0, every refusal raises; kept for the code written under 0.3 |
-| Exceptions | `EtnicError` and its EPROM subclasses, re-exported (see `pyetnic.eprom`) |
+| `pyetnic.eprom` | Espace de noms |
+| `pyetnic.seps` | Espace de noms |
+| `pyetnic.Config` | Réexporté |
+| `pyetnic.__version__` | Chaîne de version |
+| `reset_clients` | Fonction, nouvelle pour 1.0 (#53) : oublie les clients SOAP construits, reconstruits à l'appel suivant. Un mot de passe ou un environnement changé ne demande aucune réinitialisation (ils font partie de la clé du cache) ; pour les tests, ou un certificat SEPS renouvelé au même chemin |
+| `strict_errors` | Gestionnaire de contexte, aussi dans `pyetnic.eprom` : sans effet depuis 1.0, tout refus lève ; gardé pour le code écrit sous 0.3 |
+| Exceptions | `EtnicError` et ses sous-classes EPROM, réexportées (voir `pyetnic.eprom`) |
 
-### Stable - Modules of definition
+### Stable - Modules de définition
 
-The classes listed above may also be imported from the module that defines them:
-`pyetnic.exceptions` (the `Etnic*Error` classes) and `pyetnic.nomenclatures` (the enums).
-The functions of `pyetnic.exceptions` (`signal_business_error`, `extract_error_info`,
-`map_etnic_error_code_to_class`) are internal.
-
----
-
-## Explicitly NOT stable (internal)
-
-The following are internal implementation details. Direct imports from these modules are **not supported** and may break at any time:
-
-- `pyetnic.soap_client` — internal SOAP client manager
-- `pyetnic.services.*` — internal service classes (`OrganisationService`, `Document1Service`, etc.)
-- `pyetnic.services.models` — if you need models, import from `pyetnic.eprom` or `pyetnic.seps`
-- `pyetnic.error_mode` — import `strict_errors` from `pyetnic` or `pyetnic.eprom`
-- `pyetnic.log_config` — logging helpers of the examples and the CLI
-- `pyetnic.cli` — internal CLI entry point
-
-If a user needs something from these modules, the correct action is to open an issue and have it properly exported through the stable namespace.
+Les classes listées ci-dessus peuvent aussi s'importer depuis le module qui les définit :
+`pyetnic.exceptions` (les classes `Etnic*Error`) et `pyetnic.nomenclatures` (les énumérations).
+Les fonctions de `pyetnic.exceptions` (`signal_business_error`, `extract_error_info`,
+`map_etnic_error_code_to_class`) sont internes.
 
 ---
 
-## Review cadence
+## Explicitement hors API (interne)
 
-This document is reviewed before every release. A symbol added, promoted to stable or deprecated is recorded here in the same pull request, with its CHANGELOG entry.
+Les éléments suivants sont des détails internes d'implémentation. Importer directement depuis ces modules **n'est pas pris en charge** et peut casser à tout moment :
+
+- `pyetnic.soap_client` - gestionnaire interne des clients SOAP
+- `pyetnic.services.*` - classes de service internes (`OrganisationService`, `Document1Service`, etc.)
+- `pyetnic.services.models` - pour les modèles, importer depuis `pyetnic.eprom` ou `pyetnic.seps`
+- `pyetnic.error_mode` - importer `strict_errors` depuis `pyetnic` ou `pyetnic.eprom`
+- `pyetnic.log_config` - aides de journalisation des exemples et de la CLI
+- `pyetnic.cli` - point d'entrée interne de la CLI
+
+Si un utilisateur a besoin de quelque chose dans ces modules, la bonne démarche est d'ouvrir une issue pour que ce soit exporté proprement par l'espace de noms stable.
+
+---
+
+## Relecture
+
+Ce document est relu avant chaque publication. Un symbole ajouté, promu stable ou déprécié y est consigné dans la même pull request, avec son entrée au CHANGELOG.

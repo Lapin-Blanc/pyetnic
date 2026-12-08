@@ -1,9 +1,9 @@
-"""Several threads may call the EPROM services at once (#64).
+"""Plusieurs threads peuvent appeler les services EPROM en même temps (#64).
 
-The calls go through the public functions, the real ``SoapClientManager`` and the real zeep
-client; only zeep's transport is fake. It answers each call from the request it receives, and
-can hold every call of a round until all the threads are inside it, so that the parsing of
-the responses overlaps. Identifiers are fictitious.
+Les appels passent par les fonctions publiques, le vrai ``SoapClientManager`` et le vrai
+client zeep ; seul le transport de zeep est factice. Il répond à chaque appel d'après la
+requête reçue, et peut retenir tous les appels d'un tour jusqu'à ce que tous les threads y
+soient entrés, pour que l'analyse des réponses se chevauche. Les identifiants sont fictifs.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from pyetnic.soap_client import SoapClientManager
 THREADS = 8
 ROUNDS = 3
 
-# As ETNIC does, the answer echoes the request's requestId in its SOAP header.
+# Comme chez ETNIC, la réponse reprend le requestId de la requête dans son en-tête SOAP.
 _ANSWER = """<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/">
 <soap-env:Header><q:requestId xmlns:q="http://etnic.be/types/technical/requestId/v1">{request_id}</q:requestId>
 </soap-env:Header><soap-env:Body>
@@ -58,10 +58,10 @@ _REFUSAL = """<r:success>false</r:success>
 
 
 def _kind(num: int) -> str:
-    """What the fake server answers for ``numAdmFormation`` ``num``.
+    """Ce que le faux serveur répond pour le ``numAdmFormation`` ``num``.
 
-    ``document``: a Document 3 that echoes ``num``; ``broken``: the same with a decimal in an
-    ``xs:int`` (a conversion failure that names ``num``); ``refused``: error 20103.
+    ``document`` : un Document 3 qui reprend ``num`` ; ``broken`` : le même, avec un décimal
+    dans un ``xs:int`` (un échec de conversion qui nomme ``num``) ; ``refused`` : l'erreur 20103.
     """
     return ("document", "broken", "refused")[num % 3]
 
@@ -71,7 +71,7 @@ def _org_id(num: int) -> OrganisationId:
 
 
 class _Server:
-    """The fake server's state, shared by the transports of every client built."""
+    """L'état du faux serveur, partagé par les transports de tous les clients construits."""
 
     def __init__(self) -> None:
         self.barrier: threading.Barrier | None = None
@@ -93,7 +93,7 @@ class _Server:
 
 @pytest.fixture
 def server(monkeypatch) -> _Server:
-    """Every zeep client pyetnic builds gets a transport that asks this fake server."""
+    """Chaque client zeep que construit pyetnic reçoit un transport qui interroge ce faux serveur."""
     state = _Server()
 
     class _FakeTransport(Transport):
@@ -113,13 +113,13 @@ def server(monkeypatch) -> _Server:
 
 
 def _run_in_threads(target: Callable[[int], None], count: int) -> List[BaseException]:
-    """Run ``target(index)`` in ``count`` threads; the exceptions they raised."""
+    """Lance ``target(index)`` dans ``count`` threads ; rend les exceptions qu'ils ont levées."""
     failures: List[BaseException] = []
 
     def guarded(index: int) -> None:
         try:
             target(index)
-        except BaseException as error:  # reported by the test, in the main thread
+        except BaseException as error:  # signalée par le test, dans le thread principal
             failures.append(error)
 
     threads = [threading.Thread(target=guarded, args=(index,)) for index in range(count)]
@@ -132,9 +132,9 @@ def _run_in_threads(target: Callable[[int], None], count: int) -> List[BaseExcep
 
 
 def test_each_call_keeps_its_response_and_its_conversion_failures(server):
-    """8 threads, 3 rounds: in every round each thread is inside the transport at once.
+    """8 threads, 3 tours : à chaque tour, tous les threads sont dans le transport en même temps.
 
-    Every round mixes documents, broken documents and refusals across threads.
+    Chaque tour mêle, d'un thread à l'autre, des documents, des documents cassés et des refus.
     """
     SoapClientManager("DOCUMENT3")._initialize_client()
     server.barrier = threading.Barrier(THREADS)
@@ -158,7 +158,7 @@ def test_each_call_keeps_its_response_and_its_conversion_failures(server):
             assert outcome.id.numAdmFormation == num
             assert outcome.activiteListe.activite[0].nbPeriodesPrevuesDoc2 == num
         elif kind == "broken":
-            # A broken answer is not a refusal.
+            # Une réponse cassée n'est pas un refus.
             assert isinstance(outcome, EtnicResponseError)
             assert outcome.values == [("nbPeriodesPrevuesDoc2", f"{num}.5")]
             assert outcome.request_id == server.request_ids[num]
@@ -170,9 +170,10 @@ def test_each_call_keeps_its_response_and_its_conversion_failures(server):
 
 @pytest.fixture
 def builds(monkeypatch) -> List[int]:
-    """The zeep clients built, while building one takes 0.3 s longer than it does.
+    """Les clients zeep construits, chaque construction étant rallongée de 0,3 s.
 
-    The delay holds the first build open until every thread has looked for the client.
+    Le délai garde la première construction ouverte jusqu'à ce que chaque thread ait cherché
+    le client.
     """
     built: List[int] = []
     real_client = soap_client.Client
@@ -187,12 +188,12 @@ def builds(monkeypatch) -> List[int]:
 
 
 def test_concurrent_first_calls_build_one_client_also_after_reset_cache(server, builds):
-    """8 threads make the first call of a service at once: one client is built, used by all."""
+    """8 threads font en même temps le premier appel d'un service : un seul client est construit, utilisé par tous."""
     start = threading.Barrier(THREADS)
     outcomes: Dict[int, Any] = {}
 
     def first_call(index: int) -> None:
-        num = 3 * (index + 1)  # documents only
+        num = 3 * (index + 1)  # des documents seulement
         start.wait(timeout=10)
         outcomes[num] = lire_document_3(_org_id(num))
 
@@ -212,7 +213,7 @@ def test_concurrent_first_calls_build_one_client_also_after_reset_cache(server, 
 
 
 def test_reset_cache_waits_for_a_build_in_progress(server, monkeypatch):
-    """A client still being built when reset_cache() is called does not survive the reset."""
+    """Un client encore en construction quand reset_cache() est appelé ne survit pas à la réinitialisation."""
     inside, release = threading.Event(), threading.Event()
     real_client = soap_client.Client
 

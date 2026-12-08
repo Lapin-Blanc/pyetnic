@@ -1,4 +1,4 @@
-# test_document2_integration.py — integration tests against ws-tq.etnic.be.
+# test_document2_integration.py : tests d'intégration sur ws-tq.etnic.be.
 
 import logging
 

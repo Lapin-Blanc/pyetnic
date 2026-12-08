@@ -1,77 +1,79 @@
-# pyetnic - Claude Code Instructions
+# pyetnic - instructions pour Claude Code
 
-## Overview
+## Vue d'ensemble
 
-Python client for the ETNIC SOAP web services of the Belgian adult education
-("Enseignement pour adultes", formerly "promotion sociale"). Typed access to EPROM
-(formations, organisations, documents 1/2/3) and SEPS (student registry) services.
+Client Python des services web SOAP d'ETNIC pour l'enseignement pour adultes belge
+(« Enseignement pour adultes », anciennement « promotion sociale »). Accès typé aux services
+EPROM (formations, organisations, documents 1/2/3) et SEPS (registre des étudiants).
 
-## Scope
+## Périmètre
 
-pyetnic implements and documents **the ETNIC SOAP contracts, nothing else**. Regulatory
-material (circulars, allocation and staffing computations, staff codes), derived
-computations and school-specific reports belong to the consuming applications: see
-"Scope Boundary" in `docs/ARCHITECTURE.md`. Do not add them back, in code or in docs.
+pyetnic implémente et documente **les contrats SOAP d'ETNIC, rien d'autre**. Le matériel
+réglementaire (circulaires, calculs de dotation et d'encadrement, codes du personnel), les
+calculs dérivés et les rapports propres à une école appartiennent aux applications
+consommatrices : voir « Périmètre » dans `docs/ARCHITECTURE.md`. Ne pas les réintroduire, ni
+dans le code ni dans les docs.
 
-## Tech Stack
+## Pile technique
 
-- Python 3.10+ (CI matrix 3.10-3.14)
-- `zeep` - SOAP client
-- `requests` - HTTP transport
-- `python-dotenv` - config loading
-- `cryptography` + `xmlsec` (extra `[seps]`) - X509 signing for SEPS
-- `openpyxl` (extra `[excel]`) - only for the Excel examples
+- Python 3.10+ (matrice de CI 3.10-3.14)
+- `zeep` - client SOAP
+- `requests` - transport HTTP
+- `python-dotenv` - chargement de la configuration
+- `cryptography` + `xmlsec` (extra `[seps]`) - signature X509 pour SEPS
+- `openpyxl` (extra `[excel]`) - seulement pour les exemples Excel
 
-## Project Structure
+## Structure du projet
 
 ```
 pyetnic/
-├── eprom/               # Public namespace for EPROM services
-├── seps/                # Public namespace for SEPS services
-├── services/            # Service implementations (internal)
-├── resources/           # Embedded WSDL and XSD files, one folder per service
-├── config.py            # Lazy Config with metaclass
+├── eprom/               # Espace de noms public des services EPROM
+├── seps/                # Espace de noms public des services SEPS
+├── services/            # Implémentation des services (interne)
+├── resources/           # WSDL et XSD embarqués, un dossier par service
+├── config.py            # Config paresseuse par métaclasse
 ├── soap_client.py       # SoapClientManager (zeep + WSSE)
-└── cli.py               # `pyetnic init-config` command
+└── cli.py               # Commande `pyetnic init-config`
 ```
 
-## Development Commands
+## Commandes de développement
 
-- Install dev: `pip install -e ".[seps]"`
-- Run tests (mock only): `pytest tests/regression/ tests/unit/`
-- Run tests (integration, needs `.env`): `pytest tests/integration/`
-- Build and check: `python -m build` then `python -m twine check dist/*`
-- Contract watch: `python tools/refresh_contracts.py --check` (without `--check`: refresh `pyetnic/resources`)
+- Installation de développement : `pip install -e ".[seps]"`
+- Tests (mocks seulement) : `pytest tests/regression/ tests/unit/`
+- Tests d'intégration (`.env` requis) : `pytest tests/integration/`
+- Construction et contrôle : `python -m build` puis `python -m twine check dist/*`
+- Veille des contrats : `python tools/refresh_contracts.py --check` (sans `--check` : rafraîchit `pyetnic/resources`)
 
-## Key Documentation
+## Documentation de référence
 
-Start with `docs/SOURCES.md`, the map of what answers which question.
+Commencer par `docs/SOURCES.md`, la carte de ce qui répond à quelle question.
 
-- **`docs/SPEC.md`** - business rules and ETNIC contracts as implemented (workflow, `implId` rule, error codes)
-- **`docs/ARCHITECTURE.md`** - layering, scope boundary, key decisions, known limitations
-- **`docs/PUBLIC_API_SURFACE.md`** - stable vs construction symbols
-- **`docs/BACKWARDS_COMPAT.md`** - backwards compatibility policy
-- **`specs/`** - exhaustive per-service reference, built from the WSDL/XSD and the ETNIC manuals in `documentation/`
-- **GitHub issues** - the backlog
+- **`docs/SPEC.md`** - règles métier et contrats ETNIC tels qu'implémentés (workflow, règle d'`implId`, codes d'erreur)
+- **`docs/ARCHITECTURE.md`** - couches, périmètre, décisions clés, limites connues
+- **`docs/PUBLIC_API_SURFACE.md`** - symboles stables et en construction
+- **`docs/BACKWARDS_COMPAT.md`** - politique de compatibilité
+- **`specs/`** - référence exhaustive par service, construite à partir des WSDL/XSD et des manuels ETNIC de `documentation/`
+- **Issues GitHub** - le backlog
 
-Audit ids (`D2`, `Q4`, `H9`...) and sprint numbers in comments resolve in tag
-`refactoring-records`: see "History" in `docs/SOURCES.md`.
+Les identifiants d'audit (`D2`, `Q4`, `H9`...) et les numéros de sprint cités dans les
+commentaires se résolvent dans l'étiquette `refactoring-records` : voir « Historique » dans
+`docs/SOURCES.md`.
 
 ## Production
 
-`ENV=prod` reaches the real data of a school. Exploratory tests run on TQ (`ENV=dev`)
-first: create, read, then delete an organisation there to settle a wire value. Ask before
-any write against production, and record what a production test teaches in the matching
-`specs/` file.
+`ENV=prod` atteint les données réelles d'une école. Les essais exploratoires se font d'abord
+sur TQ (`ENV=dev`) : y créer, lire puis supprimer une organisation pour trancher une valeur
+du protocole. Demander avant toute écriture en production, et consigner ce qu'un essai en
+production apprend dans le fichier `specs/` correspondant.
 
-## Release
+## Publication
 
-1. Bump `__version__` in `pyetnic/__init__.py`: `pyproject.toml` reads it (`dynamic`), and the
-   publish workflow checks that the tag matches it.
-2. Move the `[Unreleased]` entries of `CHANGELOG.md` under the new version.
-3. Build and `twine check`, then push an annotated tag `vX.Y.Z` (or `vX.Y.ZbN`).
-4. `.github/workflows/publish-pypi.yml` publishes through PyPI Trusted Publishing (OIDC):
-   no API token is involved. Pre-releases need `pip install --pre`.
+1. Monter `__version__` dans `pyetnic/__init__.py` : `pyproject.toml` la lit (`dynamic`), et le
+   workflow de publication vérifie que l'étiquette lui correspond.
+2. Déplacer les entrées `[Unreleased]` de `CHANGELOG.md` sous la nouvelle version.
+3. Construire et lancer `twine check`, puis pousser une étiquette annotée `vX.Y.Z` (ou `vX.Y.ZbN`).
+4. `.github/workflows/publish-pypi.yml` publie par PyPI Trusted Publishing (OIDC) : aucun jeton
+   d'API n'intervient. Les préversions demandent `pip install --pre`.
 
 ## Conventions de code
 
@@ -84,10 +86,11 @@ any write against production, and record what a production test teaches in the m
   l'administration (la vérification). README et `specs/` sont en français.
 - Les messages propres aux exceptions sont en français depuis #66, sauf les `AttributeError`
   des `__getattr__` de module, calqués sur ceux de Python. Leur texte n'est pas contractuel
-  (`docs/BACKWARDS_COMPAT.md`, « Message texts ») : un appelant teste le type et les attributs.
-- Transition : les docstrings, les commentaires, les messages de log et d'avertissement,
-  `docs/` et ce fichier sont encore en anglais ; ils seront traduits en un commit dédié, pas
-  fichier par fichier.
+  (`docs/BACKWARDS_COMPAT.md`, « Textes des messages ») : un appelant teste le type et les
+  attributs.
+- Docstrings, commentaires, messages de log et d'avertissement, `docs/` et ce fichier suivent
+  la même règle : en français, sauf les identifiants (première puce). Les entrées déjà publiées
+  du CHANGELOG restent telles quelles : c'est un historique.
 - Commits : Conventional Commits, description en français.
 - Type hints obligatoires sur toutes les fonctions publiques.
 - Dataclasses pour les modèles de données (pas Pydantic, pour l'instant).

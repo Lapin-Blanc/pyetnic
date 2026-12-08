@@ -1,4 +1,4 @@
-# test_document2_unit.py — mock-only unit tests for Document2Service.
+# test_document2_unit.py - tests unitaires de Document2Service, sur réponses simulées uniquement.
 
 from dataclasses import replace
 import logging
@@ -19,9 +19,9 @@ from pyetnic.services.models import (
 
 
 def test_doc2_activite_line_field_order_matches_xsd():
-    """Field order must follow the XSD (coEtuReg last), with no misleading
-    ``=0`` defaults on the four required regroupement fields — guards against
-    the positional-construction hazard (latent bug #3)."""
+    """L'ordre des champs suit le XSD (coEtuReg en dernier), sans défaut ``=0``
+    trompeur sur les quatre champs de regroupement obligatoires : garde-fou
+    contre le piège de la construction positionnelle (bogue latent #3)."""
     names = [f.name for f in fields(Doc2ActiviteEnseignementLine)]
     assert names == [
         "coNumBranche", "coCategorie", "teNomBranche", "coAnnEtude", "nbEleveC1",
@@ -32,7 +32,7 @@ def test_doc2_activite_line_field_order_matches_xsd():
     by_name = {f.name: f for f in fields(Doc2ActiviteEnseignementLine)}
     for required in ("coAdmReg", "coOrgReg", "coBraReg", "coEtuReg"):
         assert by_name[required].default is MISSING, (
-            f"{required} is required in the response — it must not carry a default"
+            f"{required} est requis dans la réponse : pas de valeur par défaut"
         )
 
 logger = logging.getLogger(__name__)
@@ -107,7 +107,7 @@ def test_lire_document2_mock(service, monkeypatch):
     doc = service.lire_document_2(org_id)
 
     assert isinstance(doc, FormationDocument2)
-    assert doc.id == replace(org_id, implId=5678)  # the answer's id, implId included (#51)
+    assert doc.id == replace(org_id, implId=5678)  # l'id de la réponse, implId compris (#51)
     assert doc.swAppD2 is True
     assert doc.activiteEnseignementDetail is not None
     lignes = doc.activiteEnseignementDetail.activiteEnseignementListe.activiteEnseignement
@@ -190,6 +190,6 @@ def test_modifier_document2_mock(service, monkeypatch):
     doc = service.modifier_document_2(org_id, activite_enseignement_liste=liste_save)
 
     assert isinstance(doc, FormationDocument2)
-    assert doc.id == replace(org_id, implId=5678)  # the answer's id, implId included (#51)
+    assert doc.id == replace(org_id, implId=5678)  # l'id de la réponse, implId compris (#51)
     lignes = doc.activiteEnseignementDetail.activiteEnseignementListe.activiteEnseignement
     assert lignes[0].nbEleveC1 == 20

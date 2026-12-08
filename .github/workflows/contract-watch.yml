@@ -1,12 +1,12 @@
 name: Contract watch
 
-# Weekly comparison of the embedded ETNIC contracts with the live services
-# (tools/refresh_contracts.py): contract drift and next major versions. The SOA
-# catalogue closes the connection of the GitHub runners, so its part (versions,
-# endpoints, archives, manual revisions) runs from a workstation, without
-# --no-catalogue. A drift opens an issue labelled `contract-watch`, or updates the
-# open one; a clean run closes it. On a pull request touching the tool, the check
-# runs for its exit code only.
+# Comparaison hebdomadaire des contrats ETNIC embarqués avec les services en ligne
+# (tools/refresh_contracts.py) : écarts de contrat et versions majeures suivantes. Le
+# catalogue SOA ferme la connexion des runners GitHub : sa partie (versions, points
+# d'accès, archives, révisions des manuels) se lance donc depuis un poste de travail,
+# sans --no-catalogue. Un écart ouvre une issue marquée `contract-watch`, ou met à jour
+# celle qui est ouverte ; une exécution sans écart la ferme. Sur une pull request qui
+# touche l'outil, la vérification ne tourne que pour son code de sortie.
 
 on:
   schedule:

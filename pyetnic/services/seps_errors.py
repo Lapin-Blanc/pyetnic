@@ -1,21 +1,23 @@
-"""SEPS refusals: one exception hierarchy and one response check for every SEPS service.
+"""Refus SEPS : une seule hiérarchie d'exceptions et un seul contrôle de réponse pour tous les services SEPS.
 
-Every SEPS operation answers with ``success`` and ``messages`` (``error``,
-``warning``, ``info``). A refusal is ``success=false``, **whether its code comes
-as an error or as a warning**: production answered ``enregistrerInscription``
-with ``success=false`` and only the warning ``30101`` (2026-11-10), which a check
-of ``messages.error`` alone turned into a silent ``None``.
+Chaque opération SEPS répond par ``success`` et ``messages`` (``error``,
+``warning``, ``info``). Un refus, c'est ``success=false``, **que son code arrive
+en erreur ou en avertissement** : la production a répondu à
+``enregistrerInscription`` par ``success=false`` avec le seul avertissement
+``30101`` (2026-11-10), qu'un contrôle limité à ``messages.error`` changeait en
+``None`` silencieux.
 
-SEPS always raises on a refusal, as EPROM does since 1.0. A read
-that finds nothing returns an empty result instead, through the "nothing found"
-codes each operation declares.
+SEPS lève toujours une exception sur un refus, comme EPROM depuis 1.0. Une
+lecture qui ne trouve rien rend au contraire un résultat vide, grâce aux codes
+« aucun résultat » que déclare chaque opération.
 
-The hierarchy joins the EPROM one: ``SepsEtnicError`` derives from
-:class:`~pyetnic.exceptions.EtnicBusinessError`, and the SEPS validation and
-not-found errors also derive from :class:`~pyetnic.exceptions.EtnicValidationError`
-and :class:`~pyetnic.exceptions.EtnicNotFoundError`. Classes follow the error
-labels of the ETNIC user manuals (Enregistrer Étudiants 2.3, Enregistrer and
-Recherche Inscriptions 2.4, June 2026).
+La hiérarchie rejoint celle d'EPROM : ``SepsEtnicError`` dérive de
+:class:`~pyetnic.exceptions.EtnicBusinessError`, et les erreurs SEPS de
+validation et de ressource introuvable dérivent aussi de
+:class:`~pyetnic.exceptions.EtnicValidationError` et de
+:class:`~pyetnic.exceptions.EtnicNotFoundError`. Les classes suivent les
+libellés d'erreur des manuels utilisateur d'ETNIC (Enregistrer Étudiants 2.3,
+Enregistrer et Recherche Inscriptions 2.4, juin 2026).
 """
 
 from __future__ import annotations
@@ -30,13 +32,13 @@ from .models import SepsMessage
 logger = logging.getLogger(__name__)
 
 _NISS_RE = re.compile(r"(?<!\d)[0-9]{6}-?[0-9]{3}-?[0-9]{2}(?!\d)")
-# A CF number, not a fragment of a dashed NISS. The manual's 30203 example lists
-# numbers with a single check digit ("8502637-5"), hence {1,2}.
+# Un numéro CF, pas un morceau de NISS écrit avec tirets. L'exemple 30203 du manuel
+# liste des numéros à un seul chiffre de contrôle (« 8502637-5 »), d'où {1,2}.
 _CF_RE = re.compile(r"(?<![\d-])[0-9]{1,10}-[0-9]{1,2}(?![\d-])")
-# The service version comes back as an info message ("2.4.6", "version").
+# La version du service revient en message d'information (« 2.4.6 », « version »).
 _VERSION_CODE_RE = re.compile(r"^\d+\.\d+(\.\d+)*$")
-# Codes reporting a success when ``success`` is nevertheless false (the manual's
-# modifierEtudiant example answers success=false with info 200).
+# Codes qui annoncent un succès alors que ``success`` est faux (l'exemple
+# modifierEtudiant du manuel répond success=false avec l'info 200).
 _SUCCESS_CODES = frozenset({"200", "201"})
 
 
@@ -230,7 +232,7 @@ def _is_version(message: Dict[str, Any]) -> bool:
 
 
 def seps_messages(result: Any) -> List[SepsMessage]:
-    """Every message of a SEPS answer, errors first, the service version excluded."""
+    """Tous les messages d'une réponse SEPS, erreurs d'abord, version du service exclue."""
     if not (isinstance(result, dict) and isinstance(result.get("body"), dict)):
         return []
     messages = result["body"].get("messages")
@@ -245,7 +247,7 @@ def seps_messages(result: Any) -> List[SepsMessage]:
 
 
 def primary_code(messages: List[SepsMessage]) -> Optional[str]:
-    """The code that sums up an accepted write: 201 / 200 if present, else the first info, else the first code."""
+    """Le code qui résume une écriture acceptée : 201 / 200 s'il est présent, sinon la première info, sinon le premier code."""
     for message in messages:
         if message.code in _SUCCESS_CODES:
             return message.code
@@ -256,7 +258,7 @@ def primary_code(messages: List[SepsMessage]) -> Optional[str]:
 
 
 def seps_response(result: Any, key: str) -> Optional[Dict[str, Any]]:
-    """``body.response.<key>`` of a SEPS answer, or ``None``."""
+    """``body.response.<key>`` d'une réponse SEPS, ou ``None``."""
     body = result.get("body") if isinstance(result, dict) else None
     response = body.get("response") if isinstance(body, dict) else None
     value = response.get(key) if isinstance(response, dict) else None
@@ -270,7 +272,7 @@ def seps_error(
     request_id: Optional[str] = None,
     ancien_niss: Optional[str] = None,
 ) -> SepsEtnicError:
-    """The typed exception for one SEPS code (not raised)."""
+    """L'exception typée d'un code SEPS (sans la lever)."""
     if code == "30401":
         match = _NISS_RE.search(description or "")
         return NissMutationError(ancien_niss or "", match.group(0) if match else "", request_id=request_id)
@@ -288,21 +290,21 @@ def check_seps_response(
     not_found: frozenset = frozenset(),
     ancien_niss: Optional[str] = None,
 ) -> bool:
-    """Inspect a SEPS answer: raise on a refusal, tell the caller when nothing was found.
+    """Examine une réponse SEPS : lève sur un refus, signale à l'appelant que rien n'a été trouvé.
 
     Args:
-        result: The deserialized SOAP answer (dict with a ``body`` key).
-        not_found: The codes that mean "nothing found" for this operation: the
-            caller then returns ``None`` / ``[]`` instead of raising.
-        ancien_niss: The NISS of the request, carried by ``NissMutationError``.
+        result: La réponse SOAP désérialisée (dict avec une clé ``body``).
+        not_found: Les codes qui veulent dire « aucun résultat » pour cette
+            opération : l'appelant rend alors ``None`` / ``[]`` au lieu de lever.
+        ancien_niss: Le NISS de la requête, porté par ``NissMutationError``.
 
     Returns:
-        ``True`` when the server answered one of the ``not_found`` codes,
-        ``False`` otherwise (success).
+        ``True`` quand le serveur a répondu par un des codes ``not_found``,
+        ``False`` sinon (succès).
 
     Raises:
-        SepsEtnicError: a subclass chosen by the code, for any refusal
-            (``success=false``) carried by an error or a warning message.
+        SepsEtnicError: une sous-classe choisie par le code, pour tout refus
+            (``success=false``) porté par un message d'erreur ou d'avertissement.
     """
     if not (isinstance(result, dict) and isinstance(result.get("body"), dict)):
         return False
@@ -314,7 +316,7 @@ def check_seps_response(
 
     if body.get("success", True):
         for message in errors + warnings:
-            logger.warning("SEPS: %s %s", message.get("code"), message.get("description"))
+            logger.warning("SEPS : %s %s", message.get("code"), message.get("description"))
         return False
 
     refusals = errors + warnings

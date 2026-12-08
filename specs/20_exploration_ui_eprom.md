@@ -1,6 +1,6 @@
-# Exploration de l'application EPROM Web (2.12.0) — confrontation UI ↔ specs
+# Exploration de l'application EPROM Web (2.12.0) - confrontation UI ↔ specs
 
-> Session 9 (2026-06-10) — exploration **en lecture seule** de l'application de production
+> Session 9 (2026-06-10) - exploration **en lecture seule** de l'application de production
 > (`enseignement.cfwb.be/EPROM_WEB`, compte collectif d'un établissement, année 2024-2025,
 > formation témoin : 157 « ESS - Méthodes de travail », code `971111U21D2`, organisation n° 1).
 > Objectif : valider les déductions des specs 01-19 contre la réalité de l'interface.
@@ -21,7 +21,7 @@ L'écran d'une organisation (« Description de l'organisation de la formation »
 | **Doc 1D** | 06/06/2025 | Approuvé | 13/06/2025 |
 | **Doc 3** | 02/03/2026 | **Encodé école** | 02/03/2026 |
 
-- **Doc A = l'organisation elle-même** (l'écran de description porte les champs du Doc A) —
+- **Doc A = l'organisation elle-même** (l'écran de description porte les champs du Doc A) -
   triple confirmation (circ. 8829, circ. 8684, UI).
 - « Doc 1 et 2 » est **une seule entrée avec deux statuts** (« Approuvé / Approuvé ») → cohérent avec
   l'unique `statutDocumentPopulationPeriodes` de `OrganisationApercuCT` (spec 01), qui agrège Doc 1
@@ -58,11 +58,11 @@ puis les switches avec leurs libellés UI exacts :
 > La formation témoin a `numOrganisation2AnneesScolaires = 1` : UE de 60 périodes à cheval
 > 2023-2024 → 2024-2025, déclarée par deux Doc A (cf. circulaire 8684, abrogée depuis par la 9797).
 
-### 1.4. Écran « Doc 1 et 2 » (`Description du document annuel 2`) — spec 03/04
+### 1.4. Écran « Doc 1 et 2 » (`Description du document annuel 2`) - spec 03/04
 
 Trois onglets : **POPULATIONS | Intervention Extérieure | REGROUPEMENT DES ACTIVITÉS D'ENSEIGNEMENT**.
 
-**⭐ « Colonnes A et B » — point ouvert résolu.** En-têtes réels du tableau
+**⭐ « Colonnes A et B » - point ouvert résolu.** En-têtes réels du tableau
 « POPULATION SCOLAIRE PAR ANNÉE D'ÉTUDES, AU 1/10ᵉ » :
 
 | UI (n° de colonne 8684) | Sémantique (8684/9593) | Champ Doc 1 |
@@ -84,17 +84,17 @@ Trois onglets : **POPULATIONS | Intervention Extérieure | REGROUPEMENT DES ACTI
 
 → Les « **colonnes A et B** » des circulaires DI = **« Elèves A » (col 2) et « Elèves B » (col 5)** :
 le forfait DI doit être cohérent avec ces comptages de réguliers. (À reporter dans le mapping des
-champs `nbEleve*` de la spec 03 — les noms `A`/`B` sont les libellés métier officiels.)
+champs `nbEleve*` de la spec 03 - les noms `A`/`B` sont les libellés métier officiels.)
 
 **Tableau « population par activité d'enseignement »** (colonnes 12-19), en-têtes UI :
 `N° | Catégorie | Activité d'enseignement (12) | Année Études (13) | Nb Elèves (14) | Pér. prévues (15) |
-Prévue (16) 2024 | Prévue (17) 2025 | Réel (18) 2024 | Réel (19) 2025` — la ventilation par **année
+Prévue (16) 2024 | Prévue (17) 2025 | Réel (18) 2024 | Réel (19) 2025` - la ventilation par **année
 civile** est explicite dans les en-têtes.
 Exemple réel : branche 1 `CTms` Méthodes de travail, 19 élèves, **48,00** (Doc 8bis), prévue 2024
 **20,00**, réel 2024 **20,00** ; branche 2 `Auto` Autonomie **12,00** ; total UE 60 périodes sur
 2 années scolaires.
 
-**Lignes spéciales affichées (91-99)** — complète la liste 91-96 de la 8684 :
+**Lignes spéciales affichées (91-99)** - complète la liste 91-96 de la 8684 :
 
 | Ligne | Catégorie | Libellé UI |
 |---|---|---|
@@ -118,13 +118,13 @@ Exemple réel : branche 1 `CTms` Méthodes de travail, 19 élèves, **48,00** (D
 intervention extérieure » : colonnes **2024 | 2025** (années civiles), lignes **Cas généraux /
 Cas particuliers / Suppléments** (= les `teLibPeriode` des `Doc2PeriodeExt*` de la spec 04).
 
-### 1.5. Écran Doc 1D (`Description du document annuel 1D`) — spec 06
+### 1.5. Écran Doc 1D (`Description du document annuel 1D`) - spec 06
 
 Titre du bloc : « **Droits d'inscription et population au 5/10ᵉ de fonctionnement, comptant pour
 les subventions** ». Colonnes : Année Études | Nombre d'élèves | Droits d'inscription |
 **Droits d'inscription occupationnel** (toujours affiché bien que « plus utilisé ») | **Validé**.
 
-### 1.6. Écran Doc 3 (`Document 3 - Liste des attributions`) — spec 05
+### 1.6. Écran Doc 3 (`Document 3 - Liste des attributions`) - spec 05
 
 Trois compteurs en tête (le mécanisme des plafonds `1574`/`1575`/`1576` rendu visible) :
 **Périodes réelles organiques** (20,00) ; **Périodes prises en interventions extérieures** (0,00) ;
@@ -148,7 +148,7 @@ champ de ce nom dans les XSD (observé en production, 2026-09-19).
 
 ## 2. ⭐ Référentiels extraits de l'UI (listes déroulantes du Doc 3)
 
-### 2.1. `teStatut` (8 options dont vide) — libellés officiels
+### 2.1. `teStatut` (8 options dont vide) - libellés officiels
 
 | Code (spec 05) | Libellé UI |
 |---|---|
@@ -196,7 +196,7 @@ du manuel (60 codes, spec 05) n'y figurent pas. Les libellés manquants ne sont 
 (titul. non malade) · `97` Absence non réglementairement justifiée ·
 `98`/`99` Dispo mission spéciale (pas nb global).
 
-> Les codes **14/15** (« partenaire extérieur prend en charge la rémunération » — circulaire 8684)
+> Les codes **14/15** (« partenaire extérieur prend en charge la rémunération » - circulaire 8684)
 > sont bien dans la liste.
 
 ## 3. Notes techniques d'automatisation (pour de futures explorations)
@@ -210,7 +210,7 @@ du manuel (60 codes, spec 05) n'y figurent pas. Les libellés manquants ne sont 
   forcée **ne marchent pas** (handlers du framework). Ce qui marche : **séquence de `MouseEvent`
   réels** `mousedown`/`mouseup`/`click` (bubbles) sur l'élément (bouton-toolbar, ligne de tableau,
   label d'onglet).
-- Liens (`<a>`) : `a.click()` fonctionne. **`history.back()` interdit** (casse l'état JSF —
+- Liens (`<a>`) : `a.click()` fonctionne. **`history.back()` interdit** (casse l'état JSF -
   re-naviguer depuis l'URL d'entrée). Boutons toolbar utiles : `[title="Lancer la recherche"]`,
   `[title="Retour à l'écran de liste"]`, `[title="Retour à l'écran de recherche"]`.
 - Recherche : sélectionner `form0:i_anneeScolaire` **et** `form0:i_nsFaseIdImpl` (implantation)
@@ -225,7 +225,7 @@ du manuel (60 codes, spec 05) n'y figurent pas. Les libellés manquants ne sont 
 - ~~Confirmer le mapping lettre↔libellé de `teStatut` par un appel SOAP `LireDocument3`~~ : fermé
   pour `T`, `D`, `E` (2026-09-19, 679 lignes) ; `A`, `C`, `P`, `X` jamais observés (§2.1).
 - Ligne 97 « PERIODES S… » : libellé tronqué à l'écran (vraisemblablement « périodes
-  supplémentaires », catégorie `PeSu`) — à confirmer.
+  supplémentaires », catégorie `PeSu`) - à confirmer.
 - Tester une organisation **avec** intervention extérieure (colonne IE = `I` dans la liste) pour
   voir l'onglet IE rempli.
 - Le test TQ du déclencheur `20102` reste à faire côté SOAP (l'UI ne permet pas de le simuler sans

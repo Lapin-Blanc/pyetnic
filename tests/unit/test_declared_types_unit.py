@@ -1,4 +1,4 @@
-"""The type check the read tests rely on (tests/declared_types.py) finds what it must."""
+"""Le contrôle de types dont dépendent les tests de lecture (tests/declared_types.py) trouve ce qu'il faut."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ class _Document:
 
 
 def test_a_conforming_document_has_no_mismatch():
-    line = _Line("1", 3, 2, True)  # an int is a valid float
+    line = _Line("1", 3, 2, True)  # un int est un float valable
     assert type_mismatches(_Document(datetime.date(2026, 11, 29), [line], line)) == []
 
 
@@ -37,8 +37,8 @@ def test_none_in_a_required_field_is_found_in_nested_lines():
 
 def test_wrong_simple_types_are_named_never_shown():
     document = _Document(
-        datetime.datetime(2026, 11, 29, 12, 0),  # a datetime is not the declared date
-        detail=_Line(1, True, "2", 1),  # int for str, bool for int, str for float, int for bool
+        datetime.datetime(2026, 11, 29, 12, 0),  # un datetime n'est pas la date déclarée
+        detail=_Line(1, True, "2", 1),  # int pour str, bool pour int, str pour float, int pour bool
     )
     assert type_mismatches(document) == [
         ("_Document.day", "datetime"),

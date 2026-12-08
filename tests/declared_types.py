@@ -1,9 +1,9 @@
-"""Check a parsed read model against the types its dataclasses declare.
+"""Confronte un modèle de lecture aux types que déclarent ses dataclasses.
 
-pyetnic does not check types at run time: zeep reads an empty element as ``None``
-whatever its type, and that ``None`` lands in a field declared ``str`` without a
-sound. A consumer that validates (pyetnic-mcp, through pydantic) then refuses the
-answer; this helper lets the tests find it first (Document 2, 2026-11-29).
+pyetnic ne vérifie pas les types à l'exécution : zeep lit un élément vide ``None``
+quel que soit son type, et ce ``None`` aboutit sans bruit dans un champ déclaré
+``str``. Un consommateur qui valide (pyetnic-mcp, par pydantic) refuse alors la
+réponse ; cette aide permet aux tests de le repérer avant lui (Document 2, 2026-11-29).
 """
 
 from __future__ import annotations
@@ -14,12 +14,12 @@ import typing
 
 
 def type_mismatches(obj: object) -> list[tuple[str, str]]:
-    """``("Model.field", what was found)`` for every value its declared type does not admit.
+    """``("Modèle.champ", ce qui a été trouvé)`` pour chaque valeur que son type déclaré n'admet pas.
 
-    Nested dataclasses and lists of them are walked. ``None`` is admitted only by an
-    ``Optional`` field; a ``float`` field admits an ``int``; ``bool`` is never taken for
-    an ``int``. Only names and types are returned, never a value: a read model may hold
-    personal data.
+    Les dataclasses imbriquées et leurs listes sont parcourues. ``None`` n'est admis que
+    par un champ ``Optional`` ; un champ ``float`` admet un ``int`` ; un ``bool`` n'est
+    jamais pris pour un ``int``. Seuls des noms et des types sont rendus, jamais une
+    valeur : un modèle de lecture peut contenir des données personnelles.
     """
     found: list[tuple[str, str]] = []
     hints = typing.get_type_hints(type(obj))

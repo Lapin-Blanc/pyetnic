@@ -693,22 +693,22 @@ Pages du manuel rev 1.4 (les numéros que citait la version précédente, constr
 y désignent les mêmes diagrammes), confrontées au contrat embarqué le 2026-11-24.
 
 ### Diagramme page 7 (requête LireDocument2)
-- ✅ `FormationDocument2LireReqCT` → `id : OrganisationReqIdCT` — conforme au XSD
+- ✅ `FormationDocument2LireReqCT` → `id : OrganisationReqIdCT` - conforme au XSD
 
-### Diagramme page 8 (réponse LireDocument2 — FormationDocument2CT)
-- ✅ Structure d'héritage `AbstractExternalResponseType` → `Document2ReponseCT` — conforme
-- ✅ `FormationDocument2CT` : `id`, `activiteEnseignementDetail [0..1]`, `interventionExterieureListe [0..1]`, `swAppD2`, `tsMaj`, `teUserMaj` — conforme au XSD
+### Diagramme page 8 (réponse LireDocument2 - FormationDocument2CT)
+- ✅ Structure d'héritage `AbstractExternalResponseType` → `Document2ReponseCT` - conforme
+- ✅ `FormationDocument2CT` : `id`, `activiteEnseignementDetail [0..1]`, `interventionExterieureListe [0..1]`, `swAppD2`, `tsMaj`, `teUserMaj` - conforme au XSD
 - ⚠️ Le texte de la page 8 type `tsMaj` et `teUserMaj` en `boolean` ; le diagramme et le XSD disent `string`
 - ⚠️ Même divergence PDF/XSD que Document 1 pour `implId` dans `OrganisationResIdCT` : le texte (p.9) dit « obligatoire », le diagramme (p.8) `[0..1]` et le XSD `minOccurs="0"`
 - ⚠️ Le texte nomme la réponse `LireDocument2ReponseCT` ; le XSD ne déclare que `Document2ReponseCT`
 
 ### Diagramme page 9 (Doc2ActiviteEnseignementDetailCT + Doc2ActiviteEnseignementLineCT)
-- ✅ 14 champs dans `Doc2ActiviteEnseignementLineCT` — tous confirmés dans le XSD
-- ✅ 4 totaux dans `Doc2ActiviteEnseignementDetailCT` — conformes
+- ✅ 14 champs dans `Doc2ActiviteEnseignementLineCT` - tous confirmés dans le XSD
+- ✅ 4 totaux dans `Doc2ActiviteEnseignementDetailCT` - conformes
 
 ### Diagramme page 11 (Doc2InterventionExtLineCT + Doc2PeriodeExtLineCT)
-- ✅ 8 champs dans `Doc2InterventionExtLineCT` — conformes au XSD
-- ✅ 4 champs dans `Doc2PeriodeExtLineCT` — conformes
+- ✅ 8 champs dans `Doc2InterventionExtLineCT` - conformes au XSD
+- ✅ 4 champs dans `Doc2PeriodeExtLineCT` - conformes
 
 ### Diagramme page 16 (requête ModifierDocument2)
 - ✅ `FormationDocument2ModifReqCT` : `id` + `activiteEnseignementListe [0..1]` + `interventionExterieureListe [0..1]` - conforme
@@ -733,7 +733,7 @@ y désignent les mêmes diagrammes), confrontées au contrat embarqué le 2026-1
 
 > **Métadonnées de champ** : chaque champ des modèles pyetnic de ce service porte une `description`
 > en français qui résume cette spec (sens, phase d'écriture, observations datées), et `deprecated` ou
-> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Field metadata »
+> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Métadonnées de champ »
 > dans `docs/ARCHITECTURE.md`, 2026-11-29). La spec reste la référence : une description qui la
 > contredit est un défaut de la description.
 

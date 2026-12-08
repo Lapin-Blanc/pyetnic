@@ -1,35 +1,37 @@
-"""ETNIC nomenclature codes as typed Enums.
+"""Codes des nomenclatures ETNIC, sous forme d'énumérations typées.
 
-These Enums document the valid values for various ETNIC code fields.
-They can be used for autocompletion and readability but are NOT enforced
-at the dataclass level — the raw string value is always accepted.
+Ces énumérations documentent les valeurs admises de divers champs codés d'ETNIC.
+Elles servent à l'autocomplétion et à la lisibilité, mais les dataclasses ne les
+imposent PAS : la chaîne brute est toujours acceptée.
 
-Every Enum uses ``(str, Enum)`` so members compare equal to raw strings:
+Chaque énumération hérite de ``(str, Enum)``, si bien que ses membres sont égaux aux
+chaînes brutes :
 
     >>> CodeSanction.REUSSITE == "RE"
     True
 
-Values for SEPS enums are pinned against the XSD enumerations in
+Les valeurs des énumérations SEPS sont alignées sur les énumérations du XSD
 ``pyetnic/resources/SEPS_Enregistrer_Inscription_2.1/xsd/inscription_v1.xsd``,
-except ``Sexe`` (``etudiantDetails_v1.xsd``) and ``ModeEnregistrement``
-(``SEPSEnregistrerEtudiantMessages_external_v1.xsd``), both from the
-EnregistrerEtudiant contract.
-Values for ``TypeInterventionExterieure`` are the single-letter codes from
-the Organisation v8 manual (list dated 2026-04-27); the XSD type is a
-free-form ``xs:string`` so they are not contract-validated, but they are the
-values ETNIC actually accepts.
+sauf ``Sexe`` (``etudiantDetails_v1.xsd``) et ``ModeEnregistrement``
+(``SEPSEnregistrerEtudiantMessages_external_v1.xsd``), toutes deux tirées du
+contrat EnregistrerEtudiant, et ``CodeNotification``, dont le contrat ne déclare que
+le motif ``[0-9]{2}`` (ses codes viennent du manuel Notifications).
+Les valeurs de ``TypeInterventionExterieure`` sont les codes d'une lettre du
+manuel Organisation v8 (liste du 2026-04-27) ; le XSD type le champ en
+``xs:string`` libre, si bien que le contrat ne les valide pas, mais ce sont les
+valeurs qu'ETNIC accepte réellement.
 
-Usage:
+Utilisation :
     from pyetnic.nomenclatures import TypeInterventionExterieure, CodeSanction
 
-    # Using the Enum (recommended for new code):
+    # Avec l'énumération (recommandé pour du code neuf) :
     org.typeInterventionExterieure = TypeInterventionExterieure.CONVENTION
 
-    # Using the raw string (still works, always will):
+    # Avec la chaîne brute (fonctionne toujours, et fonctionnera toujours) :
     org.typeInterventionExterieure = "C"
 
-A member goes on the wire as its value: ``SoapClientManager.call_service``
-replaces it before zeep, which would otherwise write ``str(member)``
+Un membre part sur le réseau sous sa valeur : ``SoapClientManager.call_service``
+le remplace avant zeep, qui écrirait sinon ``str(member)``
 (``"TypeInterventionExterieure.CONVENTION"``).
 """
 
@@ -84,15 +86,14 @@ class _RenamedMembersMeta(EnumMeta):
 class TypeInterventionExterieure(str, Enum):
     """Types d'intervention extérieure pour une organisation.
 
-    Used in ``Organisation.typeInterventionExterieure``; the same 14 codes are
-    the active ``coCatCol`` values of Document 2 (Périodes manual rev 1.4). The XSD defines
-    the field as ``xs:string``: ETNIC expects the single-letter codes
-    below (Organisation v8 manual rev. 6.0, list dated 2026-04-27), not
-    the long French labels. ``G`` (BES) is new in v8. Codes ``R``
-    (Récupération périodes) and ``S`` (CISCO Système) are struck through in
-    the v7 and v8 manuals and have no member here; reading a legacy
-    organisation that still carries them works (the dataclass keeps the raw
-    string, the Enum simply has no matching member).
+    Utilisée dans ``Organisation.typeInterventionExterieure`` ; les mêmes 14 codes sont
+    les valeurs actives de ``coCatCol`` au Document 2 (manuel Périodes rev 1.4). Le XSD
+    type le champ en ``xs:string`` : ETNIC attend les codes d'une lettre ci-dessous
+    (manuel Organisation v8 rev. 6.0, liste du 2026-04-27), pas les longs libellés
+    français. ``G`` (BES) est nouveau en v8. Les codes ``R`` (Récupération périodes) et
+    ``S`` (CISCO Système) sont barrés dans les manuels v7 et v8 et n'ont pas de membre
+    ici ; lire une ancienne organisation qui les porte encore fonctionne (la dataclass
+    garde la chaîne brute, l'énumération n'a simplement pas de membre correspondant).
     """
 
     AGENCE_QUALITE = "Q"
@@ -114,7 +115,7 @@ class TypeInterventionExterieure(str, Enum):
 class CodeAdmission(str, Enum):
     """Codes d'admission pour une inscription SEPS.
 
-    Used in ``SepsAdmission.codeAdmission``. Values pinned against XSD
+    Utilisée dans ``SepsAdmission.codeAdmission``. Valeurs alignées sur le type XSD
     ``CodeAdmissionType``.
     """
 
@@ -128,7 +129,7 @@ class CodeAdmission(str, Enum):
 class CodeSanction(str, Enum, metaclass=_RenamedMembersMeta):
     """Codes de sanction de formation : réussite, abandon, échec.
 
-    Used in ``SepsSanction.codeSanction``. Values pinned against XSD
+    Utilisée dans ``SepsSanction.codeSanction``. Valeurs alignées sur le type XSD
     ``CodeSanctionType``. ``EN_HORAIRE``, l'ancien nom d'``ECHEC``, est déprécié
     depuis 1.0 et disparaît en 2.0.
     """
@@ -142,8 +143,8 @@ class CodeSanction(str, Enum, metaclass=_RenamedMembersMeta):
 class MotifAbandon(str, Enum, metaclass=_RenamedMembersMeta):
     """Motifs d'abandon.
 
-    Used in ``SepsSanction.motifAbandon`` when ``codeSanction == "AB"``.
-    Values pinned against XSD ``MotifAbandonType``. ``MEMOIRE`` et
+    Utilisée dans ``SepsSanction.motifAbandon`` quand ``codeSanction == "AB"``.
+    Valeurs alignées sur le type XSD ``MotifAbandonType``. ``MEMOIRE`` et
     ``FORMATION_JEUNES``, anciens noms de ``MISE_A_L_EMPLOI`` et ``FORCE_MAJEURE``,
     sont dépréciés depuis 1.0 et disparaissent en 2.0.
     """
@@ -165,8 +166,8 @@ class MotifAbandon(str, Enum, metaclass=_RenamedMembersMeta):
 class DureeInoccupation(str, Enum):
     """Durée d'inoccupation.
 
-    Used in ``SepsSpecificite.dureeInoccupation``. Values pinned against
-    XSD ``DureeInoccupationType``. Les noms suivent la borne basse de chaque
+    Utilisée dans ``SepsSpecificite.dureeInoccupation``. Valeurs alignées sur le
+    type XSD ``DureeInoccupationType``. Les noms suivent la borne basse de chaque
     tranche : ``C00`` moins de 6 mois, ``C06`` de 6 à 12, ``C12`` de 12 à 24,
     ``C24`` plus de 24. ``MOINS_DE_SIX_MOIS`` est un alias de ``ZERO`` (1.0).
     """
@@ -181,8 +182,8 @@ class DureeInoccupation(str, Enum):
 class SituationMenage(str, Enum):
     """Situation de ménage.
 
-    Used in ``SepsSpecificite.situationMenage``. Values pinned against
-    XSD ``SituationMenageType``.
+    Utilisée dans ``SepsSpecificite.situationMenage``. Valeurs alignées sur le
+    type XSD ``SituationMenageType``.
     """
 
     ISOLE = "ISOL"
@@ -194,8 +195,8 @@ class SituationMenage(str, Enum):
 class CodeStatut(str, Enum):
     """Statut d'une inscription (CodeStatutType).
 
-    Used in ``Inscription.statut`` / ``InscriptionInputSave.statut``.
-    Values pinned against XSD ``CodeStatutType``.
+    Utilisée dans ``Inscription.statut`` / ``InscriptionInputSave.statut``.
+    Valeurs alignées sur le type XSD ``CodeStatutType``.
     """
 
     DEFINITIVE = "DE"
@@ -207,7 +208,7 @@ class Indicateur(str, Enum):
 
     Pilote les nombreux champs ``"O"`` / ``"N"`` du contrat inscription
     (``regulier1`` / ``regulier5``, ``enfantACharge``, ``fse``, les
-    indicateurs DI/DIS…). Values pinned against XSD ``IndicateurType``.
+    indicateurs DI/DIS…). Valeurs alignées sur le type XSD ``IndicateurType``.
     """
 
     OUI = "O"
@@ -218,8 +219,8 @@ class IndicateurX(str, Enum):
     """Indicateur ternaire (IndicateurXType) : oui / non / n'accepte pas de préciser.
 
     Distinct de :class:`Indicateur` (qui n'accepte pas ``"X"``). Utilisé par
-    ``SepsSpecificite.difficulteHandicap`` et ``difficulteAutre``. Values
-    pinned against XSD ``IndicateurXType``.
+    ``SepsSpecificite.difficulteHandicap`` et ``difficulteAutre``. Valeurs
+    alignées sur le type XSD ``IndicateurXType``.
     """
 
     OUI = "O"
@@ -230,8 +231,8 @@ class IndicateurX(str, Enum):
 class MotifExemption(str, Enum):
     """Motif d'exemption du droit d'inscription (MotifExemptionType, DI).
 
-    Used in ``SepsExempteDroitInscription.motifExemption``. Libellés : spec 11
-    (manuel Enregistrer Inscription 2.4, §3.1.4.4). Values pinned against XSD
+    Utilisée dans ``SepsExempteDroitInscription.motifExemption``. Libellés : spec 11
+    (manuel Enregistrer Inscription 2.4, §3.1.4.4). Valeurs alignées sur le type XSD
     ``MotifExemptionType``.
     """
 
@@ -248,9 +249,9 @@ class MotifExemptionSpec(str, Enum):
     """Motif d'exemption du droit d'inscription spécifique (MotifExemptionSpecType, DIS).
 
     Réservé aux étudiants de nationalité hors CEE selon le manuel (30023), contrôle
-    que la production n'applique pas (spec 11). Used in
-    ``SepsExempteDroitInscriptionSpec.motifExemptionSpec``. Members are the raw
-    codes; the 14 motifs (manuel Enregistrer Inscription 2.4, §3.1.4.5) are:
+    que la production n'applique pas (spec 11). Utilisée dans
+    ``SepsExempteDroitInscriptionSpec.motifExemptionSpec``. Les membres portent les
+    codes bruts ; les 14 motifs (manuel Enregistrer Inscription 2.4, §3.1.4.5) sont :
 
     - C01 Soumis à l'obligation scolaire
     - C02 Ressortissant d'un État membre UE
@@ -267,7 +268,7 @@ class MotifExemptionSpec(str, Enum):
     - C13 Visé par l'art. 42bis du décret du 30/06/1998
     - C50 Séjour limité aux études
 
-    Values pinned against XSD ``MotifExemptionSpecType``. ⚠️ Préfixe ``C0x``
+    Valeurs alignées sur le type XSD ``MotifExemptionSpecType``. ⚠️ Préfixe ``C0x``
     partagé avec :class:`MotifExemption` mais sémantique différente.
     """
 
@@ -290,11 +291,11 @@ class MotifExemptionSpec(str, Enum):
 class TypeEnseignement(str, Enum):
     """Type d'enseignement (TypeEnseignementType).
 
-    Used in ``SepsAdmission.typeEnseignement`` (obligatoire si
+    Utilisée dans ``SepsAdmission.typeEnseignement`` (obligatoire si
     ``codeAdmission == "TITREBEL"``). PRI primaire ; SIPE/SSPE secondaire
     inf./sup. plein exercice ; SIPS/SSPS secondaire inf./sup. promotion
     sociale ; SCPE/SLPE supérieur court/long plein exercice ; SCPS/SLPS
-    supérieur court/long promotion sociale. Pinned against XSD
+    supérieur court/long promotion sociale. Valeurs alignées sur le type XSD
     ``TypeEnseignementType``.
     """
 
@@ -312,9 +313,9 @@ class TypeEnseignement(str, Enum):
 class TitreDelivre(str, Enum):
     """Titre délivré (TitreDelivreType, 23 valeurs).
 
-    Used in ``SepsAdmission.titreDelivre`` (obligatoire si
+    Utilisée dans ``SepsAdmission.titreDelivre`` (obligatoire si
     ``codeAdmission == "TITREBEL"``, applicabilité selon ``typeEnseignement``).
-    Members are the canonical ETNIC codes. Pinned against XSD
+    Les membres sont les codes ETNIC canoniques. Valeurs alignées sur le type XSD
     ``TitreDelivreType``.
     """
 
@@ -346,8 +347,9 @@ class TitreDelivre(str, Enum):
 class Equivalence(str, Enum):
     """Équivalence d'un titre étranger (EquivalenceType).
 
-    Used in ``SepsAdmission.equivalence`` (obligatoire si
-    ``codeAdmission == "TITREETR"``). Pinned against XSD ``EquivalenceType``.
+    Utilisée dans ``SepsAdmission.equivalence`` (obligatoire si
+    ``codeAdmission == "TITREETR"``). Valeurs alignées sur le type XSD
+    ``EquivalenceType``.
     """
 
     SECONDAIRE_INFERIEUR = "C01"
@@ -359,12 +361,12 @@ class Equivalence(str, Enum):
 class ValorisationAcquis(str, Enum):
     """Valorisation des acquis à l'admission (ValorisationAcquisType).
 
-    Used in ``SepsAdmission.valorisationAcquis`` (obligatoire si
+    Utilisée dans ``SepsAdmission.valorisationAcquis`` (obligatoire si
     ``codeAdmission == "AUTRE"``). C01-C04 valorisation formelle V1-V4 ;
     C10 VANFI Test/Épreuve ; C20 VANFI Dossier ; C30 Autres ; C40 Aucun titre
     requis ; C50 Inconnu (uniquement pour les années scolaires antérieures à
-    2023). Distinct de :class:`ValorisationAcquisSanction`. Pinned against
-    XSD ``ValorisationAcquisType``.
+    2023). Distinct de :class:`ValorisationAcquisSanction`. Valeurs alignées sur
+    le type XSD ``ValorisationAcquisType``.
     """
 
     C01 = "C01"
@@ -381,10 +383,10 @@ class ValorisationAcquis(str, Enum):
 class ValorisationAcquisSanction(str, Enum):
     """Valorisation des acquis en sanction (ValorisationAcquisSanctionType).
 
-    Used in ``SepsSanction.valorisationAcquisSanction`` (obligatoire si
+    Utilisée dans ``SepsSanction.valorisationAcquisSanction`` (obligatoire si
     ``codeSanction == "RE"``). C00 Réussite ; C01-C04 valorisation formelle
     V1-V4 ; C05 VANFI Test/Épreuves. Distinct de :class:`ValorisationAcquis`
-    (pas de C00/C05, mais C10-C40). Pinned against XSD
+    (pas de C00/C05, mais C10-C40). Valeurs alignées sur le type XSD
     ``ValorisationAcquisSanctionType``.
     """
 
@@ -399,7 +401,7 @@ class ValorisationAcquisSanction(str, Enum):
 class StatutFinFormation(str, Enum):
     """Statut de fin de formation (StatutFinFormationType, FSE).
 
-    Used in ``SepsSanction.statutFinFormation``, pour une UE FSE seulement. Le XSD
+    Utilisée dans ``SepsSanction.statutFinFormation``, pour une UE FSE seulement. Le XSD
     et le manuel 2.4 écrivent ``C01``-``C06`` (le manuel 2.1.9 écrivait ``01``-``06``).
 
     - C01 Mise à l'emploi après la formation
@@ -421,9 +423,9 @@ class StatutFinFormation(str, Enum):
 class Sexe(str, Enum):
     """Sexe d'un étudiant (SexeType).
 
-    Used in ``EtudiantDetails.sexe``, ``EtudiantDetailsSave.sexe`` and the
-    ``sexe`` filter of ``rechercher_etudiants``. Pinned against XSD
-    ``SexeType`` (``etudiantDetails_v1.xsd``, EnregistrerEtudiant and
+    Utilisée dans ``EtudiantDetails.sexe``, ``EtudiantDetailsSave.sexe`` et le
+    filtre ``sexe`` de ``rechercher_etudiants``. Valeurs alignées sur le type XSD
+    ``SexeType`` (``etudiantDetails_v1.xsd``, EnregistrerEtudiant et
     RechercheEtudiants).
     """
 
@@ -435,9 +437,10 @@ class Sexe(str, Enum):
 class ModeEnregistrement(str, Enum):
     """Mode d'enregistrement d'un étudiant (ModeEnregistrement).
 
-    The ``mode_enregistrement`` parameter of ``enregistrer_etudiant``: ``NISS``
-    looks the student up by NISS, ``DETAILS`` by identity. Pinned against XSD
-    ``ModeEnregistrement`` (``SEPSEnregistrerEtudiantMessages_external_v1.xsd``).
+    Le paramètre ``mode_enregistrement`` d'``enregistrer_etudiant`` : ``NISS``
+    cherche l'étudiant par son NISS, ``DETAILS`` par son identité. Valeurs alignées
+    sur le type XSD ``ModeEnregistrement``
+    (``SEPSEnregistrerEtudiantMessages_external_v1.xsd``).
     """
 
     NISS = "NISS"
@@ -447,7 +450,7 @@ class ModeEnregistrement(str, Enum):
 class CodeNiveau(str, Enum):
     """Code niveau d'une UE (CodeNiveauType).
 
-    Used in ``SepsUE.codeNiveau`` (lecture). Pinned against XSD
+    Utilisée dans ``SepsUE.codeNiveau`` (lecture). Valeurs alignées sur le type XSD
     ``CodeNiveauType``.
     """
 
@@ -461,8 +464,8 @@ class CodeNotification(str, Enum):
     """Type de changement notifié par ``lire_notifications`` (NotificationCodeType).
 
     Le contrat ne déclare que le motif ``[0-9]{2}`` ; les codes viennent du manuel
-    « Notifications 2.3 » (juin 2026) ; 08 figure déjà dans l'historique du 2.1.9. Used in
-    ``SepsNotification.code``.
+    « Notifications 2.3 » (juin 2026) ; 08 figure déjà dans l'historique du 2.1.9.
+    Utilisée dans ``SepsNotification.code``.
     """
 
     SEXE = "02"

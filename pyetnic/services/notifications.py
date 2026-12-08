@@ -11,7 +11,7 @@ from .seps_errors import check_seps_response
 
 logger = logging.getLogger(__name__)
 
-# "No notification found for etabId and dateFrom" (manual 2.3, §3.1.1.5).
+# « No notification found for etabId and dateFrom » (manuel 2.3, §3.1.1.5).
 _NOT_FOUND_CODES = frozenset({"30105"})
 
 

@@ -50,10 +50,10 @@ des organisations de formation (Doc A) aux utilisateurs gérant les formations d
 
 Il expose **4 opérations** CRUD (contrat : WSDL ; manuel v8 rev 6.0, §1.1) :
 
-1. **CreerOrganisation** — crée une nouvelle organisation de formation
-2. **LireOrganisation** — fournit les informations de la formation et de son organisation
-3. **ModifierOrganisation** — modifie les informations de la formation et de son organisation
-4. **SupprimerOrganisation** — supprime l'organisation de la formation
+1. **CreerOrganisation** - crée une nouvelle organisation de formation
+2. **LireOrganisation** - fournit les informations de la formation et de son organisation
+3. **ModifierOrganisation** - modifie les informations de la formation et de son organisation
+4. **SupprimerOrganisation** - supprime l'organisation de la formation
 
 **Règle clé** : l'opération Créer renvoie en retour le même ID fourni en entrée **complété du numéro
 d'organisation généré par le système**. C'est cet ID complété qu'il faut utiliser pour toute
@@ -61,7 +61,7 @@ lecture, modification ou suppression ultérieure (manuel v8 rev 6.0, §3.1.1).
 
 ---
 
-## Bloc Retour — ResponseType (Common_v2.xsd)
+## Bloc Retour - ResponseType (Common_v2.xsd)
 
 > **Évolution par rapport à Formations Liste v2** : ce service utilise `Common_v2.xsd`
 > (au lieu de `Common_v1.xsd`), depuis la v7 (manuel v7 rev 5.1, §1.2.1). Le `requestId` et le
@@ -97,7 +97,7 @@ ResponseType (abstract, extends ResponseAttributesType)
 
 | Type | Base | Description |
 |---|---|---|
-| `ResponseAttributesType` | — | Porte les attributs `requestId` (UUIDType) et `transactionId` (Str36Type) |
+| `ResponseAttributesType` | - | Porte les attributs `requestId` (UUIDType) et `transactionId` (Str36Type) |
 | `Str36Type` | `xsd:string` (maxLength 36) | Identifiant de transaction |
 | `UUIDType` | `xsd:string` (pattern UUID) | Identifiant de requête |
 
@@ -162,8 +162,8 @@ et §3.1.3.2. Le manuel écrit `interventionExtérieure50p`, avec un accent ; le
 
 | Champ | Type | Obligatoire | Description |
 |---|---|---|---|
-| `@requestId` | UUIDType | oui | Attribut — identifiant de requête |
-| `@transactionId` | Str36Type | oui | Attribut — identifiant de transaction |
+| `@requestId` | UUIDType | oui | Attribut - identifiant de requête |
+| `@transactionId` | Str36Type | oui | Attribut - identifiant de transaction |
 | `success` | boolean | oui | `true` si la requête a abouti |
 | `messages` | messagesType | non | Bloc erreurs/warnings/infos |
 | `response` | responseType | non | Présent uniquement si `success=true` |
@@ -762,7 +762,7 @@ autres.
 
 > **Métadonnées de champ** : chaque champ des modèles pyetnic de ce service porte une `description`
 > en français qui résume cette spec (sens, phase d'écriture, observations datées), et `deprecated` ou
-> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Field metadata »
+> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Métadonnées de champ »
 > dans `docs/ARCHITECTURE.md`, 2026-11-29). La spec reste la référence : une description qui la
 > contredit est un défaut de la description.
 

@@ -1,8 +1,8 @@
-"""Every dataclass that mirrors an XSD type follows it: element names and simple types.
+"""Chaque dataclass qui reflète un type XSD le suit : noms des éléments et types simples.
 
-A new element in a refreshed contract, or a model typed differently from its
-element (audit D7: Doc 3 counters declared ``xs:int`` typed ``float``), fails
-here. The differences that are deliberate are listed with their reason.
+Un nouvel élément dans un contrat rafraîchi, ou un modèle typé autrement que son
+élément (audit D7 : compteurs du Document 3 déclarés ``xs:int``, typés ``float``),
+échoue ici. Les écarts voulus sont listés avec leur raison.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import pyetnic.services.models as m
 from pyetnic.config import Config
 from pyetnic.soap_client import get_wsdl_path
 
-# (Config.SERVICES key, XSD type name) -> dataclass
+# (clé de Config.SERVICES, nom du type XSD) -> dataclass
 PAIRS: dict[tuple[str, str], type] = {
     ("ORGANISATION", "FormationOrganisationCT"): m.Organisation,
     ("LISTE_FORMATIONS", "OrganisationApercuCT"): m.OrganisationApercu,
@@ -63,24 +63,24 @@ PAIRS: dict[tuple[str, str], type] = {
     ("SEPS_NOTIFICATIONS", "NotificationType"): m.SepsNotification,
 }
 
-# Element names the model maps differently, on purpose.
+# Noms d'éléments que le modèle fait correspondre autrement, à dessein.
 RENAMED: dict[type, dict[str, set[str]]] = {
-    # Organisation extends OrganisationApercu: the organisation's `statut` is read into
-    # statutDocumentOrganisation, next to the three document statuses lister_formations gives.
+    # Organisation étend OrganisationApercu : le `statut` de l'organisation est lu dans
+    # statutDocumentOrganisation, à côté des trois statuts de document que donne lister_formations.
     m.Organisation: {"xsd": {"statut"}, "model": {
         "statutDocumentOrganisation", "statutDocumentPopulationPeriodes",
         "statutDocumentDroitsInscription", "statutDocumentAttributions"}},
-    # The aperçu groups the key elements in an OrganisationId.
+    # L'aperçu regroupe les éléments de la clé dans un OrganisationId.
     m.OrganisationApercu: {"xsd": {"anneeScolaire", "etabId", "implId", "numAdmFormation", "numOrganisation"},
                            "model": {"id"}},
 }
 
-# Simple types the model deliberately represents otherwise.
+# Types simples que le modèle représente autrement, à dessein.
 RETYPED = {
     (m.SepsNotification, "date"): "kept as the 'AAAA-MM-JJ' string (construction API, #23)",
 }
 
-# Elements optional in the contract that a write model requires, following the manual.
+# Éléments facultatifs dans le contrat qu'un modèle d'écriture exige, d'après le manuel.
 STRICTER = {
     (m.SepsAdresseSave, "rue"): "manual 2.3: required without NISS (spec 10)",
     (m.SepsAdresseSave, "codePays"): "manual 2.3: required without NISS (spec 10)",

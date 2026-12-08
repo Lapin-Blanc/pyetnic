@@ -1,4 +1,4 @@
-# test_document1_unit.py — mock-only unit tests for Document1Service.
+# test_document1_unit.py - tests unitaires de Document1Service, sur réponses simulées uniquement.
 
 from dataclasses import replace
 import logging
@@ -85,7 +85,7 @@ def test_lire_document1_mock(service, monkeypatch):
     doc = service.lire_document_1(org_id)
 
     assert isinstance(doc, FormationDocument1)
-    assert doc.id == replace(org_id, implId=5678)  # the answer's id, implId included (#51)
+    assert doc.id == replace(org_id, implId=5678)  # l'id de la réponse, implId compris (#51)
     assert doc.populationListe is not None
     lignes = doc.populationListe.population
     assert len(lignes) == 1
@@ -151,7 +151,7 @@ def test_modifier_document1_mock(service, monkeypatch):
     doc = service.modifier_document_1(org_id, population_liste=liste_save)
 
     assert isinstance(doc, FormationDocument1)
-    assert doc.id == replace(org_id, implId=5678)  # the answer's id, implId included (#51)
+    assert doc.id == replace(org_id, implId=5678)  # l'id de la réponse, implId compris (#51)
     assert doc.populationListe.population[0].nbEleveA == 15
 
 
@@ -173,7 +173,7 @@ def test_approuver_document1_mock(service, monkeypatch):
 
 
 def test_population_from_document_sends_back_the_population_as_read(service, monkeypatch):
-    """from_document keeps every writable field of every line read, in order."""
+    """``from_document`` reprend chaque champ modifiable de chaque ligne lue, dans l'ordre."""
     monkeypatch.setattr(service.client_manager, "call_service",
                         lambda *a, **kw: _mock_doc1_response(328, 1, [_mock_pop_line(1, 10), _mock_pop_line(2, 4)]))
     read = service.lire_document_1(OrganisationId("2023-2024", 1234, 328, 1))

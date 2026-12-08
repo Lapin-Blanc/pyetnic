@@ -1,4 +1,4 @@
-# test_organisation_integration.py — integration tests against ws-tq.etnic.be.
+# test_organisation_integration.py : tests d'intégration sur ws-tq.etnic.be.
 
 import logging
 from dataclasses import fields
@@ -47,7 +47,7 @@ def organisation_temporaire():
         date_debut=date(2024, 9, 2),
         date_fin=date(2025, 6, 27),
     )
-    assert org is not None, "La création de l'organisation a échoué — fixture impossible à initialiser"
+    assert org is not None, "La création de l'organisation a échoué : fixture impossible à initialiser"
 
     try:
         yield org

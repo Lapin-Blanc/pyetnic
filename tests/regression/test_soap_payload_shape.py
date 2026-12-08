@@ -1,15 +1,15 @@
-"""Regression tests for SOAP payload serialization (D2 fix).
+"""Tests de régression de la sérialisation des charges utiles SOAP (correctif D2).
 
-These tests pin the contract introduced in Sprint 2 phase 2.3:
-``modifier_document_*`` payloads are serialized via
-``to_soap_dict(exclude_none=True)`` rather than ``dataclasses.asdict()``.
+Ces tests figent le contrat introduit au Sprint 2, phase 2.3 : les charges utiles
+de ``modifier_document_*`` sont sérialisées par ``to_soap_dict(exclude_none=True)``
+et non plus par ``dataclasses.asdict()``.
 
-Before the fix, ``asdict()`` would translate ``Optional[...] = None`` fields
-into ``key: None`` pairs that zeep turns into empty XML elements (``<tag/>``).
-ETNIC interprets these as "set this value to empty/zero" rather than
-"leave unchanged", which is the D2 defect.
+Avant le correctif, ``asdict()`` changeait les champs ``Optional[...] = None`` en
+paires ``key: None``, dont zeep fait des éléments XML vides (``<tag/>``). ETNIC
+les lit comme « mettre cette valeur à vide ou à zéro » et non comme « laisser
+inchangé » : c'est le défaut D2.
 
-After the fix, those None-valued keys are absent from the payload.
+Après le correctif, ces clés à None sont absentes de la charge utile.
 """
 
 from pyetnic.eprom import (
@@ -47,7 +47,7 @@ def _org_id() -> OrganisationId:
 
 class TestModifierDocument1PayloadShape:
     def test_none_fields_absent_from_population_line(self, mock_soap_call):
-        """Only fields with a value should appear in each population line."""
+        """Seuls les champs qui ont une valeur doivent figurer dans chaque ligne de population."""
         mock_soap_call.return_value = CANONICAL_DOCUMENT1_RESPONSE
         liste = Doc1PopulationListSave(
             population=[

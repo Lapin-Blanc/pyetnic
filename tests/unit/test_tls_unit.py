@@ -1,9 +1,9 @@
-"""One SSLContext for every HTTPS connection, and a pool size the caller can raise (#64).
+"""Un SSLContext pour toutes les connexions HTTPS, une taille de pool que l'appelant peut relever (#64).
 
-requests leaves it to urllib3 to build an SSLContext for each new connection and to load
-certifi's bundle into it (about 0.3 s of CPU with OpenSSL 3.0). ``_SharedTLSContextAdapter``
-hands urllib3 one context instead. The adapter is checked offline, then against a local HTTPS
-server whose certificate a test CA signs, generated here.
+requests laisse urllib3 construire un SSLContext à chaque nouvelle connexion et y charger le
+bundle de certifi (environ 0,3 s de CPU avec OpenSSL 3.0). ``_SharedTLSContextAdapter`` remet
+plutôt un seul contexte à urllib3. L'adaptateur est vérifié hors ligne, puis face à un serveur
+HTTPS local dont le certificat est signé par une CA de test, générée ici.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ def clean(monkeypatch):
 
 
 def _pool(adapter: _SharedTLSContextAdapter, verify, cert=None):
-    """The urllib3 pool requests picks for ``URL``, after requests' ``cert_verify``."""
+    """Le pool urllib3 que requests choisit pour ``URL``, après le ``cert_verify`` de requests."""
     request = requests.Request("POST", URL).prepare()
     pool = adapter.get_connection_with_tls_context(request, verify, cert=cert)
     adapter.cert_verify(pool, URL, verify, cert)
@@ -49,7 +49,7 @@ def _pool(adapter: _SharedTLSContextAdapter, verify, cert=None):
 
 
 # ---------------------------------------------------------------------------
-# The adapter, offline
+# L'adaptateur, hors ligne
 # ---------------------------------------------------------------------------
 
 
@@ -59,7 +59,7 @@ def test_with_requests_default_bundle_the_pool_gets_the_shared_context_and_no_bu
     assert pool.conn_kw["ssl_context"] is context
     assert (pool.cert_reqs, pool.ca_certs, pool.ca_cert_dir) == ("CERT_REQUIRED", None, None)
     assert pool.pool.maxsize == 4
-    connection = pool._new_conn()  # built, not connected
+    connection = pool._new_conn()  # construite, pas connectée
     assert connection.ssl_context is context
     assert connection.ca_certs is None
 
@@ -87,7 +87,7 @@ def test_a_client_certificate_takes_requests_own_path():
 
 
 # ---------------------------------------------------------------------------
-# How SoapClientManager uses it
+# Comment SoapClientManager s'en sert
 # ---------------------------------------------------------------------------
 
 
@@ -104,10 +104,10 @@ def test_every_client_shares_one_context_built_like_urllib3s():
     assert second._ssl_context is context
     assert context.verify_mode == ssl.CERT_REQUIRED
     assert context.check_hostname is True
-    assert context.cert_store_stats()["x509_ca"] > 0  # requests' bundle, loaded once
-    # The pool of each client keeps requests' default number of connections.
+    assert context.cert_store_stats()["x509_ca"] > 0  # le bundle de requests, chargé une fois
+    # Le pool de chaque client garde le nombre de connexions par défaut de requests.
     assert first._pool_maxsize == second._pool_maxsize == 10
-    # reset_cache() drops the clients, not the context: it holds the bundle only.
+    # reset_cache() jette les clients, pas le contexte : il ne contient que le bundle.
     SoapClientManager.reset_cache()
     assert _https_adapter("DOCUMENT2")._ssl_context is context
 
@@ -134,7 +134,7 @@ def test_a_pool_maxsize_that_is_not_a_positive_integer_is_refused(size):
 
 
 def test_the_session_keeps_requests_verification_settings():
-    """No client certificate and verification on: the conditions under which the context is shared."""
+    """Pas de certificat client et vérification active : les conditions du partage du contexte."""
     service = SoapClientManager("DOCUMENT3")._initialize_client()
     session = service._client.transport.session
     assert session.verify is True
@@ -143,12 +143,12 @@ def test_the_session_keeps_requests_verification_settings():
 
 
 # ---------------------------------------------------------------------------
-# Against a local HTTPS server
+# Face à un serveur HTTPS local
 # ---------------------------------------------------------------------------
 
 
 class _CountingContext(ssl.SSLContext):
-    """An SSLContext that counts the CA bundles loaded into it."""
+    """Un SSLContext qui compte les bundles de CA qu'on y charge."""
 
     loads = 0
 
@@ -158,7 +158,7 @@ class _CountingContext(ssl.SSLContext):
 
 
 def _test_pki(directory: Path) -> Tuple[Path, Path, Path]:
-    """(CA certificate, server certificate, server key) for 127.0.0.1, written as PEM."""
+    """(certificat de la CA, certificat du serveur, clé du serveur) pour 127.0.0.1, écrits en PEM."""
     x509 = pytest.importorskip("cryptography.x509")
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -227,7 +227,7 @@ class _Ok(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def https_server(tmp_path) -> Iterator[Tuple[str, Path]]:
-    """``(url, CA certificate)`` of an HTTPS server on 127.0.0.1."""
+    """``(url, certificat de la CA)`` d'un serveur HTTPS sur 127.0.0.1."""
     ca, certificate, key = _test_pki(tmp_path)
     server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     server_context.load_cert_chain(certificate, key)
@@ -254,7 +254,7 @@ def test_connections_share_the_context_and_never_load_the_bundle_again(https_ser
     context = _CountingContext(ssl.PROTOCOL_TLS_CLIENT)
     context.load_verify_locations(cafile=str(ca))
 
-    # Three sessions (three clients), then four connections at once in a fourth one.
+    # Trois sessions (trois clients), puis quatre connexions simultanées dans une quatrième.
     assert [_get(url, context) for _ in range(3)] == ["ok"] * 3
     with requests.Session() as session:
         session.mount("https://", _SharedTLSContextAdapter(context))
@@ -265,8 +265,8 @@ def test_connections_share_the_context_and_never_load_the_bundle_again(https_ser
         for thread in threads:
             thread.join(timeout=30)
     assert answers == ["ok"] * 4
-    # Only the test CA trusts the server: the shared context did every handshake, and no
-    # connection loaded certifi's bundle into it.
+    # Seule la CA de test permet de faire confiance au serveur : le contexte partagé a mené
+    # chaque négociation TLS, et aucune connexion n'y a chargé le bundle de certifi.
     assert context.loads == 1
 
 
@@ -282,6 +282,6 @@ def test_the_shared_context_still_verifies_the_server(https_server, monkeypatch)
 def test_a_bundle_from_requests_ca_bundle_takes_requests_own_path(https_server, monkeypatch):
     url, ca = https_server
     monkeypatch.setenv("REQUESTS_CA_BUNDLE", str(ca))
-    unused = _CountingContext(ssl.PROTOCOL_TLS_CLIENT)  # trusts nothing: would fail if used
+    unused = _CountingContext(ssl.PROTOCOL_TLS_CLIENT)  # ne fait confiance à rien : échouerait s'il servait
     assert _get(url, unused) == "ok"
     assert unused.loads == 0

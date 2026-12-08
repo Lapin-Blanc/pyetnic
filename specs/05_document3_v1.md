@@ -74,8 +74,8 @@ enseignant enseigne quelle activité (branche), et combien de périodes lui sont
 Il expose **2 opérations** (pas d'approbation directe, comme le Document 2) (manuel §1.1 ; contrat :
 portType du WSDL) :
 
-1. **LireDocument3** — fournit les informations du document 3.
-2. **ModifierDocument3** — permet de modifier les données du document 3.
+1. **LireDocument3** - fournit les informations du document 3.
+2. **ModifierDocument3** - permet de modifier les données du document 3.
 
 ### Modèle de données (hiérarchie)
 
@@ -109,7 +109,7 @@ Document 3 (1 organisation de formation)
 
 ---
 
-## Bloc Retour — AbstractExternalResponseType (Common_v1.xsd)
+## Bloc Retour - AbstractExternalResponseType (Common_v1.xsd)
 
 > Pattern **Common_v1** (ancien), identique à Formation Population (Doc 1), Formation Périodes (Doc 2)
 > et Formations Liste v2 : `Common_v1.xsd` et `ResponseStatus_v3.xsd` sont identiques octet pour octet
@@ -190,7 +190,7 @@ FormationDocument3CT
 > Sur TQ, en 2025-2026, tous les Doc 3 lisibles étaient de tels squelettes, alors que ceux de
 > 2024-2025 portaient des attributions (observé sur TQ, 2026-11-24).
 
-### Doc3ActiviteDetailCT (activité d'enseignement — réponse)
+### Doc3ActiviteDetailCT (activité d'enseignement - réponse)
 
 | Champ | Type (XSD) | Card. (XSD) | PDF | Description |
 |---|---|---|---|---|
@@ -224,7 +224,7 @@ FormationDocument3CT
 > dont les lignes sans `coDispo` totalisaient 4,5 périodes, pour un `nbPeriodesReellesDoc2` de 4, a
 > été acceptée. Aucune règle n'en est tirée.
 
-### Doc3EnseignantDetailCT (attribution d'enseignant — réponse, 11 champs)
+### Doc3EnseignantDetailCT (attribution d'enseignant - réponse, 11 champs)
 
 | Champ | Type (XSD) | Card. | Description |
 |---|---|---|---|
@@ -597,7 +597,7 @@ dans cette spec ; la classe levée par pyetnic est dans « Mapping pyetnic ».
 
 | Success | Code | Description (libellé exact PDF) | Type |
 |---|---|---|---|
-| `true` | *(pas de code)* | Exécution de la requête sans erreur | — |
+| `true` | *(pas de code)* | Exécution de la requête sans erreur | - |
 | `false` | `00009` | Aucun enregistrement correspondant à vos critères de recherche | commun |
 | `false` | `00011` | Enregistrement modifié par un autre utilisateur ! | commun (concurrence) |
 | `false` | `00025` | Problème de sécurité. Veuillez contacter votre administrateur. | commun (sécurité) |
@@ -765,7 +765,7 @@ celle du titulaire sur la même branche.
 
 ### Pages 14-15 (requête ModifierDocument3)
 - ✅ `FormationDocument3ModifReqCT` : `id` + `activiteListe` (obligatoire) ; `OrganisationReqIdCT` **sans
-  `implId`** (4 champs) ; `Doc3ActiviteListeSaveCT.activite` = **`[1..*]`** (visible dans le diagramme). — conforme XSD.
+  `implId`** (4 champs) ; `Doc3ActiviteListeSaveCT.activite` = **`[1..*]`** (visible dans le diagramme). - conforme XSD.
 - ⚠️ `Doc3ActiviteDetailSaveCT` : texte « facultatif » pour `coNumBranche`/`noAnneeEtude` et « 0 à 1 »
   pour `enseignantListe`, alors que le **XSD les rend obligatoires**, comme le diagramme (p. 15).
 - ⚠️ `Doc3EnseignantDetailSaveCT` : le **XSD contient `coNumAttribution` (1ᵉʳ champ, `[0..1]`)**, comme le
@@ -807,7 +807,7 @@ Colonne « pyetnic » : ce que fait le code (voir « Mapping pyetnic »).
 
 > **Métadonnées de champ** : chaque champ des modèles pyetnic de ce service porte une `description`
 > en français qui résume cette spec (sens, phase d'écriture, observations datées), et `deprecated` ou
-> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Field metadata »
+> `personal_data` quand ils s'appliquent ; un serveur MCP les montre (convention : « Métadonnées de champ »
 > dans `docs/ARCHITECTURE.md`, 2026-11-29). La spec reste la référence : une description qui la
 > contredit est un défaut de la description.
 
@@ -873,7 +873,7 @@ Colonne « pyetnic » : ce que fait le code (voir « Mapping pyetnic »).
   une réponse dont une valeur viole son type, `EtnicResponseError`.
 - **Pas de validation côté client** des plafonds (`1538`, `1574`-`1576`), des tables `coDispo` /
   `teStatut` ni des prérequis du workflow (`20102`) : le serveur décide et son refus arrive typé (voir
-  « Scope Boundary » dans `docs/ARCHITECTURE.md`). Les statuts des documents se lisent par
+  « Périmètre » dans `docs/ARCHITECTURE.md`). Les statuts des documents se lisent par
   `lister_formations` (`statutDocumentAttributions`, spec 01).
 - Classement (`docs/PUBLIC_API_SURFACE.md`) : `lire_document_3`, `modifier_document_3` et les modèles
   `Doc3*` sont stables ; `ajouter_attributions_document_3` est « construction ».

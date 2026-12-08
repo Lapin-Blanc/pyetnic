@@ -1,11 +1,11 @@
-"""Every EPROM read of TQ, checked against the types the models declare (read only).
+"""Chaque lecture EPROM sur TQ, confrontée aux types que déclarent les modèles (lecture seule).
 
-zeep reads an empty element as ``None`` whatever its type, and pyetnic checks no
-type at run time: a model that declares ``str`` for an element ETNIC sends empty
-is wrong without a sound until a consumer validates (Document 2, found by
-pyetnic-mcp on 2026-11-29). This test reads every organisation of the current
-and the previous school year, and every document the workflow already opens,
-then checks every value. About 35 s for a year of 84 organisations.
+zeep lit un élément vide ``None`` quel que soit son type, et pyetnic ne vérifie
+aucun type à l'exécution : un modèle qui déclare ``str`` pour un élément qu'ETNIC
+envoie vide est faux sans bruit, jusqu'à ce qu'un consommateur valide (Document 2,
+repéré par pyetnic-mcp le 2026-11-29). Ce test lit chaque organisation de l'année
+scolaire en cours et de la précédente, et chaque document que le workflow ouvre
+déjà, puis vérifie chaque valeur. Environ 35 s pour une année de 84 organisations.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ READS = (lire_organisation, lire_document_1, lire_document_1d, lire_document_2, 
 
 
 def _school_year(today: datetime.date, years_back: int) -> str:
-    """A school year starts in September."""
+    """Une année scolaire commence en septembre."""
     start = (today.year if today.month >= 9 else today.year - 1) - years_back
     return f"{start}-{start + 1}"
 
@@ -58,13 +58,13 @@ def test_every_read_matches_its_declared_types(annee_scolaire: str) -> None:
                 try:
                     document = read(apercu.id)
                 except EtnicDocumentNotAccessibleError:
-                    continue  # a document the workflow does not open yet
+                    continue  # un document que le workflow n'ouvre pas encore
                 for name, kind in type_mismatches(document):
                     found.setdefault(f"{name}: {kind}", []).append(
                         f"{read.__name__} {apercu.id.numAdmFormation}/{apercu.id.numOrganisation}"
                     )
 
-    # Field names and organisation numbers only: the values may be personal data.
+    # Noms de champ et numéros d'organisation seulement : les valeurs peuvent être des données personnelles.
     assert not found, "\n".join(
         f"{problem} ({len(where)}x, e.g. {', '.join(where[:3])})" for problem, where in sorted(found.items())
     )

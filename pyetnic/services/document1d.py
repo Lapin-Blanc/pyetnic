@@ -1,21 +1,22 @@
-"""EPROM Formation Document 1D: population at 5/10 and enrolment fees.
+"""EPROM Formation Document 1D : population au 5/10 et droits d'inscription.
 
-The "droits d'inscription" service (``/eprom/formation/document1D/v1``) carries,
-per year of study, the population counted at 5/10 of the unit
-(``nbEleves5ieme``) and the enrolment fee (``mtDroitsInscription``). Its status
-is ``statutDocumentDroitsInscription`` in :func:`lister_formations`.
+Le service « droits d'inscription » (``/eprom/formation/document1D/v1``) porte,
+par année d'études, la population comptée au 5/10 de l'UE (``nbEleves5ieme``) et
+le droit d'inscription (``mtDroitsInscription``). Son statut est
+``statutDocumentDroitsInscription`` dans :func:`lister_formations`.
 
-A line goes through two phases (manual §3.1.4.1, tested on TQ, 2026-11-24): the
-population is writable until the school approves it with
-:func:`approuver_document_1d` (``swAppPopD1D``), then refused (error 1545); the
-fee only afterwards (error 20112 before; the manual numbers it 1546). Once the
-administration approves the document (``swAppD1D``), writes are refused with
-error 1530 according to the manual (not observed). pyetnic does not check these
-phases itself: the server decides, and its refusal surfaces as a typed exception.
+Une ligne passe par deux phases (manuel §3.1.4.1, testé sur TQ le 2026-11-24) :
+la population s'écrit jusqu'à ce que l'établissement l'approuve avec
+:func:`approuver_document_1d` (``swAppPopD1D``), puis elle est refusée (erreur
+1545) ; le droit d'inscription seulement après (erreur 20112 avant ; le manuel la
+numérote 1546). Une fois le document approuvé par l'administration
+(``swAppD1D``), les écritures sont refusées avec l'erreur 1530 selon le manuel
+(non observé). pyetnic ne vérifie pas ces phases lui-même : le serveur décide, et
+son refus remonte en exception typée.
 
-Every field of the models (``FormationDocument1D`` and the ``Doc1DDroitInscription*``
-classes) carries its meaning in its metadata, ``dataclasses.fields(...)[i].metadata``;
-spec 06 has the details.
+Chaque champ des modèles (``FormationDocument1D`` et les classes
+``Doc1DDroitInscription*``) porte son sens dans ses métadonnées,
+``dataclasses.fields(...)[i].metadata`` ; la spec 06 donne les détails.
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ logger = logging.getLogger(__name__)
 
 
 class Document1DService:
-    """Operations of the Document 1D (droits d'inscription)."""
+    """Opérations du Document 1D (droits d'inscription)."""
 
     def __init__(self) -> None:
         self.client_manager = SoapClientManager("DOCUMENT1D")
@@ -85,24 +86,25 @@ class Document1DService:
         )
 
     def lire_document_1d(self, organisation_id: OrganisationId) -> FormationDocument1D:
-        """Read the Document 1D: the population at 5/10 and the fee, one line per year of study.
+        """Lit le Document 1D : la population au 5/10 et le droit d'inscription, une ligne par année d'études.
 
-        Refused with error 20101 until the Doc A (the organisation) is approved
-        (observed in production, 2026-11-24): ``EtnicDocumentNotAccessibleError``.
-        It does not wait for the Document 1 or 2.
+        Refusé avec l'erreur 20101 tant que le Doc A (l'organisation) n'est pas
+        approuvé (observé en production le 2026-11-24) :
+        ``EtnicDocumentNotAccessibleError``. N'attend ni le Document 1 ni le 2.
 
-        Before anything is written, the server already returns one skeleton line:
-        ``coAnnEtude`` "1", every figure at 0, ``swAppPopD1D`` and ``swAppD1D``
-        false, and no ``statutDocumentDroitsInscription`` in
-        :func:`lister_formations` (tested on TQ, observed in production,
-        2026-11-24): its presence does not mean the document was encoded. Figures
-        at 0 prove nothing either way, since approved documents read at 0 too
-        (production, 2026-11-24): tell the states apart by the two approvals and
-        the status. The status reads "Encodé école" from the first write of a
-        population and stays so after the school's approval (TQ); it reads
-        "Approuvé" with ``swAppD1D`` true (production). The administration may
-        approve without the school: ``swAppD1D`` true, ``swAppPopD1D`` false
-        (observed once in production, 2026-11-24).
+        Avant toute écriture, le serveur rend déjà une ligne squelette :
+        ``coAnnEtude`` « 1 », tous les chiffres à 0, ``swAppPopD1D`` et
+        ``swAppD1D`` faux, et pas de ``statutDocumentDroitsInscription`` dans
+        :func:`lister_formations` (testé sur TQ, observé en production, le
+        2026-11-24) : sa présence ne veut pas dire que le document a été encodé.
+        Des chiffres à 0 ne prouvent rien non plus, puisque des documents
+        approuvés se lisent aussi à 0 (production, 2026-11-24) : ce sont les deux
+        approbations et le statut qui distinguent les états. Le statut vaut
+        « Encodé école » dès la première écriture d'une population et le reste
+        après l'approbation par l'établissement (TQ) ; il vaut « Approuvé » avec
+        ``swAppD1D`` vrai (production). L'administration peut approuver sans
+        l'établissement : ``swAppD1D`` vrai, ``swAppPopD1D`` faux (observé une
+        fois en production, le 2026-11-24).
         """
         logger.info("Lecture du document 1D pour l'organisation : %s", organisation_id)
         result = self.client_manager.call_service(
@@ -116,22 +118,24 @@ class Document1DService:
         organisation_id: OrganisationId,
         droit_inscription_liste: Doc1DDroitInscriptionListSave,
     ) -> FormationDocument1D:
-        """Write the population at 5/10 or the enrolment fee of some years of study.
+        """Écrit la population au 5/10 ou le droit d'inscription de certaines années d'études.
 
-        A line targets its year by ``coAnnEtude`` (an unknown year: error 2106,
-        ``EtnicValidationError``) and sends only its fields that are not ``None``:
+        Une ligne vise son année par ``coAnnEtude`` (une année inconnue : erreur
+        2106, ``EtnicValidationError``) et n'envoie que ses champs qui ne sont pas
+        ``None`` :
 
-        - ``nbEleves5ieme`` until the school approves the population; after it,
-          error 1545 (``EtnicAlreadyApprovedError``);
-        - ``mtDroitsInscription`` only after that approval; before it, error
-          20112 (``EtnicDocumentNotAccessibleError``; the manual numbers it 1546).
+        - ``nbEleves5ieme`` jusqu'à l'approbation de la population par
+          l'établissement ; après, erreur 1545 (``EtnicAlreadyApprovedError``) ;
+        - ``mtDroitsInscription`` seulement après cette approbation ; avant, erreur
+          20112 (``EtnicDocumentNotAccessibleError`` ; le manuel la numérote 1546).
 
-        Both tested on TQ, 2026-11-24. The first write of a population sets
-        ``statutDocumentDroitsInscription`` to "Encodé école". An empty list is
-        accepted and moves ``tsMaj``. What the server does with a line or a field
-        left out is not established (spec 06). After the administration's
-        approval, writes are refused with error 1530 according to the manual
-        (``EtnicAlreadyApprovedError``; not observed).
+        Les deux testés sur TQ le 2026-11-24. La première écriture d'une
+        population fait passer ``statutDocumentDroitsInscription`` à « Encodé
+        école ». Une liste vide est acceptée et fait bouger ``tsMaj``. Ce que le
+        serveur fait d'une ligne ou d'un champ omis n'est pas établi (spec 06).
+        Après l'approbation par l'administration, les écritures sont refusées avec
+        l'erreur 1530 selon le manuel (``EtnicAlreadyApprovedError`` ; non
+        observé).
         """
         logger.info("Modification du document 1D pour l'organisation : %s", organisation_id)
         result = self.client_manager.call_service(
@@ -146,16 +150,17 @@ class Document1DService:
         organisation_id: OrganisationId,
         droit_inscription_liste: Doc1DDroitInscriptionListAppr,
     ) -> FormationDocument1D:
-        """Approve the population at 5/10 (``swAppPopD1D``, the school's approval).
+        """Approuve la population au 5/10 (``swAppPopD1D``, l'approbation par l'établissement).
 
-        Send back, per year of study, the ``nbEleves5ieme`` just read: the
-        server checks that nothing changed since (error 20104, tested on TQ on
-        2026-11-24; ``EtnicConcurrencyError``). Build the list from a read with
-        :meth:`Doc1DDroitInscriptionListAppr.from_document`. After the
-        approval the population is frozen and the fees become writable;
-        approving again is refused (error 1545, ``EtnicAlreadyApprovedError``),
-        and ``statutDocumentDroitsInscription`` stays "Encodé école" (TQ,
-        2026-11-24). An approval with an empty list has not been tried.
+        Renvoyer, par année d'études, le ``nbEleves5ieme`` qui vient d'être lu :
+        le serveur vérifie que rien n'a changé depuis (erreur 20104, testé sur TQ
+        le 2026-11-24 ; ``EtnicConcurrencyError``). Construire la liste à partir
+        d'une lecture avec :meth:`Doc1DDroitInscriptionListAppr.from_document`.
+        Après l'approbation, la population est figée et les droits d'inscription
+        peuvent s'écrire ; une nouvelle approbation est refusée (erreur 1545,
+        ``EtnicAlreadyApprovedError``), et ``statutDocumentDroitsInscription``
+        reste « Encodé école » (TQ, 2026-11-24). Une approbation avec une liste
+        vide n'a pas été essayée.
         """
         logger.info("Approbation du document 1D pour l'organisation : %s", organisation_id)
         result = self.client_manager.call_service(

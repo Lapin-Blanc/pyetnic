@@ -1,7 +1,7 @@
-"""The embedded SEPS contracts load offline and carry the live production fields.
+"""Les contrats SEPS embarqués se chargent hors ligne et portent les champs de la production.
 
-The contracts come from the live services (``tools/refresh_contracts.py``),
-not from the SOA catalogue, whose "2.1" archives lag behind production.
+Les contrats viennent des services en ligne (``tools/refresh_contracts.py``), pas du
+catalogue SOA, dont les archives « 2.1 » sont en retard sur la production.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ def _elements(client: Client, namespace: str, type_name: str) -> list[str]:
 
 @pytest.mark.parametrize("name", sorted(WSDLS))
 def test_contract_loads_offline(name):
-    """Every import resolves to a local file: no network is needed."""
+    """Chaque import se résout en un fichier local : aucun réseau n'est nécessaire."""
     assert _client(name).wsdl.services
 
 
@@ -53,16 +53,16 @@ def test_inscription_carries_audit_and_new_fields(name):
 
 
 def test_enregistrer_inscription_has_regulier3_between_1_and_5():
-    """Production's enregistrerInscription is at manual level 2.4 (sequence order matters)."""
+    """L'enregistrerInscription de production est au niveau du manuel 2.4 (l'ordre de la séquence compte)."""
     specificite = _elements(_client("enregistrer_inscription"), INSCRIPTION_NS, "SpecificiteDataType")
     assert specificite[:3] == ["regulier1", "regulier3", "regulier5"]
     assert "ajournement1Session" in _elements(_client("enregistrer_inscription"), INSCRIPTION_NS, "SanctionType")
 
 
 def test_recherche_inscriptions_lags_without_regulier3():
-    """Production's rechercheInscriptions serves an older inscription_v1 (seen 2026-11-24).
+    """Le rechercheInscriptions de production sert un inscription_v1 plus ancien (constaté le 2026-11-24).
 
-    When a refresh makes this fail, ETNIC has caught up: delete the test.
+    Quand un rafraîchissement fait échouer ce test, ETNIC a rattrapé son retard : supprimer le test.
     """
     specificite = _elements(_client("recherche_inscriptions"), INSCRIPTION_NS, "SpecificiteDataType")
     assert "regulier3" not in specificite
