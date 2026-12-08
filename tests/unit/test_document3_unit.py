@@ -6,7 +6,6 @@ import logging
 import pytest
 
 from pyetnic.config import Config
-from pyetnic.error_mode import permissive_errors
 from pyetnic.exceptions import EtnicBusinessError
 from pyetnic.services.document3 import Document3Service
 from pyetnic.services.models import (
@@ -109,7 +108,7 @@ def test_lire_document3_mock(service, monkeypatch):
 
 
 def test_lire_document3_mock_reponse_vide(service, monkeypatch):
-    """Vérifie que lire_document_3 retourne None si la réponse est vide."""
+    """Vérifie que lire_document_3 lève EtnicBusinessError si la réponse est vide."""
     org_id = OrganisationId(
         anneeScolaire="2023-2024", etabId=1234,
         numAdmFormation=328, numOrganisation=1,
@@ -121,8 +120,6 @@ def test_lire_document3_mock_reponse_vide(service, monkeypatch):
 
     with pytest.raises(EtnicBusinessError):
         service.lire_document_3(org_id)
-    with pytest.warns(DeprecationWarning), permissive_errors():
-        assert service.lire_document_3(org_id) is None
 
 
 def test_lire_document3_activite_sans_enseignants(service, monkeypatch):

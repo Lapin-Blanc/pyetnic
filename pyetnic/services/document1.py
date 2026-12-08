@@ -27,7 +27,7 @@ class Document1Service:
         self,
         result: dict,
         organisation_id: OrganisationId,
-    ) -> Optional[FormationDocument1]:
+    ) -> FormationDocument1:
         """Parse la réponse SOAP et retourne un objet FormationDocument1."""
         if not (
             result
@@ -36,7 +36,7 @@ class Document1Service:
             and 'document1' in result['body']['response']
         ):
             # Let signal_business_error surface the real ETNIC code + description.
-            return signal_business_error(result, service=self.client_manager.service_name)
+            signal_business_error(result, service=self.client_manager.service_name)
 
         doc_data = result['body']['response']['document1']
         if logger.isEnabledFor(logging.DEBUG):
@@ -81,7 +81,7 @@ class Document1Service:
     # Opérations WSDL
     # ------------------------------------------------------------------
 
-    def lire_document_1(self, organisation_id: OrganisationId) -> Optional[FormationDocument1]:
+    def lire_document_1(self, organisation_id: OrganisationId) -> FormationDocument1:
         """Read Doc 1 (population per year of study).
 
         Before anything is encoded, the server already returns a population
@@ -103,7 +103,7 @@ class Document1Service:
         self,
         organisation_id: OrganisationId,
         population_liste: Optional[Doc1PopulationListSave] = None,
-    ) -> Optional[FormationDocument1]:
+    ) -> FormationDocument1:
         """Write the Doc 1 population (per year of study).
 
         Only the lines given are sent, and in each line only the fields that
@@ -121,7 +121,7 @@ class Document1Service:
         self,
         organisation_id: OrganisationId,
         population_liste: Doc1PopulationListSave,
-    ) -> Optional[FormationDocument1]:
+    ) -> FormationDocument1:
         """Validate the Doc 1 population (``swAppPopD1``, the "Validé" box).
 
         ``population_liste`` is required, although the XSD makes it optional:

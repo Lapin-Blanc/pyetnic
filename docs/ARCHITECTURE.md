@@ -78,15 +78,15 @@ they map to distinct XSD contracts (e.g. `Doc1PopulationLine` vs `Doc1Population
 Two public namespaces with different auth and maturity: `eprom` (WSSE UsernameToken, dev+prod)
 and `seps` (X509 PFX, prod-only). They evolved separately; SEPS pioneered typed exceptions.
 
-### Error mode via ContextVar (Sprint 1, default switched in 0.3.0)
+### One error mode: raise (Sprint 1, default in 0.3.0, the only mode since 1.0)
 EPROM services raise the typed hierarchy (`EtnicError` ...) on a server refusal, as SEPS does:
-`Config.RAISE_ON_ERROR` defaults to true since 0.3.0 (#35). `permissive_errors()` (or
-`Config.RAISE_ON_ERROR = False`) restores the pre-0.3.0 contract, `None` or a result object
-with `success=False`, for callers still migrating; it warns and goes in 1.0. `strict_errors()`
-forces raising inside a block. The flag is a `contextvars.ContextVar`, so it is isolated per
-thread and per asyncio task. `signal_business_error()` centralizes the raise-or-return decision
-so every `_parse_*_response` stays small and uniform, and routes each code to its class with
-the service taken into account (`1545` differs between Documents 1 and 2).
+the default since 0.3.0 (#35), the only behaviour since 1.0. The permissive mode of 0.3
+(`permissive_errors()`, `Config.RAISE_ON_ERROR = False`, a `ContextVar` returning `None` or a
+result with `success=False`) is gone; `strict_errors()` stays, without effect. A function
+returns its model or raises, so its return type has no `Optional`. `signal_business_error()`
+centralizes the raise so every `_parse_*_response` stays small and uniform, and routes each
+code to its class with the service taken into account (`1545` differs between Documents 1
+and 2).
 
 ### Concurrent calls (#64)
 Every function of `pyetnic.eprom`, read or write, may be called from several threads at once
@@ -96,10 +96,6 @@ and what the threads share:
 - **Per call**: the request id, the request and its answer, and the conversion failures zeep
   reports while parsing that answer (`_conversion_failures`, a `ContextVar` set for the
   duration of the call; the log filter that collects them runs in the thread that logs).
-- **Per context**: the error mode (`RAISE_ON_ERROR`, a `ContextVar`). A thread starts from the
-  default, raising, not from the mode of the thread that created it: to hand a
-  `permissive_errors()` block on to workers, run each one in a copy of the caller's context
-  (`contextvars.copy_context().run`), as pyetnic-mcp does.
 - **Shared**: the service singletons, which hold nothing but their client manager, and, per
   service and cache key, one zeep client with its `requests.Session` and urllib3's connection
   pool. zeep 4.3 builds a new envelope for every call, keeps its per-call settings in a
@@ -129,8 +125,7 @@ Not covered:
 `tests/regression/test_thread_safety.py` holds it: 8 threads read Document 3 through the
 public function, the real `SoapClientManager` and the real zeep client, with a fake transport
 that keeps every call of a round inside it until all are there; each call gets its own answer
-and request id, its own error mode (strict and permissive threads side by side) and its own
-conversion failures. With the WSDL load slowed down, 8 simultaneous first calls build one
+and request id and its own conversion failures. With the WSDL load slowed down, 8 simultaneous first calls build one
 client, before and after `reset_cache()`, and a build in progress does not survive a reset.
 
 ### One TLS context per process, one connection pool per client (#64)
@@ -195,16 +190,18 @@ client, the WS-Security token and the X509 signature on the first call. Lazy mod
 checkers (pyetnic ships `py.typed`). `tests/regression/test_import_side_effects.py` pins that
 `import pyetnic` reads no `.env`, certificate or WSDL and builds no client.
 
-### Deprecated names through module `__getattr__` (PEP 562, 1.0 preparation)
-`SoapError` and `TYPES_INTERVENTION_EXTERIEURE` stay importable from their public namespaces
-until 1.0 but are no longer module attributes: each namespace's `__getattr__` serves them
-through `pyetnic._deprecated` with a `DeprecationWarning` that names the caller's line. They
-left the namespaces' `__all__`. Internal code raises `pyetnic.soap_client.SoapError` without a
-warning, so that `except SoapError` keeps working until the removal.
+### Deprecated names removed in 1.0
+`SoapError` and `TYPES_INTERVENTION_EXTERIEURE` warned through a module `__getattr__` (PEP 562)
+from 0.3.0b3 and are gone since 1.0, with the permissive mode: the transport failures raise
+`EtnicTransportError` itself, and the enum `TypeInterventionExterieure` replaces the list. A
+name deprecated in 1.x will follow the same path: a warning that names the caller's line, then
+its removal in 2.0.
 
-### Dataclasses over Pydantic (Sprint 0 decision)
-Models stay on stdlib dataclasses through 0.1.0. A Pydantic migration is a separate decision
-deferred to post-0.1.0.
+### Dataclasses over Pydantic (Sprint 0 decision, kept for 1.0)
+Models are stdlib dataclasses, and pyetnic has no runtime dependency on Pydantic. The field
+metadata gives tools that build schemas (pydantic, an MCP server) what they need without it:
+pydantic reads a stdlib dataclass as it is. Moving to Pydantic models would change every
+model's construction and equality, a 2.0 change at least.
 
 ### Field metadata (2026-11-29, every EPROM model)
 The meaning of a field lives next to it, for tools that read models (an MCP server first):
@@ -257,6 +254,4 @@ the SEPS models are not described yet.
 
 ## Not Yet Decided
 
-- **Pydantic migration** — deferred to post-0.1.0.
-- **Removal of the permissive mode** - `permissive_errors()` and `Config.RAISE_ON_ERROR = False`
-  are deprecated since 0.3.0 and go in 1.0.
+Nothing open at 1.0: the backlog lives in the GitHub issues.

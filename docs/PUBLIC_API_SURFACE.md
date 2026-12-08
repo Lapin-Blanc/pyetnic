@@ -1,17 +1,11 @@
 # Public API Surface
 
 > **Status**: Authoritative reference for `BACKWARDS_COMPAT.md`
-> **Last reviewed**: 2026-12-07, names and signatures of the construction APIs before their promotion (#53); 2026-11-25 for 0.3.0b3 (#50 to #53; SEPS writers called in production); 2026-11-24 for 0.3.0b1 (EPROM: #32 to #36; SEPS read functions: #24); first classification at Sprint 0
+> **Last reviewed**: 2026-12-08 for 1.0.0, every construction API promoted to stable and the deprecated names removed (#53); 2026-12-07, names and signatures of the construction APIs before their promotion (#53); 2026-11-25 for 0.3.0b3 (#50 to #53; SEPS writers called in production); 2026-11-24 for 0.3.0b1 (EPROM: #32 to #36; SEPS read functions: #24); first classification at Sprint 0
 
 This document enumerates every symbol exported from `pyetnic` and classifies it as either **stable** (subject to the backwards compatibility rules) or **construction** (free to evolve).
 
-Classification is based on actual production use at the time of Sprint 0. A symbol is **stable** if it is demonstrably used in:
-
-- Author's production scripts (school administrative tools)
-- `examples/extrait_profs.py`, `examples/print_doc2.py`, `examples/print_doc3.py`
-- Author's downstream projects (EtnicSearch, Atelier Analyse)
-
-A symbol is **construction** otherwise. Construction symbols are still exported for forward compatibility, but their signatures and behaviors may change at any minor version until 1.0.0.
+**Since 1.0.0 every symbol listed here is stable** (#53). Up to 0.3, a symbol was stable once used in production by the author's scripts or a known consumer, construction otherwise; 1.0 promoted every construction API, each exercised against the live service first, and removed the deprecated names (`permissive_errors`, `Config.RAISE_ON_ERROR`, `SoapError`, `TYPES_INTERVENTION_EXTERIEURE`). A symbol added in a 1.x release may enter as **construction**, marked so here, and changes freely until a later minor release promotes it.
 
 ---
 
@@ -74,14 +68,14 @@ A symbol is **construction** otherwise. Construction symbols are still exported 
 | `Doc3ActiviteListeSave` | Constructed by callers |
 | `FormationDocument3` | Returned by `lire_document_3`, `modifier_document_3` |
 
-### Construction - Writer helpers (#34)
+### Stable - Writer helpers (#34, promoted in 1.0)
 
 | Symbol | Notes |
 |---|---|
 | `ajouter_attributions_document_3` | Reads Doc 3, then writes the branches given with their current lines plus the new ones |
 | `Doc1PopulationListSave.from_document` | Classmethod: the population of a Doc 1 read, for `approuver_document_1` |
 
-### Construction - Document 1D (droits d'inscription, #33)
+### Stable - Document 1D (droits d'inscription, #33, promoted in 1.0)
 
 | Symbol | Notes |
 |---|---|
@@ -90,17 +84,11 @@ A symbol is **construction** otherwise. Construction symbols are still exported 
 | `Doc1DDroitInscriptionLineSave`, `Doc1DDroitInscriptionListSave` | Write models (`modifier_document_1d`) |
 | `Doc1DDroitInscriptionLineAppr`, `Doc1DDroitInscriptionListAppr` | Approval models; `Doc1DDroitInscriptionListAppr.from_document` |
 
-### Construction - Field metadata (every EPROM model)
+### Stable - Field metadata (every EPROM model, promoted in 1.0)
 
 | Symbol | Notes |
 |---|---|
-| `dataclasses.fields(Model)[i].metadata` of the 41 dataclasses above | `description` on every field, `deprecated: True` and `personal_data: True` where they apply (`docs/ARCHITECTURE.md`, "Field metadata"). The three keys are the convention; the texts follow the specs and may change at any version. The models themselves keep their own classification |
-
-### Stable — Constants
-
-| Symbol | Notes |
-|---|---|
-| `TYPES_INTERVENTION_EXTERIEURE` | **Deprecated**, removed in 1.0.0: reading it warns (`DeprecationWarning`) and it left `__all__`; use the `TypeInterventionExterieure` Enum |
+| `dataclasses.fields(Model)[i].metadata` of the 41 dataclasses above | `description` on every field, `deprecated: True` and `personal_data: True` where they apply (`docs/ARCHITECTURE.md`, "Field metadata"). The three keys are stable; the texts follow the specs and may change at any version (`docs/BACKWARDS_COMPAT.md`, "Message texts") |
 
 ### Stable — Nomenclatures (Enums)
 
@@ -147,7 +135,10 @@ XSD. A member may be passed wherever its code is expected: it goes on the wire a
 | `EtnicValidationError` | Input rejected by validation (most `20xxx`/`30xxx` codes, `4004`-`4012`, …) |
 | `EtnicAlreadyApprovedError` | Document already approved: by the administration (1530) or, for Documents 1 and 1D, by the school (1545) |
 | `EtnicConcurrencyError` | Record modified since read (00011), or an approval sent with values that differ from the stored ones (20104): re-read and retry |
-| `SoapError` | **Deprecated** subclass of `EtnicTransportError`, removed in 1.0.0: importing it from `pyetnic` or `pyetnic.eprom` warns (`DeprecationWarning`) and it left `__all__`; the services still raise it until then |
+
+Every EPROM function raises on a refusal since 1.0: a function returns its model or raises, never
+`None` (their return types lost their `Optional`), and `supprimer_organisation` returns `True`.
+`lister_formations*` return a `FormationsListeResult` whose `success` is always true.
 
 ---
 
@@ -174,9 +165,7 @@ XSD. A member may be passed wherever its code is expected: it goes on the wire a
 refusals too. Every SEPS operation raises on `success=false`, whether the code comes as an error or
 as a warning.
 
-### Construction — Exceptions
-
-Added by #20, not yet caught by a production caller.
+### Stable - Exceptions (#20, promoted in 1.0)
 
 | Symbol | Notes |
 |---|---|
@@ -213,19 +202,19 @@ Added by #20, not yet caught by a production caller.
 
 Adding optional fields to these read models (as the live SEPS contracts do) is a backwards-compatible change.
 
-### Construction — Functions (write)
+### Stable - Functions (write, promoted in 1.0)
 
-The following functions are **exported and tested against production, but no consumer calls them from its code yet**. They may be refactored, renamed, have their signatures changed, or be rewritten without notice until 1.0.0 (#53 proposes to promote them).
+Each was called against the production service before its promotion (#53); no consumer calls them from its committed code yet.
 
 | Symbol | Notes |
 |---|---|
-| `enregistrer_etudiant` | Called in production (2026-11-24, NISS mode, a creation); no consumer code yet. `etudiant_details` required since #53 (30042 without it) |
-| `modifier_etudiant` | Called in production (2026-11-25); no consumer code yet. `etudiant_details` required since #53 |
-| `enregistrer_inscription` | Called in production (2026-11-10, 2026-11-25: two creations); no consumer code yet. `inscription_input_data` required since #53 |
-| `modifier_inscription` | Called in production (2026-11-25); no consumer code yet. `inscription_input_data` required since #53 |
+| `enregistrer_etudiant` | Called in production (2026-11-24, NISS mode, a creation). `etudiant_details` required since #53 (30042 without it) |
+| `modifier_etudiant` | Called in production (2026-11-25). `etudiant_details` required since #53 |
+| `enregistrer_inscription` | Called in production (2026-11-10, 2026-11-25: two creations). `inscription_input_data` required since #53 |
+| `modifier_inscription` | Called in production (2026-11-25). `inscription_input_data` required since #53 |
 | `mettre_a_jour_etudiant`, `mettre_a_jour_inscription` | Read, merge the changes given, write the complete record (#47); `EtudiantDetailsSave.from_details`, `InscriptionInputDataSave.from_inscription`, `SepsSpecificiteSave.from_specificite` |
 
-### Construction — Notifications (#23)
+### Stable - Notifications (#23, promoted in 1.0)
 
 | Symbol | Notes |
 |---|---|
@@ -233,19 +222,19 @@ The following functions are **exported and tested against production, but no con
 | `SepsNotification` | `id`, `cfNum`, `date`, `code`, `description` (absent for code 08) |
 | `CodeNotification` | 02, 04, 05, 06, 07, 08 (manual 2.3; the contract only declares two digits) |
 
-### Construction — Dataclasses (write)
+### Stable - Dataclasses (write, promoted in 1.0)
 
 | Symbol | Notes |
 |---|---|
-| `EtudiantDetailsSave` | Construction — input to `enregistrer_etudiant` / `modifier_etudiant` |
-| `SepsAdresseSave` | Construction |
-| `SepsNaissanceSave` | Construction |
-| `InscriptionInputDataSave` | Construction |
-| `InscriptionInputSave` | Construction |
-| `SepsUESave` | Construction |
-| `SepsSpecificiteSave` | Construction |
+| `EtudiantDetailsSave` | Input to `enregistrer_etudiant` / `modifier_etudiant` |
+| `SepsAdresseSave` | Nested in `EtudiantDetailsSave` |
+| `SepsNaissanceSave` | Nested in `EtudiantDetailsSave` |
+| `InscriptionInputDataSave` | Input to `enregistrer_inscription` / `modifier_inscription` |
+| `InscriptionInputSave` | Nested in `InscriptionInputDataSave` |
+| `SepsUESave` | Nested in `InscriptionInputSave` |
+| `SepsSpecificiteSave` | Nested in `InscriptionInputSave` |
 
-### Construction — Dataclasses (write results, #21)
+### Stable - Dataclasses (write results, #21, promoted in 1.0)
 
 The four SEPS writers return these. A refusal raises a `SepsEtnicError` instead: a result is always a success.
 
@@ -257,11 +246,11 @@ The four SEPS writers return these. A refusal raises a `SepsEtnicError` instead:
 | `ModifierEtudiantResult` | `etudiant` |
 | `InscriptionResult` | `inscription`, `plus_de_4_ue` (30051); returned by `enregistrer_inscription` and `modifier_inscription` |
 
-### Construction - Dataclasses (inscription read, #22)
+### Stable - Dataclasses (inscription read, #22, promoted in 1.0)
 
 | Symbol | Notes |
 |---|---|
-| `SepsAudit` | `Inscription.audit`: creation and modification date and user kept by the server. Read in production (2026-11-24), no production caller yet |
+| `SepsAudit` | `Inscription.audit`: creation and modification date and user kept by the server. Read in production (2026-11-24) |
 
 ---
 
@@ -283,7 +272,7 @@ The four SEPS writers return these. A refusal raises a `SepsEtnicError` instead:
 | `Config.load_from_dotenv()` | Method |
 | `Config.validate()` | Method |
 | `Config.get_verify_ssl()` | Method (always true since 0.3.0) |
-| `Config.RAISE_ON_ERROR` | Attribute, a `ContextVar`: true by default since 0.3.0; setting it false is deprecated (removed in 1.0) |
+| `Config.POOL_MAXSIZE` | Attribute, new in #64, promoted in 1.0: connections each service's HTTP pool keeps (unset: requests' 10); part of the client cache key. Environment variable `PYETNIC_POOL_MAXSIZE` |
 
 ### Stable — Environment variables
 
@@ -297,12 +286,10 @@ The four SEPS writers return these. A refusal raises a `SepsEtnicError` instead:
 | `DEFAULT_IMPLID` | Default implId |
 | `SEPS_PFX_PATH` | PFX certificate path |
 | `SEPS_PFX_PASSWORD` | PFX password |
+| `PYETNIC_POOL_MAXSIZE` | `Config.POOL_MAXSIZE` (#64) |
 
-### Construction
-
-| Symbol | Notes |
-|---|---|
-| `Config.POOL_MAXSIZE` | Attribute, new in #64: connections each service's HTTP pool keeps (unset: requests' 10); part of the client cache key. Environment variable `PYETNIC_POOL_MAXSIZE` |
+A change of `ENV`, `USERNAME`, `PASSWORD`, `SEPS_PFX_PATH`, `SEPS_PFX_PASSWORD` or `POOL_MAXSIZE`
+takes effect on the next call: the services rebuild their SOAP client (`reset_clients` below).
 
 ---
 
@@ -317,8 +304,15 @@ The four SEPS writers return these. A refusal raises a `SepsEtnicError` instead:
 | `pyetnic.Config` | Re-exported |
 | `pyetnic.__version__` | Version string |
 | `reset_clients` | Function, new for 1.0 (#53): drops the built SOAP clients, rebuilt on the next call. A changed password or environment needs no reset (part of the cache key); for tests, or a SEPS certificate renewed at the same path |
-| `strict_errors` | Context manager, also in `pyetnic.eprom`: raise inside the block (the default since 0.3.0) |
-| `permissive_errors` | Context manager, also in `pyetnic.eprom`, new in 0.3.0 and **deprecated**: `None` instead of an exception inside the block; removed in 1.0 |
+| `strict_errors` | Context manager, also in `pyetnic.eprom`: no effect since 1.0, every refusal raises; kept for the code written under 0.3 |
+| Exceptions | `EtnicError` and its EPROM subclasses, re-exported (see `pyetnic.eprom`) |
+
+### Stable - Modules of definition
+
+The classes listed above may also be imported from the module that defines them:
+`pyetnic.exceptions` (the `Etnic*Error` classes) and `pyetnic.nomenclatures` (the enums).
+The functions of `pyetnic.exceptions` (`signal_business_error`, `extract_error_info`,
+`map_etnic_error_code_to_class`) are internal.
 
 ---
 
@@ -329,6 +323,8 @@ The following are internal implementation details. Direct imports from these mod
 - `pyetnic.soap_client` — internal SOAP client manager
 - `pyetnic.services.*` — internal service classes (`OrganisationService`, `Document1Service`, etc.)
 - `pyetnic.services.models` — if you need models, import from `pyetnic.eprom` or `pyetnic.seps`
+- `pyetnic.error_mode` — import `strict_errors` from `pyetnic` or `pyetnic.eprom`
+- `pyetnic.log_config` — logging helpers of the examples and the CLI
 - `pyetnic.cli` — internal CLI entry point
 
 If a user needs something from these modules, the correct action is to open an issue and have it properly exported through the stable namespace.
@@ -337,4 +333,4 @@ If a user needs something from these modules, the correct action is to open an i
 
 ## Review cadence
 
-This document should be reviewed at the start of every sprint. If a symbol's production status has changed (newly used, or deprecated), update its classification here before starting the sprint work.
+This document is reviewed before every release. A symbol added, promoted to stable or deprecated is recorded here in the same pull request, with its CHANGELOG entry.

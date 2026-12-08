@@ -10,12 +10,10 @@ Usage :
     from pyetnic.seps import lire_etudiant
 """
 
-from typing import Any
-
 from . import eprom
 from . import seps
 from .config import Config
-from .error_mode import permissive_errors, strict_errors
+from .error_mode import strict_errors
 from .exceptions import (
     EtnicError,
     EtnicTransportError,
@@ -27,7 +25,6 @@ from .exceptions import (
     EtnicAlreadyApprovedError,
     EtnicConcurrencyError,
 )
-from ._deprecated import deprecated_name
 
 __version__ = "0.3.0b7"
 __author__ = "Fabien Toune"
@@ -37,7 +34,6 @@ __all__ = [
     "Config",
     "reset_clients",
     "strict_errors",
-    "permissive_errors",
     "EtnicError",
     "EtnicTransportError",
     "EtnicResponseError",
@@ -48,13 +44,6 @@ __all__ = [
     "EtnicAlreadyApprovedError",
     "EtnicConcurrencyError",
 ]
-
-
-def __getattr__(name: str) -> Any:
-    """The deprecated names, served with a ``DeprecationWarning`` until 1.0."""
-    if name in ("SoapError",):
-        return deprecated_name(name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def reset_clients() -> None:

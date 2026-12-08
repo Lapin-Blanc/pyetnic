@@ -1,7 +1,7 @@
 # Backwards Compatibility Policy
 
-> **Status**: Active policy for versions 0.1.0 through 0.x.x
-> **Target**: Freeze stable API at 1.0.0
+> **Status**: Active policy from 1.0.0 (applied to the stable API since 0.1.0)
+> **Scope**: the stable API is frozen until 2.0.0
 
 This document defines which parts of pyetnic are considered stable and cannot be broken without a major version bump, and which parts are "in construction" and may evolve freely.
 
@@ -9,10 +9,14 @@ This document defines which parts of pyetnic are considered stable and cannot be
 
 ## Principle
 
-pyetnic is in pre-1.0 development. Not all public-looking symbols are actually in production use. We distinguish between:
+Since 1.0.0 every symbol listed in `PUBLIC_API_SURFACE.md` is stable. Before 1.0 we distinguished between:
 
-- **Stable API** — used in production (by the author or known dependents), must be preserved across minor versions
-- **Construction API** — exported but not in production use, may change without notice until 1.0.0
+- **Stable API**: used in production (by the author or known dependents), preserved across minor versions;
+- **Construction API**: exported but not in production use, free to change.
+
+1.0.0 promoted every construction API and removed the deprecated names. The construction
+category stays for what a 1.x release adds: such a symbol is marked so in
+`PUBLIC_API_SURFACE.md` and changes freely until a later minor release promotes it.
 
 The authoritative list lives in [`PUBLIC_API_SURFACE.md`](./PUBLIC_API_SURFACE.md). This document describes the rules that apply to each category.
 
@@ -83,26 +87,26 @@ When we want to change a stable symbol, the process is:
 Example: typed errors. Until 0.2, readers and writers returned `None` when the server refused
 a call, and callers opted in to typed exceptions with `strict_errors()`. In 0.3.0 the default
 switched to raising (#35), a breaking change announced in the CHANGELOG with its migration
-path. The old behaviour stays available, deprecated, until 1.0:
-
-```python
-from pyetnic.eprom import permissive_errors, lire_organisation
-
-with permissive_errors():             # DeprecationWarning; or Config.RAISE_ON_ERROR = False
-    org = lire_organisation(org_id)   # None on a refusal, as before 0.3.0
-```
+path; the old behaviour stayed available, deprecated and warning, as `permissive_errors()`
+or `Config.RAISE_ON_ERROR = False`. 1.0.0 removed it, once every known consumer ran on 0.3
+without a deprecation warning. `strict_errors()` stays, without effect.
 
 ---
 
 ## Version bumping rules
 
-This project follows [Semantic Versioning](https://semver.org/) with pre-1.0 semantics:
+This project follows [Semantic Versioning](https://semver.org/):
 
 | Version | Meaning |
 |---|---|
-| `0.x.y` | Pre-1.0. Minor bumps MAY contain breaking changes to construction APIs but NOT to stable APIs. Patch bumps are bug fixes only. |
-| `1.0.0` | First stable release. Stable API frozen. Construction APIs either promoted to stable or removed. |
-| `1.x.y` | Stable API frozen. Breaking changes require a major bump to `2.0.0`. |
+| `0.x.y` | Pre-1.0. Minor bumps could contain breaking changes to construction APIs but not to stable APIs. |
+| `1.0.0` | First stable release (2026-12). Stable API frozen; every construction API promoted. |
+| `1.x.y` | Minor bumps add features (new symbols, optional parameters, new optional fields) and may deprecate; patch bumps fix bugs. Neither breaks the stable API. |
+| `2.0.0` | The next breaking change: it removes what 1.x deprecated. |
+
+A new ETNIC contract version that changes a stable model or function follows the same rules:
+an added optional field is a minor change, a removed or renamed one waits for 2.0 behind a
+deprecation.
 
 Trajectory:
 - **0.0.12** -> **0.1.0b1**: end of Sprint 4, stable beta.
@@ -115,10 +119,10 @@ Trajectory:
   `TYPES_INTERVENTION_EXTERIEURE` through their namespace's `__getattr__`, the permissive mode
   since 0.3.0); D6 (one `OrganisationId`) and H7 (no I/O at import) are settled without a
   breaking change (`docs/ARCHITECTURE.md`, Key Decisions).
-- **1.0.0**: the deprecated behaviours go (permissive mode, `SoapError`,
-  `TYPES_INTERVENTION_EXTERIEURE`), construction APIs are promoted or removed, and the stable
-  API freezes. It waits for every known consumer to run on the latest 0.3 without a
-  deprecation warning.
+- **1.0.0** (#53): the deprecated behaviours go (permissive mode, `SoapError`,
+  `TYPES_INTERVENTION_EXTERIEURE`), every construction API is promoted, and the stable API
+  freezes. Every known consumer ran on 0.3.0b7 without a deprecation warning before it
+  (the horaires application in production, 2026-12-07).
 
 ---
 
@@ -131,7 +135,7 @@ Stable API symbols are covered by regression tests in `tests/regression/`:
 
 These tests are mock-based (no network), run in CI on every push, and serve as the automated enforcement mechanism for this policy. If a refactoring breaks a regression test, either the refactoring is wrong, or the regression test captures outdated behavior and needs explicit review before being updated.
 
-Construction API symbols are covered only by unit tests. No regression coverage.
+A construction symbol added in 1.x is covered by unit tests; its promotion adds it to the regression tests.
 
 ---
 

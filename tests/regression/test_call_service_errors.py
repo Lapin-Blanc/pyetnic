@@ -5,14 +5,15 @@ from unittest.mock import MagicMock, patch
 import pytest
 from zeep.exceptions import Fault
 
-from pyetnic.soap_client import SoapClientManager, SoapError
+from pyetnic.exceptions import EtnicTransportError
+from pyetnic.soap_client import SoapClientManager
 
 
-def test_attribute_error_is_not_swallowed_as_soap_error():
-    """AttributeError must propagate, not be wrapped in SoapError.
+def test_attribute_error_is_not_swallowed_as_transport_error():
+    """AttributeError must propagate, not be wrapped in EtnicTransportError.
 
     Before phase 1.4, call_service caught AttributeError and wrapped it
-    in SoapError. This masked real bugs like typos in method names. Now,
+    in SoapError (removed in 1.0). This masked real bugs like typos in method names. Now,
     AttributeError propagates as-is so the developer sees the actual error.
     """
     mgr = SoapClientManager("ORGANISATION")
@@ -26,7 +27,7 @@ def test_attribute_error_is_not_swallowed_as_soap_error():
             mgr.call_service("SomeMethod")
 
 
-def test_fault_is_still_wrapped_as_soap_error():
+def test_fault_is_still_wrapped_as_transport_error():
     """zeep Fault is still caught and wrapped (regression baseline)."""
     mgr = SoapClientManager("ORGANISATION")
 
@@ -35,5 +36,5 @@ def test_fault_is_still_wrapped_as_soap_error():
     fake_service.SomeMethod = fake_method
 
     with patch.object(mgr, "_initialize_client", return_value=fake_service):
-        with pytest.raises(SoapError):
+        with pytest.raises(EtnicTransportError):
             mgr.call_service("SomeMethod")

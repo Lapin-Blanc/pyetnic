@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import logging
 from pprint import pformat
-from typing import Optional
 
 from ..exceptions import signal_business_error
 from ..soap_client import SoapClientManager
@@ -49,14 +48,14 @@ class Document1DService:
         self,
         result: dict,
         organisation_id: OrganisationId,
-    ) -> Optional[FormationDocument1D]:
+    ) -> FormationDocument1D:
         if not (
             result
             and 'body' in result
             and result['body'].get('response')
             and 'document1D' in result['body']['response']
         ):
-            return signal_business_error(result, service=self.client_manager.service_name)
+            signal_business_error(result, service=self.client_manager.service_name)
 
         doc_data = result['body']['response']['document1D']
         if logger.isEnabledFor(logging.DEBUG):
@@ -85,7 +84,7 @@ class Document1DService:
             droitInscriptionListe=droit_inscription_liste,
         )
 
-    def lire_document_1d(self, organisation_id: OrganisationId) -> Optional[FormationDocument1D]:
+    def lire_document_1d(self, organisation_id: OrganisationId) -> FormationDocument1D:
         """Read the Document 1D: the population at 5/10 and the fee, one line per year of study.
 
         Refused with error 20101 until the Doc A (the organisation) is approved
@@ -116,7 +115,7 @@ class Document1DService:
         self,
         organisation_id: OrganisationId,
         droit_inscription_liste: Doc1DDroitInscriptionListSave,
-    ) -> Optional[FormationDocument1D]:
+    ) -> FormationDocument1D:
         """Write the population at 5/10 or the enrolment fee of some years of study.
 
         A line targets its year by ``coAnnEtude`` (an unknown year: error 2106,
@@ -146,7 +145,7 @@ class Document1DService:
         self,
         organisation_id: OrganisationId,
         droit_inscription_liste: Doc1DDroitInscriptionListAppr,
-    ) -> Optional[FormationDocument1D]:
+    ) -> FormationDocument1D:
         """Approve the population at 5/10 (``swAppPopD1D``, the school's approval).
 
         Send back, per year of study, the ``nbEleves5ieme`` just read: the

@@ -103,15 +103,13 @@ def test_a_decimal_in_an_int_raises(monkeypatch):
     assert activite["nbPeriodesDoc8"] == 24
 
 
-def test_the_public_reader_raises_even_in_permissive_mode(monkeypatch):
-    """A broken answer is not a refusal: the deprecated permissive mode does not turn it into None."""
-    from pyetnic.eprom import OrganisationId, lire_document_3, permissive_errors
+def test_the_public_reader_raises(monkeypatch):
+    """A broken answer is not a refusal: the public reader raises EtnicResponseError."""
+    from pyetnic.eprom import OrganisationId, lire_document_3
 
     _offline_doc3(monkeypatch, "24.0")
     org_id = OrganisationId(anneeScolaire="2025-2026", etabId=1234, numAdmFormation=328, numOrganisation=1)
     with pytest.raises(EtnicResponseError):
-        lire_document_3(org_id)
-    with pytest.deprecated_call(), permissive_errors(), pytest.raises(EtnicResponseError):
         lire_document_3(org_id)
 
 

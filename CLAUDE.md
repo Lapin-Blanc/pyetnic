@@ -15,7 +15,7 @@ computations and school-specific reports belong to the consuming applications: s
 
 ## Tech Stack
 
-- Python 3.10+ (CI matrix 3.10-3.13)
+- Python 3.10+ (CI matrix 3.10-3.14)
 - `zeep` - SOAP client
 - `requests` - HTTP transport
 - `python-dotenv` - config loading

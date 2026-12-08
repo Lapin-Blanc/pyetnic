@@ -21,7 +21,36 @@ that supports `bN` pre-releases).
   `pyetnic.soap_client.SoapClientManager.reset_cache()`, d'un module interne, qui reste en
   place.
 
+### Removed
+
+- **Le mode permissif** (#53), déprécié depuis 0.3.0 : `permissive_errors()` (de `pyetnic` et
+  `pyetnic.eprom`) et `Config.RAISE_ON_ERROR`. Un refus du serveur lève toujours l'exception
+  typée de son code ; aucune fonction EPROM ne rend plus `None`, `supprimer_organisation` ne
+  rend plus `False`, et `lister_formations*` ne rendent plus
+  `FormationsListeResult(success=False)`. **Migration** : le code qui testait `None` attrape
+  `EtnicBusinessError` (ou une sous-classe). `strict_errors()` reste, sans effet.
+  `Config.RAISE_ON_ERROR = False` n'a plus aucun effet, et sa lecture lève `AttributeError`.
+- **`SoapError`** (#53), alias déprécié d'`EtnicTransportError` : la classe disparaît de
+  `pyetnic`, `pyetnic.eprom` et `pyetnic.soap_client`, et les services lèvent
+  `EtnicTransportError` lui-même. **Migration** : `except SoapError` devient
+  `except EtnicTransportError`.
+- **`TYPES_INTERVENTION_EXTERIEURE`** (#53), déprécié : l'énumération
+  `TypeInterventionExterieure` le remplace (`[m.value for m in TypeInterventionExterieure]`).
+
 ### Changed
+
+- **Toutes les API en construction deviennent stables** (#53) : les écrivains SEPS, leurs
+  modèles, résultats et exceptions, les notifications, le Document 1D,
+  `ajouter_attributions_document_3`, les aides `from_document` / `from_details` /
+  `from_inscription` / `from_specificite`, `SepsAudit`, `Config.POOL_MAXSIZE` et les clés des
+  métadonnées de champ (`docs/PUBLIC_API_SURFACE.md`). La politique de compatibilité vaut
+  désormais pour la 1.x (`docs/BACKWARDS_COMPAT.md`).
+- **Types de retour EPROM sans `Optional`** (#53) : `lire_organisation` rend `Organisation`,
+  `lire_document_2` rend `FormationDocument2`, etc. Le `None` ne venait que du mode permissif ;
+  un type de retour plus précis ne casse aucun appelant. `FormationsListeResult.success` est
+  toujours vrai et `messages` toujours vide ; les deux champs restent.
+- **Python 3.14** entre dans la CI et les classifiers ; le paquet se déclare
+  « Production/Stable ».
 
 - **Les écrivains SEPS exigent leur fiche** (#53) : `etudiant_details` (`enregistrer_etudiant`,
   `modifier_etudiant`) et `inscription_input_data` (`enregistrer_inscription`,

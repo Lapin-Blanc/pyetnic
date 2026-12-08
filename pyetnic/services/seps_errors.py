@@ -6,7 +6,7 @@ as an error or as a warning**: production answered ``enregistrerInscription``
 with ``success=false`` and only the warning ``30101`` (2026-11-10), which a check
 of ``messages.error`` alone turned into a silent ``None``.
 
-SEPS always raises on a refusal; there is no permissive mode as for EPROM. A read
+SEPS always raises on a refusal, as EPROM does since 1.0. A read
 that finds nothing returns an empty result instead, through the "nothing found"
 codes each operation declares.
 

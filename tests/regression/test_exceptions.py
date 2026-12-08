@@ -16,7 +16,6 @@ from pyetnic import (
     EtnicTransportError,
     EtnicValidationError,
 )
-from pyetnic.soap_client import SoapError  # the class the services raise, without the warning
 
 
 # ---------------------------------------------------------------------------
@@ -54,35 +53,6 @@ def test_already_approved_inherits_from_business_error():
 
 def test_concurrency_inherits_from_business_error():
     assert issubclass(EtnicConcurrencyError, EtnicBusinessError)
-
-
-# ---------------------------------------------------------------------------
-# Backwards compatibility: SoapError is still catchable, and warns when imported
-# ---------------------------------------------------------------------------
-
-
-def test_soap_error_is_alias_for_transport_error():
-    """Existing code doing `except SoapError` must still work."""
-    assert issubclass(SoapError, EtnicTransportError)
-
-
-def test_soap_error_caught_by_etnic_error():
-    """New code can catch all errors with a single except."""
-    try:
-        raise SoapError("test")
-    except EtnicError:
-        pass
-    else:
-        pytest.fail("EtnicError did not catch SoapError")
-
-
-def test_soap_error_caught_by_transport_error():
-    try:
-        raise SoapError("test")
-    except EtnicTransportError:
-        pass
-    else:
-        pytest.fail("EtnicTransportError did not catch SoapError")
 
 
 # ---------------------------------------------------------------------------
@@ -192,13 +162,9 @@ def test_extract_error_info_header_request_id_takes_precedence():
     assert request_id == "header-rid"
 
 
-@pytest.mark.parametrize("module", ["pyetnic", "pyetnic.eprom"])
-def test_public_soap_error_warns_and_is_the_raised_class(module):
-    """Removed in 1.0: importing it from a public namespace warns until then."""
+@pytest.mark.parametrize("module", ["pyetnic", "pyetnic.eprom", "pyetnic.soap_client"])
+def test_soap_error_is_gone(module):
+    """SoapError, alias déprécié d'EtnicTransportError, est retiré en 1.0."""
     import importlib
 
-    namespace = importlib.import_module(module)
-    with pytest.deprecated_call(match="EtnicTransportError"):
-        public = namespace.SoapError
-    assert public is SoapError
-    assert "SoapError" not in namespace.__all__
+    assert not hasattr(importlib.import_module(module), "SoapError")

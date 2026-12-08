@@ -437,8 +437,8 @@
 | `EtnicBusinessError` (classe de base) | les autres, dont `00025`, `00999` et `99999` |
 
 Le routage tient compte du service qui répond (`map_etnic_error_code_to_class(code, service)`) : seul
-`1545` en dépend aujourd'hui. Depuis 0.3.0, tout refus lève par défaut ; `permissive_errors()` rend
-l'ancien `None`, déprécié.
+`1545` en dépend aujourd'hui. Tout refus lève : par défaut depuis 0.3.0, toujours depuis 1.0 (le
+mode permissif, qui rendait `None`, est retiré).
 
 ---
 

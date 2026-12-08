@@ -190,8 +190,8 @@ class Formation:
 class FormationsListeResult:
     """Résultat de lister_formations() et lister_formations_organisables()."""
     success: bool = field(metadata={"description": (
-        "Vrai quand ETNIC a accepté la requête. Un refus ou un échec de transport lève une exception, "
-        "sauf dans le mode permissif déprécié, où l'appel renvoie success à faux sans formations."
+        "Toujours vrai dans un résultat rendu : depuis 1.0, un refus ou un échec de transport lève une "
+        "exception. Gardé pour le code qui le teste."
     )})
     formations: List[Formation] = field(metadata={"description": (
         "Les formations que l'établissement peut organiser, dans l'ordre où ETNIC les renvoie ; avec "
@@ -199,9 +199,9 @@ class FormationsListeResult:
         "organisations vide."
     )})
     messages: List[str] = field(default_factory=list, metadata={"description": (
-        "Rempli seulement dans le mode permissif déprécié, quand l'appel échoue : les messages d'ETNIC "
-        "sous la forme « code: description », ou le texte de l'erreur de transport. Toujours vide en "
-        "cas de succès (les avertissements et les infos ne sont pas gardés)."
+        "Toujours vide depuis 1.0 : il ne servait qu'au mode permissif retiré (messages d'un appel "
+        "refusé), et les avertissements et les infos d'un succès ne sont pas gardés. Gardé pour le code "
+        "qui le lit."
     )})
 
     def __bool__(self):

@@ -1,45 +1,25 @@
-"""Error mode of the EPROM services: raise (the default) or return ``None``.
+"""Mode d'erreur des services : un refus du serveur lève toujours une exception.
 
-Since 0.3.0 the EPROM services raise typed exceptions (``EtnicBusinessError``
-and its subclasses) when the server refuses a call, as the SEPS services
-always did. The flag lives in :attr:`pyetnic.config.Config.RAISE_ON_ERROR`,
-backed by a :class:`contextvars.ContextVar`, so it is per thread and per
-asyncio task. A new thread starts from the default (raising), not from the
-mode of the thread that created it: to hand a mode on to worker threads, run
-each worker in a copy of the caller's context
-(``contextvars.copy_context().run(worker)``).
+Depuis 1.0, les services EPROM lèvent une exception typée (``EtnicBusinessError`` et
+ses sous-classes) à chaque refus du serveur, comme les services SEPS l'ont toujours
+fait. Le mode permissif (``None`` au lieu d'une exception), déprécié en 0.3.0, est
+retiré, avec ``permissive_errors()`` et ``Config.RAISE_ON_ERROR``.
 
-- :func:`strict_errors` forces the raising mode inside a block. It is the
-  default now; the context manager keeps working, and restores raising inside
-  a :func:`permissive_errors` block.
-- :func:`permissive_errors` (or ``Config.RAISE_ON_ERROR = False``) restores the
-  pre-0.3.0 behaviour inside a block: ``None`` (or
-  ``FormationsListeResult(success=False, ...)``) instead of an exception. It is
-  meant for code still testing for ``None`` during its migration, is
-  deprecated, and will be removed in 1.0.
+:func:`strict_errors` reste pour le code qui l'emploie : il n'a plus d'effet.
 """
 
 from __future__ import annotations
 
-import warnings
 from contextlib import contextmanager
 from typing import Iterator
-
-from .config import _raise_on_error
-
-PERMISSIVE_DEPRECATION = (
-    "pyetnic's permissive error mode (None instead of an exception) is deprecated "
-    "since 0.3.0 and will be removed in 1.0: catch EtnicBusinessError instead."
-)
 
 
 @contextmanager
 def strict_errors() -> Iterator[None]:
-    """Raise typed exceptions inside the enclosed block (the default since 0.3.0).
+    """Bloc dans lequel un refus lève une exception : sans effet depuis 1.0.
 
-    On exit, the previous mode is restored, including when an exception
-    propagates out of the block. Safe in multi-threaded and asyncio code:
-    each thread / task sees its own value.
+    Les services lèvent toujours. Le gestionnaire de contexte reste pour le code
+    écrit sous 0.3, qui s'en servait pour imposer ce mode.
 
     Example::
 
@@ -47,27 +27,6 @@ def strict_errors() -> Iterator[None]:
         from pyetnic.eprom import lire_organisation
 
         with strict_errors():
-            org = lire_organisation(org_id)  # raises on failure
+            org = lire_organisation(org_id)  # lève, comme hors du bloc
     """
-    token = _raise_on_error.set(True)
-    try:
-        yield
-    finally:
-        _raise_on_error.reset(token)
-
-
-@contextmanager
-def permissive_errors() -> Iterator[None]:
-    """Return ``None`` on a server refusal inside the enclosed block (deprecated).
-
-    The pre-0.3.0 behaviour, for code that still tests for ``None``: readers
-    and writers return ``None``, ``lister_formations*`` a
-    ``FormationsListeResult(success=False, ...)``, ``supprimer_organisation``
-    ``False``. Emits a :class:`DeprecationWarning`; removed in 1.0.
-    """
-    warnings.warn(PERMISSIVE_DEPRECATION, DeprecationWarning, stacklevel=3)
-    token = _raise_on_error.set(False)
-    try:
-        yield
-    finally:
-        _raise_on_error.reset(token)
+    yield

@@ -5,7 +5,6 @@ from datetime import date
 
 import pytest
 
-from pyetnic.error_mode import permissive_errors
 from pyetnic.exceptions import EtnicBusinessError
 from pyetnic.services.models import Organisation, OrganisationId
 from pyetnic.services.organisation import OrganisationService
@@ -81,7 +80,7 @@ def test_lire_organisation_mock(service, monkeypatch):
 
 
 def test_lire_organisation_mock_reponse_vide(service, monkeypatch):
-    """Vérifie que lire_organisation retourne None si la réponse est vide."""
+    """Vérifie que lire_organisation lève EtnicBusinessError si la réponse est vide."""
     org_id = OrganisationId(
         anneeScolaire="2023-2024", etabId=1234,
         numAdmFormation=328, numOrganisation=1,
@@ -93,8 +92,6 @@ def test_lire_organisation_mock_reponse_vide(service, monkeypatch):
 
     with pytest.raises(EtnicBusinessError):
         service.lire_organisation(org_id)
-    with pytest.warns(DeprecationWarning), permissive_errors():
-        assert service.lire_organisation(org_id) is None
 
 
 def test_creer_organisation_mock(service, monkeypatch):
@@ -241,7 +238,7 @@ def test_supprimer_organisation_mock_succes(service, monkeypatch):
 
 
 def test_supprimer_organisation_mock_echec(service, monkeypatch):
-    """Vérifie que supprimer_organisation retourne False si success=False."""
+    """Vérifie que supprimer_organisation lève EtnicBusinessError si success=False."""
     org_id = OrganisationId(
         anneeScolaire="2023-2024", etabId=1234,
         numAdmFormation=328, numOrganisation=1,
@@ -253,8 +250,6 @@ def test_supprimer_organisation_mock_echec(service, monkeypatch):
 
     with pytest.raises(EtnicBusinessError):
         service.supprimer_organisation(org_id)
-    with pytest.warns(DeprecationWarning), permissive_errors():
-        assert service.supprimer_organisation(org_id) is False
 
 
 # ---------------------------------------------------------------------------

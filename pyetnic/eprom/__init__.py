@@ -1,13 +1,11 @@
 """Public namespace of the EPROM services (adult education: formations, organisations, documents).
 
 Every function here may be called from several threads at once: each call keeps its own
-request, answer and conversion failures, and each thread its own error mode (see
-:mod:`pyetnic.error_mode`). Configure :class:`~pyetnic.config.Config` before starting the
+request, answer and conversion failures. Configure :class:`~pyetnic.config.Config` before starting the
 threads, and do not write the same organisation from two threads at once. Details in
 ``docs/ARCHITECTURE.md``, "Concurrent calls".
 """
 
-from typing import Any
 
 # Exceptions — hiérarchie typée (voir pyetnic.exceptions)
 from ..exceptions import (
@@ -21,8 +19,7 @@ from ..exceptions import (
     EtnicAlreadyApprovedError,
     EtnicConcurrencyError,
 )
-from ..error_mode import permissive_errors, strict_errors
-from .._deprecated import deprecated_name
+from ..error_mode import strict_errors
 
 # Fonctions de service — singletons gérés dans services/
 from ..services import (
@@ -128,7 +125,6 @@ __all__ = [
     "EtnicAlreadyApprovedError",
     "EtnicConcurrencyError",
     "strict_errors",
-    "permissive_errors",
     # Fonctions
     "lister_formations",
     "lister_formations_organisables",
@@ -202,9 +198,3 @@ __all__ = [
     "FormationDocument3",
 ]
 
-
-def __getattr__(name: str) -> Any:
-    """The deprecated names, served with a ``DeprecationWarning`` until 1.0."""
-    if name in ("SoapError", "TYPES_INTERVENTION_EXTERIEURE",):
-        return deprecated_name(name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
